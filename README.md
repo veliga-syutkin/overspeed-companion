@@ -351,11 +351,17 @@ We use **216 / 212**. Check how it behaves on your own runs with
 
 ## Disclaimer
 
-This is a hobby project, provided as is, without warranty of any kind. You
-use it at your own risk: the authors are not responsible for any loss of
-data, disk space used, or other problem it may cause. See *Disk space*
-above for what the app writes and deletes.
+This is a hobby project, provided as is, without warranty of any kind (see
+sections 15 and 16 of the [GPL](LICENSE)). You use it at your own risk: the
+authors are not responsible for any loss of data, disk space used, or other
+problem it may cause. See *Disk space* above for what the app writes and
+deletes.
 
 ## License
 
-To be decided.
+Overspeed Companion is free software: you can redistribute it and/or modify
+it under the terms of the **GNU General Public License**, version 3 or (at
+your option) any later version. See [`LICENSE`](LICENSE).
+
+The chime sound (`kinkon-chime-strong.wav`) is CC0 (public domain), see
+*Credits*.
