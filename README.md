@@ -43,15 +43,26 @@ Electronic Arts or Toyota.*
 
 ### Install
 
-- **Firefox**: from addons.mozilla.org (coming soon). Until then, to try
-  it: `about:debugging` → *This Firefox* → *Load Temporary Add-on…* →
-  `addon/manifest.json` (loaded until Firefox closes).
-- **Chrome** (and Chromium browsers): `chrome://extensions` → enable
-  *Developer mode* → *Load unpacked* → the `addon/` folder. Chrome warns
-  about the `browser_specific_settings` key: it is for Firefox, ignore it.
+**Firefox**: from addons.mozilla.org (coming soon).
 
-Then open [nfsu2.xyz](https://nfsu2.xyz) and press Play. Do not use the
-add-on and the desktop app at the same time (two chimes).
+**Quick test, until then** (a couple of minutes, nothing else to install):
+
+1. Download the project:
+   [overspeed-companion-main.zip](https://github.com/veliga-syutkin/overspeed-companion/archive/refs/heads/main.zip),
+   and unzip it.
+2. In your browser:
+   - **Firefox**: open `about:debugging` → *This Firefox* → *Load Temporary
+     Add-on…* → pick `addon/manifest.json` in the unzipped folder. It stays
+     until Firefox is closed: do it again next time (or install it from
+     addons.mozilla.org once it is there).
+   - **Chrome** (and Chromium browsers): open `chrome://extensions` → turn
+     on *Developer mode* (top right) → *Load unpacked* → pick the `addon`
+     folder. It stays installed; keep the folder. Chrome warns about the
+     `browser_specific_settings` key: it is for Firefox, ignore it.
+3. Open [nfsu2.xyz](https://nfsu2.xyz) and press Play: the dashboard and
+   the panel appear over the game.
+
+Do not use the add-on and the desktop app at the same time (two chimes).
 
 ### Use
 
