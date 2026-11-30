@@ -7,9 +7,14 @@ version of Need for Speed Underground 2), and logs your speed for later
 analysis.
 
 The game is not modified and its memory is not read: U2Revived publishes an
-official, read-only **car feed** for browser extensions. A small extension
-(`extension/`) passes it to the app, which rings the chime above a speed
-threshold.
+official, read-only **car feed** for browser extensions, and Overspeed
+Companion is built on it. Two ways to use it:
+
+- **the browser add-on** (`addon/`, recommended): everything runs in the
+  game's tab, for Firefox and Chrome. Nothing else to install;
+- **the desktop app** (Python, `overspeed_companion.py`, with the small
+  bridge extension in `extension/`): the first version, kept for now, with
+  the analysis tools.
 
 *Overspeed Companion is a fan-made tool, not affiliated with U2Revived,
 Electronic Arts or Toyota.*
@@ -22,20 +27,60 @@ Electronic Arts or Toyota.*
   "kin-kon" cycle is always played to the end, like the mechanical chime.
 - **Only while you drive**: the chime stops in menus, pause, replays,
   cutscenes and Photo Mode.
-- **Three views**
-  - *normal*: the main window (settings, optional live chart of the last 60 s);
-  - *compact*: a 1980s-style digital dashboard, always on top, to put over
-    the game's dashboard in the first-person view;
-  - *extended*: both at once.
+- **A 1980s-style digital dashboard** to put over the game's dashboard in
+  the first-person view, and a settings panel (or window), shown together
+  or separately.
 - **Speed logging**, automatic for each race (start to finish) or on
   demand (button, hotkey or `--log`): speed, distance, position, lap, rpm,
   gear, pedals, hits and game state; old files cleaned up automatically.
 - **Tools**: map of a run, comparison of runs or laps metre by metre (with
-  where you gain or lose time), chime periods, and an "Akina" downhill
-  simulation used to choose a realistic threshold.
-- Global hotkeys and a system tray icon.
+  where you gain or lose time, between your laps or against other players),
+  chime periods, and an "Akina" downhill simulation used to choose a
+  realistic threshold.
+- Hotkeys.
 
-## How it works
+## Browser add-on
+
+### Install
+
+- **Firefox**: from addons.mozilla.org (coming soon). Until then, to try
+  it: `about:debugging` → *This Firefox* → *Load Temporary Add-on…* →
+  `addon/manifest.json` (loaded until Firefox closes).
+- **Chrome** (and Chromium browsers): `chrome://extensions` → enable
+  *Developer mode* → *Load unpacked* → the `addon/` folder. Chrome warns
+  about the `browser_specific_settings` key: it is for Firefox, ignore it.
+
+Then open [nfsu2.xyz](https://nfsu2.xyz) and press Play. Do not use the
+add-on and the desktop app at the same time (two chimes).
+
+### Use
+
+- **Dashboard**: drawn over the game; drag it where you want (it follows
+  full screen). The small button in its top-right corner shows or hides the
+  panel.
+- **Panel**: settings, drawn in the page too; drag it by its title bar. The
+  add-on's toolbar button shows or hides it.
+  - *Chime*: armed or not, start and stop speeds, volume, test, sound (the
+    default kin-kon, or any audio file of yours);
+  - *Dashboard*: shown or not, size, opacity, night dimming, lock, IMPACT
+    lamp mode;
+  - *Logs*: automatic logging of each race, start/stop by hand, the list of
+    logs with **Export** (a file the Python tools read, to keep or to send
+    to a friend) and delete, and **Import** of another player's log;
+  - *Hotkeys*: click a key, press the new one.
+- **Hotkeys** (default): Page Up chime on/off, Page Down logging on/off,
+  Pause test sound, Delete next view (dashboard → panel → both). Ignored
+  while you type in a text field (the game's chat, for instance).
+- The browser plays sound only after a click or a key press in the page:
+  pressing Play is enough. Before that, the OVERSPEED lamp still works.
+- Logs are kept in the browser's storage for the add-on (the 20 most recent
+  of yours, plus the ones you import); export the ones you want to keep as
+  files.
+
+## Desktop app (Python)
+
+
+### How it works
 
 ```
 U2Revived page ──postMessage──▶ extension ──WebSocket 127.0.0.1:47086──▶ app ──▶ chime, overlay, logs
@@ -52,7 +97,7 @@ U2Revived page ──postMessage──▶ extension ──WebSocket 127.0.0.1:47
    above the start threshold first. Speed is the game's own value in m/s,
    × 3.6.
 
-## Requirements
+### Requirements
 
 - Chrome (or another Chromium browser) able to run U2Revived
 - Python 3.10+ with Tkinter
@@ -61,9 +106,9 @@ U2Revived page ──postMessage──▶ extension ──WebSocket 127.0.0.1:47
 Tested on Linux (KDE Plasma 5, X11). The Windows code paths come from an
 earlier Windows-only version but were not re-tested since.
 
-## Installation
+### Installation
 
-### 1. The app
+#### 1. The app
 
 Linux (Debian/Ubuntu):
 
@@ -78,13 +123,13 @@ Windows: install Python (with Tkinter, the default), then
 `py -m pip install -r requirements.txt` and run
 `Start Overspeed Companion.bat` (or `pyw overspeed_companion.py`).
 
-### 2. The extension (once)
+#### 2. The extension (once)
 
 In Chrome: `chrome://extensions` → enable **Developer mode** → **Load
 unpacked** → select the `extension/` folder. Its ID must be
 `lfjegkbdjiblkmdoppcoicfdabaedbjm`.
 
-## Usage
+### Usage
 
 1. Start the app, then open U2Revived in Chrome and press Play.
    The *Game feed* line in the main window shows the connection:
@@ -99,7 +144,7 @@ unpacked** → select the `extension/` folder. Its ID must be
 | Pause     | Test sound (one full cycle) |
 | Delete    | Next view: compact → normal → extended → compact |
 
-The hotkeys work while the game has the focus, but the game receives every
+The desktop app's hotkeys work while the game has the focus, but the game receives every
 key too, even with Shift, Ctrl or Alt held. So the defaults are keys that
 nothing else uses: F1–F4 are the game's own controls, F6–F10 and F12 the
 site's (drone, song, frame rate, menu, HUD, photo), F5 and F11 Chrome's.
@@ -110,7 +155,7 @@ pick another key here.
 
 Closing the window hides it in the system tray; use the tray menu to quit.
 
-### Command line
+#### Command line
 
 ```
 python overspeed_companion.py [--enable] [--log] [--view {normal,compact,extended}] [--chart]
@@ -127,7 +172,7 @@ Example, to start everything together with the game from a launcher script:
 .venv/bin/python overspeed_companion.py --enable --view compact &
 ```
 
-### Compact view: the digital dashboard
+#### Compact view: the digital dashboard
 
 Drawn like the vacuum fluorescent dashboards of 1980s Japanese cars: green
 segments (turquoise for the nitrous), the unlit ones faintly visible.
@@ -177,7 +222,7 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   a true fullscreen game window. If so, use a maximised window instead of
   fullscreen.
 
-## Configuration (`config.json`)
+### Configuration (`config.json`)
 
 Written by the app; missing keys use these defaults.
 
@@ -208,7 +253,8 @@ would clip); the WAV file itself is never modified.
 
 ## Speed logs
 
-Logs are written to `logs/speed_YYYY-MM-DD_HH-MM-SS.log`, one file per
+The add-on and the desktop app write the same format. The desktop app
+writes its logs to `logs/speed_YYYY-MM-DD_HH-MM-SS.log`, one file per
 logging session; only the `log_keep` most recent ones are kept (files in
 sub-folders of `logs/` are never touched).
 
@@ -237,6 +283,9 @@ Tab-separated, one line per sample, the columns named in the header:
 
 ## Disk space
 
+(The add-on keeps its logs in the browser's storage instead, with the same
+limits: 20 own logs, imported ones kept until deleted.)
+
 Measured on a real race: a log takes about **2 KB per second** of play
 recorded (at most 20 lines per second, about 120 bytes each), i.e. about
 **8 MB per hour**. Nothing is written while logging is off or while the game
@@ -263,6 +312,7 @@ does not check the free space left on the disk.
 
 ## Tools
 
+They read the logs of both the add-on (exported files) and the desktop app.
 All tools need `matplotlib`. The map and the comparison can be run from the
 app: **Analyse…** in the main window lists the logs (player, date, race
 kind, duration, distance, laps; runs where the car did not move are left

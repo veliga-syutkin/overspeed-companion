@@ -1,0 +1,313 @@
+// Ties everything together: the game's feeds, the chime, the dashboard's
+// lamps, automatic logging, hotkeys, and the overlay over the page.
+'use strict';
+
+(() => {
+  // ---------------------------------------------------------------- state
+  const st = {
+    car: null, carSeen: -1e9,          // last car message, performance.now() it arrived
+    view: null, viewSeen: -1e9,        // time of day (view feed)
+    lastImpacts: null, lastLandings: null,
+    airUntil: 0, heights: [],          // to recognise landings
+    impactUntil: 0,
+    inRace: false, autoLogging: false,
+    ready: false,
+  };
+  const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
+
+  const feedOk = () => performance.now() - st.carSeen < 1000;
+
+  // ------------------------------------------------------- the game's feeds
+  // The page posts them with window.postMessage; only its own messages count.
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || typeof e.data !== 'object') return;
+    const m = e.data;
+    if (m.nfsu2 === 'feed-ready') st.ready = true;
+    else if (m.nfsu2 === 'car') onCar(m);
+    else if (m.nfsu2 === 'view') { st.view = m; st.viewSeen = performance.now(); }
+  });
+
+  const ORIGIN = location.origin === 'null' ? '*' : location.origin;
+  (function turnOn() {                 // safe to repeat until the page answers
+    if (st.ready) return;
+    window.postMessage({ nfsu2: 'car-on' }, ORIGIN);
+    window.postMessage({ nfsu2: 'view-on' }, ORIGIN);
+    setTimeout(turnOn, 2000);
+  })();
+
+  function onCar(m) {
+    const now = performance.now();
+    st.car = m;
+    st.carSeen = now;
+    OC.logger.sample(m, Date.now());
+    const kmh = 3.6 * (m.speed || 0);
+    updateImpacts(m, now);
+    autoLog(m);
+    // Only while the player drives: no chime in menus, pause, replays...
+    const driving = m.car && (m.state || {}).driving;
+    OC.chime.update(driving ? kmh : 0);
+  }
+
+  OC.chime.onEvent = (event) => {
+    OC.logger.event(event, st.car ? 3.6 * (st.car.speed || 0) : null);
+  };
+
+  // ------------------------------------------------------------ IMPACT lamp
+  // A contact counts unless it is the ground: a landing (in the air less than
+  // 0.5 s ago, or coming down faster than 4 m/s) or a bump (a push 30 degrees
+  // or more off the horizontal, car axes x forward, y left, z up).
+  function notAHit(dir, landed, now) {
+    if (landed || now < st.airUntil) return 'landing';
+    const h = st.heights;
+    if (h.length >= 2) {
+      const [t0, z0] = h[0], [t1, z1] = h[h.length - 1];
+      if (t1 - t0 > 100 && (z1 - z0) / ((t1 - t0) / 1000) < -4) return 'landing';
+    }
+    if (Array.isArray(dir) && Math.abs(Number(dir[2]) || 0) >= 0.5) return 'bump';
+    return null;
+  }
+
+  function updateImpacts(m, now) {
+    if (m.airborne) st.airUntil = now + 500;
+    if (Array.isArray(m.pos)) {
+      st.heights.push([now, Number(m.pos[2]) || 0]);
+      while (st.heights.length && now - st.heights[0][0] > 400) st.heights.shift();
+    }
+    const ev = m.events || {};
+    if (typeof ev.impacts === 'number') {
+      if (st.lastImpacts !== null && ev.impacts > st.lastImpacts) {
+        const dv = Number(ev.impactDv) || 0;
+        const landed = st.lastLandings !== null && (ev.landings || 0) > st.lastLandings;
+        const reason = notAHit(ev.impactDir, landed, now);
+        const dir = Array.isArray(ev.impactDir) ? ev.impactDir.slice(0, 3).map((v) => Number(v).toFixed(2)).join(',') : '?';
+        OC.logger.event(`IMPACT dv=${dv.toFixed(1)} dir=${dir}${reason ? ` (${reason})` : ''}`, 3.6 * (m.speed || 0));
+        const s = OC.settings;
+        const ignored = reason && s.ignoreBumps;
+        if (!ignored && (s.impactMode === 'sensitive' || dv >= s.impactThreshold)) st.impactUntil = now + 1500;
+      }
+      st.lastImpacts = ev.impacts;
+    }
+    if (typeof ev.landings === 'number') st.lastLandings = ev.landings;
+  }
+
+  // ------------------------------------------------------- automatic logging
+  // Each race from its start to its finish, unless logging was already on.
+  // The Dyno Shop's run counts as an event, but the car does not move.
+  function autoLog(m) {
+    const state = m.state || {};
+    const kind = String((m.race || {}).kind || 'none');
+    const inRace = !!state.race && kind !== 'none' && kind !== 'dyno' && !state.finished;
+    if (inRace && !st.inRace && !OC.logger.active && OC.settings.autoLog) {
+      OC.logger.start(kind).then(() => { st.autoLogging = OC.logger.active; });
+    } else if (!inRace && st.inRace && st.autoLogging) {
+      st.autoLogging = false;
+      OC.logger.stop();
+    }
+    st.inRace = inRace;
+  }
+
+  OC.toggleLogging = () => {
+    st.autoLogging = false;
+    return OC.logger.active ? OC.logger.stop() : OC.logger.start(null);
+  };
+
+  // -------------------------------------------------------------- dashboard
+  // Night: the lit segments dim like a real dashboard with the headlights on.
+  function brightness() {
+    const dim = OC.clamp(OC.settings.nightDim, 0, 80) / 100;
+    const v = st.view;
+    if (!dim || !v || performance.now() - st.viewSeen > 5000) return 1;
+    const night = !v.daytime ? 1 : OC.clamp((0.05 - (Number(v.sunElev) || 0)) / 0.1, 0, 1);
+    return Math.round((1 - dim * night) * 100) / 100;
+  }
+
+  OC.dashData = function () {
+    const m = feedOk() ? st.car : null;
+    const feed = !!(m && m.car);
+    const n = (v) => Number(v) || 0;
+    const now = performance.now();
+    const signals = (m && m.signals) || {};
+    const blink = Math.floor(now / 357) % 2 === 0;           // about 1.4 flashes per second
+    return {
+      feed, message: !m ? 'NO GAME FEED' : (!feed ? 'NO CAR' : ''),
+      speed: feed ? Math.round(3.6 * n(m.speed)) : 0,
+      rpm: feed ? Math.round(n(m.rpm) / 10) * 10 : 0,
+      rpmMax: feed ? n(m.rpmMax) : 0, redline: feed ? n(m.rpmRedline) : 0,
+      gear: feed ? n(m.gear) : 0,
+      throttle: feed ? Math.round(n(m.throttle) * 10) / 10 : 0,
+      brake: feed ? Math.round(n(m.brake) * 10) / 10 : 0,
+      handbrake: feed && n(m.handbrake) > 0.5,
+      nitrous: feed ? Math.round(n(m.nitrous) * 100) / 100 : 0, nosCap: NOS_FULL,
+      nitrousOn: feed && !!m.nitrousOn,
+      impact: now < st.impactUntil,
+      ringing: OC.chime.ringing, armed: OC.settings.armed, rec: OC.logger.active,
+      brightness: brightness(),
+      // Not in the feed yet (asked for): turn signals, headlights, turbo.
+      signalLeft: !!(signals.left || signals.hazards) && blink,
+      signalRight: !!(signals.right || signals.hazards) && blink,
+      lights: feed ? n(m.lights) : 0,
+      boost: feed && typeof m.boost === 'number' ? Math.round(m.boost * 100) / 100 : -1,
+    };
+  };
+
+  function feedText() {
+    if (!st.ready) return 'Game feed: waiting for the game page';
+    if (!feedOk()) return 'Game feed: waiting for the game (press Play)';
+    const m = st.car, state = m.state || {}, race = m.race || {};
+    if (!m.car) return 'Game feed: live, no car in the world';
+    let where = state.race && race.kind && race.kind !== 'none'
+      ? race.kind + (race.laps ? `, lap ${race.lap}/${race.laps}` : '') : (state.roam ? 'free roam' : '—');
+    const flag = ['paused', 'replay', 'photo', 'cutscene', 'countdown', 'autopilot', 'finished'].find((k) => state[k]);
+    if (flag) where += ` (${flag})`;
+    return `Game feed: live • ${m.carModel || '?'} • ${where}`;
+  }
+
+  function speedText() {
+    if (!feedOk() || !st.car.car) return 'Speed: — km/h';
+    const m = st.car;
+    const gear = { '-1': 'R', 0: 'N' }[m.gear] ?? m.gear;
+    return `Speed: ${Math.round(3.6 * (m.speed || 0))} km/h   gear ${gear}, ${Math.round(m.rpm || 0)} rpm`;
+  }
+
+  OC.refresh = () => {
+    OC.dash.render(OC.dashData());
+    OC.panel.status(feedText(), speedText(), OC.logger.active);
+  };
+
+  // --------------------------------------------------------------- hotkeys
+  const VIEWS = [[true, false], [false, true], [true, true]];  // [dashboard, panel]
+  function nextView() {
+    const now = [OC.settings.dashVisible, OC.settings.panelOpen];
+    const i = VIEWS.findIndex((v) => v[0] === now[0] && v[1] === now[1]);
+    const [dashVisible, panelOpen] = VIEWS[(i + 1) % VIEWS.length];
+    OC.set({ dashVisible, panelOpen });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    OC.chime.unlock();                                   // sound needs a key press or a click first
+    if (e.repeat) return;
+    if (OC.panel.el && OC.panel.takeKey(e)) { e.stopPropagation(); e.preventDefault(); return; }
+    const target = e.composedPath()[0];
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    const keys = OC.settings.keys;
+    if (e.code === keys.chime) OC.set({ armed: !OC.settings.armed });
+    else if (e.code === keys.logging) OC.toggleLogging();
+    else if (e.code === keys.test) OC.chime.test();
+    else if (e.code === keys.view) nextView();
+  }, true);
+  window.addEventListener('pointerdown', () => OC.chime.unlock(), true);
+
+  OC.api.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === 'toggle-panel') OC.set({ panelOpen: !OC.settings.panelOpen });
+  });
+
+  // ---------------------------------------------- overlay over the page
+  let host = null;
+
+  // Keep the overlay visible in full screen: the site puts #stage in full
+  // screen, so the overlay moves inside it.
+  function placeHost() {
+    const full = document.fullscreenElement;
+    const parent = full && !/^(CANVAS|VIDEO|IMG)$/.test(full.tagName) ? full : document.documentElement;
+    if (host.parentNode !== parent) parent.appendChild(host);
+  }
+
+  OC.placeAt = (el, pos, fallback) => {
+    let [x, y] = pos || fallback;
+    x = OC.clamp(x, 0, Math.max(0, window.innerWidth - 60));
+    y = OC.clamp(y, 0, Math.max(0, window.innerHeight - 30));
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  };
+
+  // Drag an element (by `handle`); the position is saved under `key`. A
+  // click without moving calls onClick(x, y).
+  OC.makeDraggable = (el, key, locked, onClick, handle = el) => {
+    let start = null;
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || /^(INPUT|BUTTON|SELECT|TEXTAREA|LABEL)$/.test(e.target.tagName)) return;
+      const r = el.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, left: r.left, top: r.top, moved: false };
+      handle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!start || locked()) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
+      if (start.moved) {
+        el.style.left = `${start.left + dx}px`;
+        el.style.top = `${start.top + dy}px`;
+      }
+    });
+    handle.addEventListener('pointerup', (e) => {
+      if (!start) return;
+      if (start.moved && !locked()) {
+        const r = el.getBoundingClientRect();
+        OC.set({ [key]: [Math.round(r.left), Math.round(r.top)] });
+      } else if (!start.moved && onClick) {
+        onClick(e.clientX, e.clientY);
+      }
+      start = null;
+    });
+  };
+
+  const STYLE = `
+    :host { all: initial; }
+    .oc-dash, .oc-panel { position: fixed; z-index: 2147483647; pointer-events: auto; }
+    .oc-dash { border: 3px solid #26262e; background: #07090b; cursor: move; line-height: 0; user-select: none; }
+    .oc-panel { width: 440px; max-height: calc(100vh - 20px); overflow: auto; background: #17171d; color: #eeeef5;
+      border: 1px solid #393946; border-radius: 6px; font: 13px/1.45 system-ui, sans-serif; box-shadow: 0 6px 24px #0008; }
+    .oc-title { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; background: #22222b; cursor: move;
+      user-select: none; border-radius: 6px 6px 0 0; }
+    .oc-title b { font-size: 14px; letter-spacing: .04em; }
+    .oc-title span { color: #aaaabd; flex: 1; }
+    .oc-x { background: none; border: none; color: #aaaabd; font-size: 18px; cursor: pointer; }
+    .oc-body { padding: 4px 12px 12px; }
+    h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9b7bff; }
+    .oc-row { display: block; margin: 4px 0; }
+    .oc-status { color: #aaaabd; }
+    input[type=number] { width: 52px; }
+    input[type=text] { width: 110px; }
+    input[type=number], input[type=text] { background: #2b2b36; color: #eeeef5; border: 1px solid #393946;
+      border-radius: 3px; padding: 1px 4px; font: inherit; }
+    input[type=range] { width: 220px; vertical-align: middle; }
+    button { background: #2b2b36; color: #eeeef5; border: 1px solid #393946; border-radius: 3px; padding: 2px 8px;
+      font: inherit; cursor: pointer; }
+    button:hover { background: #343444; }
+    button:disabled { opacity: .5; cursor: default; }
+    .oc-logs { max-height: 150px; overflow: auto; font: 12px/1.6 "DejaVu Sans Mono", Consolas, monospace; }
+    .oc-log { display: flex; gap: 6px; align-items: center; white-space: pre; }
+    .oc-log span { flex: 1; }
+    .oc-log button { padding: 0 6px; font-size: 11px; }
+    .oc-note { color: #aaaabd; font-size: 12px; }
+    .oc-keys button { min-width: 90px; }
+  `;
+
+  async function init() {
+    await OC.loadSettings();
+    host = document.createElement('overspeed-companion');
+    host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
+    const root = host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    root.appendChild(style);
+    // Typing in the panel must not reach the game.
+    for (const type of ['keydown', 'keyup', 'keypress']) {
+      host.addEventListener(type, (e) => {
+        const t = e.composedPath()[0];
+        if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) e.stopPropagation();
+      });
+    }
+    OC.dash.create(root);
+    OC.panel.create(root);
+    placeHost();
+    document.addEventListener('fullscreenchange', placeHost);
+    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.panel.applyLayout(); });
+    OC.onChange(() => { OC.panel.fill(); OC.refresh(); });
+    setInterval(OC.refresh, 50);
+  }
+
+  if (document.documentElement) init();
+  else document.addEventListener('DOMContentLoaded', init);
+})();

@@ -1,0 +1,12 @@
+// The toolbar button shows or hides the panel in the game's tab.
+'use strict';
+
+const api = globalThis.browser ?? globalThis.chrome;
+
+api.action.onClicked.addListener((tab) => {
+  if (tab && tab.id !== undefined) {
+    api.tabs.sendMessage(tab.id, { type: 'toggle-panel' }).catch(() => {
+      // Not the game's tab (or not loaded yet): nothing to show.
+    });
+  }
+});

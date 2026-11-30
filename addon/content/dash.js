@@ -1,0 +1,208 @@
+// The compact dashboard: a 1980s Japanese digital (vacuum fluorescent)
+// dashboard drawn over the game, to put over the car's own dashboard in the
+// first-person view. Green segments (turquoise for the nitrous), the unlit
+// ones faintly visible like on a real VFD.
+'use strict';
+
+OC.DASH = (() => {
+  const W = 460, H = 156;
+  const C = {
+    bg: '#07090b', border: '#26262e',
+    green: '#6dff8e', ghost: '#0b170e', label: '#3e6b49',
+    nos: '#6ff5cf', nosGhost: '#0b1715',
+    red: '#ff4a3d', redGhost: '#2a1414',
+    amber: '#ffb000', highBeam: '#3d7bff',
+    lampArmed: ['#3d2c0c', '#8a6a1a'], lampOff: ['#15151a', '#34343e'],
+  };
+  const SEGMENTS = {
+    0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc',
+    7: 'abc', 8: 'abcdefg', 9: 'abcdfg', n: 'ceg', r: 'eg', '-': 'g', ' ': '',
+  };
+  const FONT = '"DejaVu Sans Mono", "Consolas", monospace';
+
+  function segmentPolys(x, y, w, h, t) {
+    const m = y + h / 2;
+    const hz = (y0) => [x + t, y0, x + w - t, y0, x + w - t / 2, y0 + t / 2,
+      x + w - t, y0 + t, x + t, y0 + t, x + t / 2, y0 + t / 2];
+    const vt = (x0, y0, y1) => [x0 + t / 2, y0 + t / 2, x0 + t, y0 + t, x0 + t, y1 - t,
+      x0 + t / 2, y1 - t / 2, x0, y1 - t, x0, y0 + t];
+    return {
+      a: hz(y), g: hz(m - t / 2), d: hz(y + h - t),
+      f: vt(x, y, m), b: vt(x + w - t, y, m), e: vt(x, m, y + h), c: vt(x + w - t, m, y + h),
+    };
+  }
+
+  // A lit colour, dimmed at night.
+  function dim(colour, k) {
+    if (k >= 0.999) return colour;
+    const v = [1, 3, 5].map((i) => Math.round(parseInt(colour.slice(i, i + 2), 16) * k));
+    return '#' + v.map((n) => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  function poly(g, pts, fill) {
+    g.beginPath();
+    g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+  }
+
+  function text(g, s, x, y, colour, size, align = 'center', bold = true) {
+    g.fillStyle = colour;
+    g.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`;
+    g.textAlign = align;
+    g.textBaseline = 'middle';
+    g.fillText(s, x, y);
+  }
+
+  function digit(g, ch, x, y, w, h, t, colour) {
+    const lit = SEGMENTS[ch] || '';
+    for (const [name, pts] of Object.entries(segmentPolys(x, y, w, h, t))) {
+      poly(g, pts, lit.includes(name) ? colour : C.ghost);
+    }
+  }
+
+  function lamp(g, x, w, label, colour, armed) {
+    let bg, fg;
+    if (colour) [bg, fg] = [colour, '#000000'];
+    else [bg, fg] = armed ? C.lampArmed : C.lampOff;
+    g.fillStyle = bg;
+    g.fillRect(x, 134, w, 16);
+    text(g, label, x + w / 2, 142.5, fg, 7);
+  }
+
+  // d: see OC.dashData() in main.js
+  function draw(g, d) {
+    const L = (c) => dim(c, d.brightness);
+    const feed = d.feed;
+    g.fillStyle = C.bg;
+    g.fillRect(0, 0, W, H);
+
+    // Bar-graph tachometer, scaled to the car: 0 to its maximum rpm rounded
+    // up to 1000, red from its red line (0-10 when unknown).
+    const top = feed && d.rpmMax > 0 ? Math.max(1, Math.ceil(d.rpmMax / 1000)) : 10;
+    const redline = feed && d.rpmMax > 0 ? d.redline : 0;
+    const x0 = 16, x1 = 400, base = 40, n = 42, step = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) {
+      const rpm = top * 1000 * i / n;
+      const h = 8 + 16 * i / n;
+      const red = redline > 0 && rpm >= redline;
+      const on = feed && d.rpm > rpm;
+      g.fillStyle = on ? L(red ? C.red : C.green) : (red ? C.redGhost : C.ghost);
+      g.fillRect(x0 + i * step, base - h, step - 2, h);
+    }
+    for (let k = 0; k <= top; k++) text(g, String(k), x0 + (x1 - x0) * k / top, base + 7, C.label, 6);
+    text(g, 'x1000 r/min', x0, 10, C.label, 6, 'left', false);
+
+    // Pedals.
+    [['throttle', 16, 'THR', C.green], ['brake', 32, 'BRK', C.red]].forEach(([key, x, label, colour]) => {
+      const seg = 58 / 10, value = feed ? d[key] : 0;
+      for (let i = 0; i < 10; i++) {
+        g.fillStyle = value * 10 > i + 0.25 ? L(colour) : C.ghost;
+        g.fillRect(x, 116 - (i + 1) * seg + 1.5, 9, seg - 1.5);
+      }
+      text(g, label, x + 4.5, 123, C.label, 6);
+    });
+
+    // Speed (amber while the chime rings) and gear.
+    const speed = feed ? String(Math.min(999, d.speed)).padStart(3, ' ') : '   ';
+    const speedColour = L(d.ringing ? C.amber : C.green);
+    for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour);
+    text(g, 'km/h', 226, 125, C.label, 7, 'right');
+    g.strokeStyle = '#173020';
+    g.lineWidth = 1;
+    g.strokeRect(248.5, 54.5, 44, 72);
+    const gear = feed ? ({ '-1': 'r', 0: 'n' }[d.gear] ?? String(d.gear).slice(-1)) : ' ';
+    digit(g, gear, 256, 62, 28, 46, 6, L(C.green));
+    text(g, 'GEAR', 270, 118, C.label, 6);
+
+    // Turn signals either side of the speed (both: hazards). Not in the feed yet.
+    poly(g, [52, 68, 60, 60, 60, 64, 68, 64, 68, 72, 60, 72, 60, 76], feed && d.signalLeft ? L(C.green) : C.ghost);
+    poly(g, [242, 68, 234, 60, 234, 64, 226, 64, 226, 72, 234, 72, 234, 76], feed && d.signalRight ? L(C.green) : C.ghost);
+
+    // Nitrous: 2 rows of 10 (top row first), bottles left.
+    text(g, 'N₂O', 332, 60, C.label, 7);
+    const cap = Math.max(d.nosCap, 0.1);
+    for (let i = 0; i < 20; i++) {
+      const on = feed && d.nitrous / cap * 20 > i + 0.25;
+      g.fillStyle = on ? L(C.nos) : C.nosGhost;
+      g.fillRect(305 + (i % 10) * 5.6, 76 + Math.floor(i / 10) * 9, 4, 7);
+    }
+    if (feed) text(g, d.nitrous.toFixed(1), 332, 104, L(C.nos), 9);
+
+    // Turbo boost (not in the feed yet).
+    const seg = 58 / 10;
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = feed && d.boost >= 0 && d.boost * 10 > i + 0.25 ? L(C.green) : C.ghost;
+      g.fillRect(374, 116 - (i + 1) * seg + 1.5, 9, seg - 1.5);
+    }
+    text(g, 'BOOST', 378.5, 123, C.label, 6);
+
+    // Warning lamps.
+    lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(C.amber) : null, d.armed);
+    lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(C.nos) : null);
+    lamp(g, 172, 70, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
+    lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);
+    lamp(g, 324, 66, d.lights === 2 ? 'HIGH BEAM' : 'LIGHTS',
+      feed ? { 1: L(C.green), 2: L(C.highBeam) }[d.lights] : null);
+    if (d.rec) text(g, '● REC', 398, 142.5, C.red, 8, 'left');
+    if (d.message) text(g, d.message, 170, 88, C.red, 14);
+
+    // Panel button, top right.
+    g.strokeStyle = '#77778a';
+    g.lineWidth = 1.2;
+    g.strokeRect(420.5, 6.5, 14, 11);
+    for (let i = 0; i < 3; i++) g.fillRect(423, 9.5 + i * 3, 9, 1);
+  }
+
+  return { W, H, C, draw };
+})();
+
+OC.dash = {
+  el: null, canvas: null, g: null, last: '',
+
+  create(root) {
+    const el = document.createElement('div');
+    el.className = 'oc-dash';
+    const canvas = document.createElement('canvas');
+    el.appendChild(canvas);
+    root.appendChild(el);
+    Object.assign(this, { el, canvas, g: canvas.getContext('2d') });
+    this.applyLayout();
+    OC.makeDraggable(el, 'dashPos', () => OC.settings.dashLocked, (x, y) => {
+      // A click on the panel button (top-right corner) shows or hides the panel.
+      const r = el.getBoundingClientRect();
+      const s = OC.settings.dashScale / 100;
+      if (x - r.left > 412 * s && y - r.top < 24 * s) OC.set({ panelOpen: !OC.settings.panelOpen });
+    });
+  },
+
+  applyLayout() {
+    if (!this.el) return;
+    const s = OC.clamp(OC.settings.dashScale, 25, 400) / 100;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.style.width = `${OC.DASH.W * s}px`;
+    this.canvas.style.height = `${OC.DASH.H * s}px`;
+    this.canvas.width = Math.round(OC.DASH.W * s * dpr);
+    this.canvas.height = Math.round(OC.DASH.H * s * dpr);
+    this.g.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    this.el.style.opacity = OC.clamp(OC.settings.dashOpacity, 20, 100) / 100;
+    this.el.style.display = OC.settings.dashVisible ? 'block' : 'none';
+    OC.placeAt(this.el, OC.settings.dashPos, [40, 40]);
+    this.last = '';
+  },
+
+  render(d) {
+    if (!this.el || !OC.settings.dashVisible) return;
+    const key = JSON.stringify(d);
+    if (key === this.last) return;              // redraw only when something changed
+    this.last = key;
+    this.el.style.borderColor = d.feed && d.impact ? OC.DASH.C.red : OC.DASH.C.border;
+    OC.DASH.draw(this.g, d);
+  },
+};
+
+OC.onChange((changes) => {
+  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos'].some((k) => k in changes)) OC.dash.applyLayout();
+});
