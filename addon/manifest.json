@@ -22,12 +22,20 @@
   },
   "background": {
     "service_worker": "background.js",
-    "scripts": ["background.js"]
+    "scripts": [
+      "background.js"
+    ]
   },
-  "permissions": ["storage", "unlimitedStorage"],
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://nfsu2.xyz/*", "https://*.nfsu2.xyz/*"],
+      "matches": [
+        "https://nfsu2.xyz/*",
+        "https://*.nfsu2.xyz/*"
+      ],
       "js": [
         "content/common.js",
         "content/chime.js",
@@ -41,15 +49,27 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["sounds/*"],
-      "matches": ["https://nfsu2.xyz/*", "https://*.nfsu2.xyz/*"]
+      "resources": [
+        "sounds/*"
+      ],
+      "matches": [
+        "https://nfsu2.xyz/*",
+        "https://*.nfsu2.xyz/*"
+      ]
     }
   ],
   "browser_specific_settings": {
     "gecko": {
       "id": "overspeed-companion@veliga-syutkin.github.io",
       "strict_min_version": "140.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   }
 }

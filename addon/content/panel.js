@@ -46,12 +46,12 @@ OC.panel = {
 
         <h3>Hotkeys</h3>
         <div class="oc-keys" data-f="keys"></div>
-        <div class="oc-note" data-f="keyNote">The game sees these keys too: use keys it does not use
-          (${OC.FREE_KEYS}).</div>
+        <div class="oc-note" data-f="keyNote"></div>
       </div>`;
     root.appendChild(el);
     this.el = el;
     el.querySelectorAll('[data-f]').forEach((n) => { this.f[n.dataset.f] = n; });
+    this.f.keyNote.textContent = `The game sees these keys too: use keys it does not use (${OC.FREE_KEYS}).`;
     this.wire();
     this.fill();
     this.applyLayout();
@@ -150,7 +150,7 @@ OC.panel = {
     const names = { chime: 'Chime on/off', logging: 'Logging on/off', test: 'Test sound',
       view: 'Next view (dashboard / panel / both)' };
     const box = this.f.keys;
-    box.innerHTML = '';
+    box.replaceChildren();
     for (const [action, title] of Object.entries(names)) {
       const row = document.createElement('div');
       row.className = 'oc-row';
@@ -186,7 +186,7 @@ OC.panel = {
   async showLogs() {
     const box = this.f.logs;
     const index = (await OC.logger.index()).sort((a, b) => b.start - a.start);
-    box.innerHTML = '';
+    box.replaceChildren();
     if (!index.length) {
       box.textContent = 'No log yet.';
       return;
