@@ -216,7 +216,12 @@ class SpeedLog:
                         continue
                 lo = 0
             else:
-                lo, hi = max(0, i - 20), min(n, i + 400)
+                # From 100 m behind to 500 m ahead of where the run is: in
+                # metres, so that on a loop drawn with few points (a stored
+                # course) a car on the grid, just behind the line, is not
+                # taken for one at the finish.
+                lo = max(0, int(np.searchsorted(ref_d, previous - BACK_M)) - 1)
+                hi = min(n, max(lo + 2, int(np.searchsorted(ref_d, previous + AHEAD_M, side="right")) + 1))
                 dist2 = ((path[lo:hi] - p) ** 2).sum(axis=1)
                 j = lo + int(np.argmin(dist2))
             if dist2[j - lo] > 60 ** 2 and previous is not None:
@@ -338,6 +343,9 @@ class SpeedLog:
         out["chime triggers"] = str(chime_on) if self.events else "-"
         out["impacts"] = str(len(self.impacts)) if self.distances else "-"
         return out
+
+
+BACK_M, AHEAD_M = 100.0, 500.0   # SpeedLog.align_on search window, metres along the reference
 
 
 def same_dims(a, b):

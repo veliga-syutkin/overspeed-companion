@@ -14,6 +14,7 @@
   const MIN_DROP = 10;       // km/h slow-down that makes a corner
   const EXIT_M = 80;
   const SECTORS = 8;
+  const BACK_M = 100, AHEAD_M = 500;   // alignment search window along the reference
 
   // ---- reading -------------------------------------------------------------
 
@@ -108,7 +109,12 @@
         if (d > RADIUS2) [j, d] = nearest(path, p, 0, n);
         if (d > RADIUS2) { out[k] = NaN; continue; }
       } else {
-        [j, d] = nearest(path, p, Math.max(0, i - 20), Math.min(n, i + 400));
+        // From 100 m behind to 500 m ahead of where the run is, in metres
+        // (on a loop drawn with few points, a car on the grid just behind the
+        // line must not be taken for one at the finish).
+        const lo = Math.max(0, bisect(refD, previous - BACK_M));
+        const hi = Math.min(n, Math.max(lo + 2, bisect(refD, previous + AHEAD_M) + 2));
+        [j, d] = nearest(path, p, lo, hi);
         if (d > RADIUS2 && previous !== null) {
           previous += run.odo[k] - run.odo[k - 1];
           out[k] = previous;
