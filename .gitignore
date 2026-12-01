@@ -8,6 +8,7 @@
 !/overspeed_companion.py
 !/compare_logs.py
 !/driving_detail.py
+!/courses.py
 !/map_log.py
 !/plot_chime.py
 !/plot_share.py

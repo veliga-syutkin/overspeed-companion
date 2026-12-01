@@ -380,6 +380,20 @@ the map in green and red where on the track.
     road**; the four corners where the most time goes are drawn from above,
     both lines with their braking points and apexes. The terminal also
     prints the five costliest corners in a sentence each.
+  - *Your courses and your progress*: the first time a course is compared,
+    its line is saved in `courses.json` (next to the script; not shared)
+    as "course 1", "course 2"... Rename it once:
+    `python3 compare_logs.py --rename "course 1" "Mountain pass down"`.
+    From then on it is recognised in every analysis, and your runs on it
+    go into its history: always timed on the same stretch of road, so the
+    days compare (runs not covering the whole course are not added; logs
+    imported from other players never are). From the second session (a
+    day) on, a third chart, `name-history.png`, shows every run session
+    after session, your record, each session's best sectors put together,
+    and the **regularity** of each sector (how much its time varies
+    between the runs), session after session. `--courses-list` prints the
+    courses and their sessions; `--no-courses` leaves the library alone.
+    The sector table also has a regularity row, for the runs compared.
   - *By time* (`--align time`, and for the older OCR logs): speed over time,
     time spent at each speed, summary table.
 
@@ -392,7 +406,8 @@ the map in green and red where on the track.
   Options: `--align`, `--lap` (one number for all logs, or one per log),
   `--start-kmh` (speed that marks the start, default 20), `--duration`
   (only the first N seconds), `--threshold`, `--sectors`, `--min-cover`
-  (in %), `--focus`, `--no-detail`. Times are measured on the stretch of road all the runs cover, so
+  (in %), `--focus`, `--no-detail`, `--courses`, `--no-courses`, `--courses-list`,
+  `--rename`. Times are measured on the stretch of road all the runs cover, so
   a lap 1 started behind the line is timed from the line.
 
 - **`plot_chime.py`**: one log, several threshold settings side by side.

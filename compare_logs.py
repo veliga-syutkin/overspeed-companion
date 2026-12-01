@@ -393,6 +393,7 @@ def common_stretch(logs, ref, min_cover):
     aligned = []
     for log in logs:
         mine = copy.deepcopy(log)
+        mine.source = log
         if log is not ref:
             mine.align_on(ref)
         aligned.append(mine)
@@ -571,7 +572,7 @@ def pick_focus(logs, best, wanted):
     return sorted(logs, key=lambda l: l.duration)[1]
 
 
-def plot_session(logs, threshold, sectors):
+def plot_session(logs, threshold, sectors, name=None):
     """Several runs of one course: speed and time gap to the best run along
     the road, where the runs differ, lap times run after run, sector table
     with the best sectors and the theoretical best run."""
@@ -587,7 +588,7 @@ def plot_session(logs, threshold, sectors):
 
     n = len(logs)
     fig = plt.figure(figsize=(17, 21 + 0.3 * n))
-    grid = fig.add_gridspec(4, 2, height_ratios=[1.1, 0.9, 1.4, 0.35 + 0.06 * n],
+    grid = fig.add_gridspec(4, 2, height_ratios=[1.1, 0.9, 1.4, 0.4 + 0.06 * n],
                             width_ratios=[1.25, 1], hspace=0.32, wspace=0.12, top=0.95)
 
     # Speed along the road.
@@ -659,16 +660,24 @@ def plot_session(logs, threshold, sectors):
                              + [green if log is best else light] + [light] * 3)
     cells.append([f"{s:.2f}" for s in best_secs] + [fmt_time(ideal), f"-{best.duration - ideal:.2f}", "", ""])
     colours_cells.append([green] * (sectors + 1) + [light] * 3)
+    # Regularity: how much each sector's time varies between the runs.
+    spreads = [statistics.pstdev(col) for col in zip(*secs)]
+    worst = max(spreads)
+    cells.append([f"±{s:.2f}" for s in spreads] + [f"±{statistics.pstdev(l.duration for l in logs):.2f}",
+                                                    "", "", ""])
+    colours_cells.append([(0.85, 0.55, 0.85, 0.15 + 0.6 * s / worst) if worst else light for s in spreads]
+                         + [light] * 4)
     table = tab.table(cellText=cells, cellColours=colours_cells, colLabels=columns,
-                      rowLabels=[l.label for l in logs] + ["best sectors"],
-                      rowColours=[(*c[:3], .35) for c in colours] + ["#e0e0e0"],
+                      rowLabels=[l.label for l in logs] + ["best sectors", "regularity"],
+                      rowColours=[(*c[:3], .35) for c in colours] + ["#e0e0e0", "#e0e0e0"],
                       cellLoc="center", bbox=[0.1, 0.0, 0.9, 1.0])
     table.auto_set_font_size(False)
     table.set_fontsize(9)
-    tab.set_title(f"Sector times (s, course cut in {sectors} equal parts; green: best of each sector)",
+    tab.set_title(f"Sector times (s, course cut in {sectors} equal parts; green: best of each sector; "
+                  f"regularity: spread between the runs, darker = less regular)",
                   loc="left")
 
-    fig.suptitle("Overspeed Companion — runs of one course", fontsize=14, fontweight="bold")
+    fig.suptitle("Overspeed Companion — " + (name or "runs of one course"), fontsize=14, fontweight="bold")
     return fig, best, ideal, bounds, secs
 
 
@@ -765,7 +774,7 @@ def expand(paths):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Compare speed logs written by overspeed_companion.py.")
-    parser.add_argument("logs", nargs="+",
+    parser.add_argument("logs", nargs="*",
                         help="log files (2 or more; the same file twice with --lap), or folders of logs")
     parser.add_argument("--labels", nargs="+", help="names shown in the legend (default: file names)")
     parser.add_argument("--align", choices=("distance", "time"),
@@ -791,10 +800,39 @@ def main(argv=None):
                         help="3 runs or more: no corner-by-corner chart")
     parser.add_argument("--no-map", action="store_true",
                         help="distance mode, two runs: no map of where time is gained or lost")
+    parser.add_argument("--courses", default=None,
+                        help="file of your known courses and their history (default: courses.json "
+                             "next to this script)")
+    parser.add_argument("--no-courses", action="store_true",
+                        help="do not recognise the courses nor add the runs to their history")
+    parser.add_argument("--courses-list", action="store_true", help="list the known courses and stop")
+    parser.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"), help="rename a known course and stop")
     parser.add_argument("-o", "--output",
                         help="write the chart to this PNG instead of opening a window (one file per "
                              "course when the runs cover several: name.png, name-2.png...)")
     args = parser.parse_args(argv)
+
+    import courses
+    library = None if args.no_courses else courses.Library(args.courses or courses.DEFAULT_FILE)
+    if args.courses_list or args.rename:
+        if library is None or not library.courses:
+            sys.exit("no known course yet: they are saved when you compare runs")
+        if args.rename:
+            course = library.find(args.rename[0])
+            if course is None:
+                sys.exit(f"no course named {args.rename[0]!r}")
+            if library.find(args.rename[1]):
+                sys.exit(f"there is already a course named {args.rename[1]!r}")
+            course["name"] = args.rename[1]
+            library.save()
+            print(f"renamed to {args.rename[1]!r}")
+            return
+        for course in library.courses:
+            print(f"{course['name']}: {course['length_m'] / 1000:.2f} km, {len(course['runs'])} runs "
+                  f"in history, since {course['created']}")
+            for line in courses.summary_lines(course):
+                print(f"  {line}")
+        return
 
     paths = expand(args.logs)
     if len(paths) < 2:
@@ -869,12 +907,27 @@ def main(argv=None):
                 print("  the runs share less than 200 m of road, nothing to compare")
                 continue
             print(f"  common stretch: {kept[0].distances[-1] / 1000:.2f} km")
+            course = None
+            if library is not None and kept[0].xy and any(courses.is_own(l) for l in kept):
+                best = min(kept, key=lambda l: l.duration)
+                course = library.recognise(best)
+                if course is None:
+                    course = library.add(best)
+                    print(f"  new course saved as {course['name']!r} (rename it: "
+                          f"compare_logs.py --rename {course['name']!r} \"my name\")")
+                else:
+                    print(f"  course: {course['name']}")
+                added, partial = courses.record(course, [l.source for l in kept])
+                note = f", {partial} not covering all of it" if partial else ""
+                print(f"  history: {added} new run(s){note}, {len(course['runs'])} in all")
+                library.save()
             for log in kept:
                 print(f"  {log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
             if len(kept) == 2:
                 figures.append((plot(kept, threshold, align, show_map=not args.no_map), ""))
             else:
-                fig, best, ideal, bounds, secs = plot_session(kept, threshold, args.sectors)
+                fig, best, ideal, bounds, secs = plot_session(kept, threshold, args.sectors,
+                                                              course["name"] if course else None)
                 print(f"  best run: {best.label} in {fmt_time(best.duration)}; best sectors together: "
                       f"{fmt_time(ideal)} ({best.duration - ideal:.2f} s to find)")
                 figures.append((fig, ""))
@@ -888,6 +941,11 @@ def main(argv=None):
                     for line in driving_detail.advice(rows):
                         print(f"    {line}")
                     figures.append((detail, "-detail"))
+            if course is not None:
+                for line in courses.summary_lines(course):
+                    print(f"  {line}")
+                if len(courses.sessions(course)) >= 2:
+                    figures.append((courses.draw_history(course), "-history"))
 
     if not figures:
         sys.exit("nothing to compare")
