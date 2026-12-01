@@ -84,6 +84,8 @@ DEFAULTS = {
     # a real dashboard with the headlights on. Night = the game's own night
     # sky, or the sun below the horizon with the Daytime mod. 0 = off.
     "night_dim": 30,
+    # Decimals shown on the nitrous stock (bottles left): 1 to 3.
+    "nos_decimals": 1,
     # View shown at start when --view is not given (the last one used).
     "view": "normal",
     # Start logging by itself at the start of each race, stop at its end.
@@ -918,7 +920,7 @@ class DashOverlay:
         for i, item in enumerate(self.nos):
             on = feed and d["nitrous"] / cap * len(self.nos) > i + 0.25
             c.itemconfig(item, fill=self.lit(VFD_NOS) if on else VFD_NOS_GHOST)
-        c.itemconfig(self.nos_text, text=f"{d['nitrous']:.1f}" if feed and d["nos_cap"] > 0 else "")
+        c.itemconfig(self.nos_text, text=f"{d['nitrous']:.{d.get('nos_decimals', 1)}f}" if feed and d["nos_cap"] > 0 else "")
 
         self.set_lamp("overspeed", self.lit(LAMP_AMBER) if d["ringing"] else None, armed=d["armed"])
         self.set_lamp("nos", self.lit(VFD_NOS) if feed and d["nitrous_on"] else None)
@@ -1401,6 +1403,15 @@ class ChimeApp:
         for value, label in (("normal", "Normal (hits)"), ("sensitive", "Sensitive (any contact)")):
             ttk.Radiobutton(row, text=label, value=value, variable=self.impact_var,
                             command=self.set_impact_mode).pack(side="left", padx=(10, 0))
+
+        # Nitrous stock: decimals shown on the dashboard.
+        row = ttk.Frame(main)
+        row.pack(fill="x", pady=(4, 0))
+        ttk.Label(row, text="Nitrous stock").pack(side="left")
+        self.nos_decimals_var = tk.StringVar(value=str(self.nos_decimals()))
+        for value, label in (("1", "1.0"), ("2", "1.00"), ("3", "1.000")):
+            ttk.Radiobutton(row, text=label, value=value, variable=self.nos_decimals_var,
+                            command=self.set_nos_decimals).pack(side="left", padx=(10, 0))
 
         # Dashboard opacity, night dimming, position lock.
         row = ttk.Frame(main)
@@ -2093,6 +2104,16 @@ class ChimeApp:
         self.cfg["auto_log_races"] = bool(self.auto_log_var.get())
         save_config(self.cfg)
 
+    def nos_decimals(self):
+        try:
+            return max(1, min(3, int(self.cfg.get("nos_decimals", 1))))
+        except (TypeError, ValueError):
+            return 1
+
+    def set_nos_decimals(self):
+        self.cfg["nos_decimals"] = int(self.nos_decimals_var.get())
+        save_config(self.cfg)
+
     def set_impact_mode(self):
         self.cfg["impact_mode"] = self.impact_var.get()
         save_config(self.cfg)
@@ -2147,7 +2168,8 @@ class ChimeApp:
             "gear": int(m.get("gear") or 0),
             "throttle": round(num("throttle"), 1), "brake": round(num("brake"), 1),
             "handbrake": num("handbrake") > 0.5,
-            "nitrous": round(num("nitrous"), 2), "nos_cap": self.nos_cap,
+            "nitrous": round(num("nitrous"), 3), "nos_cap": self.nos_cap,
+            "nos_decimals": self.nos_decimals(),
             "nitrous_on": bool(m.get("nitrousOn")),
             "impact": now < self.impact_until,
             "ringing": self.alarming, "armed": self.enabled, "rec": self.speed_log is not None,

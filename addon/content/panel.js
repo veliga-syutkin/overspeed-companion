@@ -30,6 +30,8 @@ OC.panel = {
         <div class="oc-row">Size <input type="number" min="25" max="400" data-f="dashScale"> %
           Opacity <input type="number" min="20" max="100" data-f="dashOpacity"> %
           Night dim <input type="number" min="0" max="80" data-f="nightDim"> %</div>
+        <div class="oc-row">Nitrous stock <select data-f="nosDecimals">
+          <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option></select></div>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> Lock its position</label>
         <div class="oc-row">IMPACT lamp
           <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> hits</label>
@@ -99,6 +101,7 @@ OC.panel = {
     f.defaultSound.onclick = () => { OC.set({ customSound: null }); this.fill(); };
     f.dashVisible.onchange = () => OC.set({ dashVisible: f.dashVisible.checked });
     f.dashLocked.onchange = () => OC.set({ dashLocked: f.dashLocked.checked });
+    f.nosDecimals.onchange = () => OC.set({ nosDecimals: Number(f.nosDecimals.value) });
     f.impactNormal.onchange = () => OC.set({ impactMode: 'normal' });
     f.impactSensitive.onchange = () => OC.set({ impactMode: 'sensitive' });
     f.autoLog.onchange = () => OC.set({ autoLog: f.autoLog.checked });
@@ -145,6 +148,7 @@ OC.panel = {
     f.soundName.textContent = s.customSound ? s.customSound.name : 'kin-kon (default)';
     f.dashVisible.checked = s.dashVisible;
     f.dashLocked.checked = s.dashLocked;
+    f.nosDecimals.value = String(s.nosDecimals);
     f.impactNormal.checked = s.impactMode !== 'sensitive';
     f.impactSensitive.checked = s.impactMode === 'sensitive';
     f.autoLog.checked = s.autoLog;

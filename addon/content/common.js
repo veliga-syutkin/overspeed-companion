@@ -20,6 +20,7 @@ OC.DEFAULTS = {
   dashScale: 100,            // percent
   dashOpacity: 95,           // percent
   nightDim: 30,              // percent, 0 = off
+  nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3
   dashLocked: false,
   dashPos: null,             // [x, y] in pixels from the top-left corner
   panelPos: null,

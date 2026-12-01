@@ -129,7 +129,7 @@ OC.DASH = (() => {
       g.fillStyle = on ? L(C.nos) : C.nosGhost;
       g.fillRect(305 + (i % 10) * 5.6, 76 + Math.floor(i / 10) * 9, 4, 7);
     }
-    if (feed) text(g, d.nitrous.toFixed(1), 332, 104, L(C.nos), 9);
+    if (feed) text(g, d.nitrous.toFixed(d.nosDecimals || 1), 332, 104, L(C.nos), 9);
 
     // Turbo boost (not in the feed yet).
     const seg = 58 / 10;

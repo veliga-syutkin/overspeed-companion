@@ -137,7 +137,8 @@
       throttle: feed ? Math.round(n(m.throttle) * 10) / 10 : 0,
       brake: feed ? Math.round(n(m.brake) * 10) / 10 : 0,
       handbrake: feed && n(m.handbrake) > 0.5,
-      nitrous: feed ? Math.round(n(m.nitrous) * 100) / 100 : 0, nosCap: NOS_FULL,
+      nitrous: feed ? Math.round(n(m.nitrous) * 1000) / 1000 : 0, nosCap: NOS_FULL,
+      nosDecimals: OC.clamp(Math.round(Number(OC.settings.nosDecimals) || 1), 1, 3),
       nitrousOn: feed && !!m.nitrousOn,
       impact: now < st.impactUntil,
       ringing: OC.chime.ringing, armed: OC.settings.armed, rec: OC.logger.active,
@@ -269,7 +270,7 @@
     .oc-status { color: #aaaabd; }
     input[type=number] { width: 52px; }
     input[type=text] { width: 110px; }
-    input[type=number], input[type=text] { background: #2b2b36; color: #eeeef5; border: 1px solid #393946;
+    input[type=number], input[type=text], select { background: #2b2b36; color: #eeeef5; border: 1px solid #393946;
       border-radius: 3px; padding: 1px 4px; font: inherit; }
     input[type=range] { width: 220px; vertical-align: middle; }
     button { background: #2b2b36; color: #eeeef5; border: 1px solid #393946; border-radius: 3px; padding: 2px 8px;

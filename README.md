@@ -205,7 +205,9 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
 - **THR / BRK**: throttle and brake pedals.
 - **Speed** in km/h, **amber while the chime rings**; **gear** (`n`
   neutral, `r` reverse).
-- **N₂O**: nitrous left, in bottles; the gauge is full at 2 bottles.
+- **N₂O**: nitrous left, in bottles; the gauge is full at 2 bottles. The
+  number shows 1 decimal by default, up to 3 (*Nitrous stock* setting:
+  1.0, 1.00 or 1.000).
 - **Warning lamps**
   - `OVERSPEED`: dim = chime armed, lit = the chime rings;
   - `N₂O`: nitrous burning;
