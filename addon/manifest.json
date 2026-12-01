@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Overspeed Companion for U2Revived",
   "short_name": "Overspeed Companion",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "1980s Japanese overspeed chime, digital dashboard and race logger for Underground 2 Revived (nfsu2.xyz), fed by the game's official car feed.",
   "homepage_url": "https://github.com/veliga-syutkin/overspeed-companion",
   "icons": {

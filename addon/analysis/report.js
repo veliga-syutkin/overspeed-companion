@@ -108,7 +108,12 @@
 
   // ---- the report ---------------------------------------------------------
 
+  let previous = null;   // listeners of the last report drawn, removed on the next one
+
   function render(root, data) {
+    if (previous) previous.abort();
+    previous = new AbortController();
+    const signal = previous.signal;
     if (!document.getElementById('ocr-style')) {
       document.head.append(el('style', { id: 'ocr-style' }, STYLE));
     }
@@ -130,6 +135,7 @@
       state.focus = others.length ? runs.indexOf(others[0]) : 0;
     }
     const maxTime = Math.max(...runs.map((r) => r.time));
+    signal.addEventListener('abort', () => { state.playing = false; });
 
     const tip = el('div', { class: 'tip' });
     const page = el('div', { class: 'ocr' });
@@ -310,14 +316,14 @@
     }, { passive: false });
     let dragging = null;
     mapCanvas.addEventListener('mousedown', (e) => { dragging = { x: e.clientX, y: e.clientY }; });
-    window.addEventListener('mouseup', () => { dragging = null; });
+    window.addEventListener('mouseup', () => { dragging = null; }, { signal });
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
       state.map.cx -= (e.clientX - dragging.x) / state.map.scale;
       state.map.cy += (e.clientY - dragging.y) / state.map.scale;
       dragging = { x: e.clientX, y: e.clientY };
       drawMap();
-    });
+    }, { signal });
     mapCanvas.addEventListener('dblclick', () => { fitMap(); drawMap(); });
 
     // ---- charts along the road ----------------------------------------------
@@ -482,7 +488,7 @@
       }
       selecting = null;
       drawAlong();
-    });
+    }, { signal });
 
     function showTip(e) {
       const d = state.hoverD;
@@ -642,7 +648,7 @@
 
     function drawAll() { drawAlong(); drawMap(); }
 
-    window.addEventListener('resize', () => { state.map = null; drawAll(); });
+    window.addEventListener('resize', () => { state.map = null; drawAll(); }, { signal });
     drawSectors();
     refreshFocus();
     updateClock();

@@ -10,3 +10,10 @@ api.action.onClicked.addListener((tab) => {
     });
   }
 });
+
+// The analysis page, in a tab of its own.
+api.runtime.onMessage.addListener((message) => {
+  if (message && message.type === 'open-analysis') {
+    api.tabs.create({ url: api.runtime.getURL('analysis/analysis.html') });
+  }
+});

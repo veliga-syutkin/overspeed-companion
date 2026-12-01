@@ -37,7 +37,8 @@ OC.panel = {
 
         <h3>Logs</h3>
         <label class="oc-row"><input type="checkbox" data-f="autoLog"> Log each race (start to finish)</label>
-        <div class="oc-row"><button data-f="logButton">Start logging</button></div>
+        <div class="oc-row"><button data-f="logButton">Start logging</button>
+          <button data-f="analyseButton">Analyse runs…</button></div>
         <div class="oc-row">Another player's log: <input type="text" placeholder="their name" maxlength="20"
           data-f="importName"> <button data-f="importButton">Import…</button>
           <input type="file" accept=".log,text/plain" data-f="importFile" hidden></div>
@@ -102,6 +103,10 @@ OC.panel = {
     f.impactSensitive.onchange = () => OC.set({ impactMode: 'sensitive' });
     f.autoLog.onchange = () => OC.set({ autoLog: f.autoLog.checked });
     f.logButton.onclick = () => OC.toggleLogging();
+    f.analyseButton.onclick = async () => {
+      if (OC.logger.active) await OC.logger.flush();
+      OC.api.runtime.sendMessage({ type: 'open-analysis' }).catch(() => {});
+    };
     f.importButton.onclick = () => {
       if (!this.playerName()) {
         f.logNote.textContent = "Type the player's name first (shown in the analyses).";

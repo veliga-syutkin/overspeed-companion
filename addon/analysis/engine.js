@@ -1,0 +1,421 @@
+// Overspeed Companion — the analysis of compare_logs.py, in the browser.
+//
+// From the text of several speed logs: sort the runs by course (same road,
+// same direction), line every run up on the best one's line metre by
+// metre, cut them to the stretch of road they all cover, and compute what
+// report.js draws: speed, time gap and pedals along the road, sector times,
+// corners. Same methods and numbers as the Python tools (compare_logs.py,
+// driving_detail.py), on a 5 m grid.
+'use strict';
+
+(function () {
+  const STEP = 5;            // m, grid of the report
+  const RADIUS2 = 60 * 60;   // m², farther than this from a line = off it
+  const MIN_DROP = 10;       // km/h slow-down that makes a corner
+  const EXIT_M = 80;
+  const SECTORS = 8;
+
+  // ---- reading -------------------------------------------------------------
+
+  // Text of a log -> { settings, rows, events }; rows: t (s), kmh, dist, x,
+  // y, z, thr, brk, rpm, gear (null when the column is missing).
+  function parseLog(text) {
+    const settings = {};
+    const rows = [], events = [];
+    let columns = ['time', 'raw_ocr', 'smoothed_kmh', 'event'];
+    for (const raw of text.split('\n')) {
+      const line = raw.replace(/\r$/, '');
+      if (line.startsWith('# settings:')) {
+        for (const m of line.matchAll(/(\w+)=([\d.]+)/g)) settings[m[1]] = Number(m[2]);
+      }
+      if (line.startsWith('# time\t')) columns = line.slice(2).split('\t');
+      if (!line || line.startsWith('#')) continue;
+      const values = line.split('\t');
+      if (values.length < 2) continue;
+      const r = {};
+      columns.forEach((c, k) => { r[c] = values[k]; });
+      const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d(?:\.\d+)?)$/.exec(r.time || '');
+      if (!m) continue;
+      const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0).getTime() / 1000 + Number(m[6]);
+      if (r.event) { events.push([t, r.event]); continue; }
+      const num = (k) => (r[k] === undefined || r[k] === '' ? null : Number(r[k]));
+      const kmh = num('kmh') ?? num('smoothed_kmh');
+      if (kmh === null || Number.isNaN(kmh)) continue;
+      rows.push({ t, kmh, dist: num('distance_m'), x: num('x'), y: num('y'), z: num('z'),
+        thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear') });
+    }
+    return { settings, rows, events };
+  }
+
+  // One run, from the first reading at or above startKmh to the last one.
+  function makeRun(source, label, startKmh = 20) {
+    const { settings, rows } = parseLog(source.text);
+    const moving = rows.map((r, i) => (r.kmh >= startKmh ? i : -1)).filter((i) => i >= 0);
+    if (!moving.length) throw new Error(`${label}: never at ${startKmh} km/h or more`);
+    const kept = rows.slice(moving[0], moving[moving.length - 1] + 1);
+    if (kept.some((r) => r.dist === null || r.x === null)) {
+      throw new Error(`${label}: no positions (an old log?)`);
+    }
+    const t0 = kept[0].t, d0 = kept[0].dist;
+    const flags = {};
+    for (const k of ['z', 'thr', 'brk', 'gear']) flags[k] = kept.every((r) => r[k] !== null && !Number.isNaN(r[k]));
+    const has = (k) => flags[k];
+    return {
+      label, source, settings, date: new Date(t0 * 1000),
+      t: kept.map((r) => r.t - t0), v: kept.map((r) => r.kmh),
+      odo: kept.map((r) => r.dist - d0),
+      pts: kept.map((r) => (has('z') ? [r.x, r.y, r.z] : [r.x, r.y])),
+      thr: has('thr') ? kept.map((r) => r.thr) : null,
+      brk: has('brk') ? kept.map((r) => r.brk) : null,
+      gear: has('gear') ? kept.map((r) => r.gear) : null,
+    };
+  }
+
+  // ---- lining up -----------------------------------------------------------
+
+  // Nearest point of `path` to p between indices lo and hi: [index, m²].
+  // The path is kept flat (x, y, z per point) for speed.
+  const FLAT = new WeakMap();
+  function nearest(path, p, lo, hi) {
+    let flat = FLAT.get(path);
+    if (!flat) {
+      flat = new Float64Array(path.length * 3);
+      path.forEach((q, j) => { flat[3 * j] = q[0]; flat[3 * j + 1] = q[1]; flat[3 * j + 2] = q.length > 2 ? q[2] : 0; });
+      FLAT.set(path, flat);
+    }
+    const px = p[0], py = p[1], pz = p.length > 2 && path[0].length > 2 ? p[2] : null;
+    let best = lo, bestD = Infinity;
+    for (let j = lo; j < hi; j++) {
+      const dx = flat[3 * j] - px, dy = flat[3 * j + 1] - py;
+      let d = dx * dx + dy * dy;
+      if (pz !== null) { const dz = flat[3 * j + 2] - pz; d += dz * dz; }
+      if (d < bestD) { bestD = d; best = j; }
+    }
+    return [best, bestD];
+  }
+
+  // This run's position along ref's line, for each of its readings (NaN
+  // before it first comes near the line). As SpeedLog.align_on in Python.
+  function alignOn(run, ref, refD) {
+    const path = ref.pts, n = path.length;
+    const out = new Array(run.pts.length);
+    let i = null, previous = null;
+    for (let k = 0; k < run.pts.length; k++) {
+      const p = run.pts[k];
+      let j, d;
+      if (i === null) {
+        [j, d] = nearest(path, p, 0, Math.min(n, Math.max(10, Math.floor(n / 10))));
+        if (d > RADIUS2) [j, d] = nearest(path, p, 0, n);
+        if (d > RADIUS2) { out[k] = NaN; continue; }
+      } else {
+        [j, d] = nearest(path, p, Math.max(0, i - 20), Math.min(n, i + 400));
+        if (d > RADIUS2 && previous !== null) {
+          previous += run.odo[k] - run.odo[k - 1];
+          out[k] = previous;
+          continue;
+        }
+      }
+      i = j;
+      let pos = refD[j];
+      if (j + 1 < n) {
+        const a = path[j], b = path[j + 1];
+        let dot = 0, len2 = 0;
+        for (let c = 0; c < Math.min(a.length, p.length); c++) {
+          dot += (p[c] - a[c]) * (b[c] - a[c]);
+          len2 += (b[c] - a[c]) ** 2;
+        }
+        const f = len2 ? Math.min(1, Math.max(0, dot / len2)) : 0;
+        pos = refD[j] + f * (refD[j + 1] - refD[j]);
+      }
+      out[k] = pos;
+      previous = pos;
+    }
+    let top = -Infinity;
+    for (let k = 0; k < out.length; k++) {          // never backwards
+      if (Number.isNaN(out[k])) continue;
+      top = Math.max(top, out[k]);
+      out[k] = top;
+    }
+    return out;
+  }
+
+  // Share of the run's points on ref's road, share of steps going forwards.
+  function courseMatch(run, ref) {
+    const picks = Math.min(40, run.pts.length);
+    const hits = [];
+    for (let s = 0; s < picks; s++) {
+      const p = run.pts[Math.round(s * (run.pts.length - 1) / Math.max(1, picks - 1))];
+      const [j, d] = nearest(ref.pts, p, 0, ref.pts.length);
+      if (d <= RADIUS2) hits.push(j);
+    }
+    if (hits.length < 2) return [hits.length / picks, 0];
+    let fwd = 0;
+    for (let k = 1; k < hits.length; k++) if (hits[k] >= hits[k - 1]) fwd++;
+    return [hits.length / picks, fwd / (hits.length - 1)];
+  }
+
+  function groupRuns(runs) {
+    const groups = [];
+    const bySize = [...runs].sort((a, b) => b.odo[b.odo.length - 1] - a.odo[a.odo.length - 1]);
+    for (const run of bySize) {
+      const g = groups.find((group) => {
+        const [onRoad, forwards] = courseMatch(run, group[0]);
+        return onRoad >= 0.5 && forwards >= 0.8;
+      });
+      if (g) g.push(run); else groups.push([run]);
+    }
+    const order = new Map(runs.map((r, k) => [r, k]));
+    return groups.map((g) => g.sort((a, b) => order.get(a) - order.get(b)))
+      .sort((a, b) => order.get(a[0]) - order.get(b[0]));
+  }
+
+  // ---- grid ---------------------------------------------------------------
+
+  function bisect(xs, x) {        // last index with xs[i] <= x
+    let lo = 0, hi = xs.length - 1;
+    if (x < xs[0]) return 0;
+    if (x >= xs[hi]) return hi;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid] <= x) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+
+  function interp(xs, ys, x) {
+    const i = bisect(xs, x);
+    if (i >= xs.length - 1) return ys[xs.length - 1];
+    const span = xs[i + 1] - xs[i];
+    const f = span > 0 ? Math.min(1, Math.max(0, (x - xs[i]) / span)) : 0;
+    return ys[i] + f * (ys[i + 1] - ys[i]);
+  }
+
+  // The run on the common stretch [d0, d1] of the reference line, every STEP m.
+  function onGrid(run, aligned, d0, d1) {
+    const first = aligned.findIndex((d) => !Number.isNaN(d));
+    const ds = aligned.slice(first);
+    const col = (arr) => (arr ? arr.slice(first) : null);
+    const t = col(run.t), v = col(run.v), x = col(run.pts.map((p) => p[0])), y = col(run.pts.map((p) => p[1]));
+    const thr = col(run.thr), brk = col(run.brk);
+    const L = d1 - d0;
+    const count = Math.floor(L / STEP) + 1;
+    const grid = Array.from({ length: count }, (_, k) => k * STEP);
+    if (grid[grid.length - 1] < L) grid.push(L);
+    const at = (arr) => (arr ? grid.map((g) => interp(ds, arr, d0 + g)) : null);
+    const gt = at(t);
+    const t0 = gt[0];
+    return {
+      d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), thr: at(thr), brk: at(brk),
+      time: gt[gt.length - 1] - t0,
+    };
+  }
+
+  // Align `runs` on `ref`, drop those covering under minCover of its line,
+  // and put the rest on the grid of the stretch they all cover.
+  function commonStretch(runs, ref, minCover) {
+    const refD = ref.odo;
+    const spans = runs.map((run) => {
+      const aligned = run === ref ? ref.odo.slice() : alignOn(run, ref, refD);
+      const valid = aligned.filter((d) => !Number.isNaN(d));
+      return { run, aligned, span: valid.length ? [valid[0], valid[valid.length - 1]] : null };
+    });
+    const refLen = refD[refD.length - 1];
+    const kept = [], dropped = [];
+    for (const s of spans) {
+      const covered = s.span ? (s.span[1] - s.span[0]) / refLen : 0;
+      if (covered < minCover) dropped.push({ run: s.run, why: `covers ${Math.round(100 * covered)}% of the course` });
+      else kept.push(s);
+    }
+    if (kept.length < 2) return { kept: [], dropped };
+    const d0 = Math.max(...kept.map((s) => s.span[0]));
+    const d1 = Math.min(...kept.map((s) => s.span[1]));
+    return { kept: kept.map((s) => ({ run: s.run, grid: onGrid(s.run, s.aligned, d0, d1) })), dropped, d0, d1 };
+  }
+
+  // ---- corners --------------------------------------------------------------
+
+  function smooth(v, n) {
+    const pad = n >> 1;
+    return v.map((_, i) => {
+      let s = 0;
+      for (let k = i - pad; k <= i + pad; k++) s += v[Math.min(v.length - 1, Math.max(0, k))];
+      return s / n;
+    });
+  }
+
+  function findCorners(best) {
+    const v = smooth(best.v, 7);
+    const turns = [];
+    let mode = 'up', hi = 0, lo = 0;
+    for (let i = 0; i < v.length; i++) {
+      if (mode === 'up') {
+        if (v[i] >= v[hi]) hi = i;
+        else if (v[hi] - v[i] >= MIN_DROP) { turns.push(['max', hi]); mode = 'down'; lo = i; }
+      } else if (v[i] <= v[lo]) lo = i;
+      else if (v[i] - v[lo] >= MIN_DROP) { turns.push(['min', lo]); mode = 'up'; hi = i; }
+    }
+    const maxima = turns.filter((t) => t[0] === 'max').map((t) => t[1]);
+    const minima = turns.filter((t) => t[0] === 'min').map((t) => t[1]);
+    const xs = smooth(best.x, 9), ys = smooth(best.y, 9);
+    const grad = (a, i) => (i === 0 ? a[1] - a[0] : i === a.length - 1 ? a[i] - a[i - 1] : (a[i + 1] - a[i - 1]) / 2);
+    const heading = [];
+    for (let i = 0; i < xs.length; i++) {
+      let h = Math.atan2(grad(ys, i), grad(xs, i));
+      if (i) while (h - heading[i - 1] > Math.PI) h -= 2 * Math.PI;
+      if (i) while (h - heading[i - 1] < -Math.PI) h += 2 * Math.PI;
+      heading.push(h);
+    }
+    const last = best.d.length - 1;
+    const corners = [];
+    minima.forEach((apex, k) => {
+      const start = k < maxima.length ? maxima[k] : 0;
+      if (start > apex) return;
+      const a = Math.max(start, apex - 30), b = Math.min(last, apex + 30);
+      const turn = (heading[b] - heading[a]) * 180 / Math.PI;
+      corners.push({ number: corners.length + 1, start: best.d[start], apex: best.d[apex], end: best.d[last], turn });
+    });
+    if (corners.length) {
+      if (corners[0].start > 0) corners.unshift({ number: 0, start: 0, apex: 0, end: corners[0].start, turn: 0 });
+      corners[corners.length - 1].end = best.d[last];
+      for (let k = 0; k + 1 < corners.length; k++) corners[k].end = corners[k + 1].start;
+    }
+    for (const c of corners) {
+      c.name = c.number ? `C${c.number}` : 'Start';
+      const deg = Math.abs(c.turn);
+      c.label = !c.number ? 'to the 1st braking' : deg >= 15 ? `${c.turn > 0 ? 'left' : 'right'} ${deg.toFixed(0)}°` : 'kink';
+    }
+    return corners;
+  }
+
+  function cornerRun(g, c) {
+    const s = Math.round(c.start / STEP), e = Math.min(g.d.length - 1, Math.round(c.end / STEP));
+    const out = { time: g.t[e] - g.t[s] };
+    if (!c.number) {
+      return { ...out, kind: 'flat', brake: 0, entry: g.v[s], apex: g.v[s], exit: g.v[e], apexAt: 0 };
+    }
+    let apexI = s, low = Infinity;
+    for (let i = s; i <= e; i++) {
+      if (Math.abs(g.d[i] - c.apex) <= 100 && g.v[i] < low) { low = g.v[i]; apexI = i; }
+    }
+    let first = s;
+    while (first < apexI && g.d[first] < c.apex - 400) first++;
+    let top = first;
+    for (let i = first; i <= apexI; i++) if (g.v[i] > g.v[top]) top = i;
+    first = top;
+    let kind = 'flat', at = first;
+    for (let i = first; i <= apexI; i++) {
+      if ((g.thr && g.thr[i] < 0.5) || (g.brk && g.brk[i] >= 0.5)) {
+        at = i;
+        kind = 'lift';
+        if (g.brk) {
+          for (let k = i; k <= Math.min(apexI, i + 40 / STEP); k++) if (g.brk[k] >= 0.5) { kind = 'brake'; break; }
+        }
+        break;
+      }
+    }
+    const exitD = Math.min(g.d[apexI] + EXIT_M, g.d[e]);
+    return { ...out, kind, brake: g.d[at], entry: g.v[at], apex: g.v[apexI], apexAt: g.d[apexI],
+      exit: interp(g.d.slice(s, e + 1), g.v.slice(s, e + 1), exitD) };
+  }
+
+  // Metres to the left of the best line at grid index i.
+  function offset(g, best, i) {
+    const a = Math.max(0, i - 1), b = Math.min(best.d.length - 1, i + 1);
+    const hx = best.x[b] - best.x[a], hy = best.y[b] - best.y[a];
+    const norm = Math.hypot(hx, hy) || 1;
+    return (hx * (g.y[i] - best.y[i]) - hy * (g.x[i] - best.x[i])) / norm;
+  }
+
+  // ---- colours --------------------------------------------------------------
+
+  const PLASMA = [[13, 8, 135], [126, 3, 168], [204, 71, 120], [248, 149, 64], [240, 249, 33]];
+  function plasma(f) {
+    const x = Math.min(1, Math.max(0, f)) * (PLASMA.length - 1);
+    const i = Math.min(PLASMA.length - 2, Math.floor(x)), u = x - i;
+    const c = PLASMA[i].map((v, k) => Math.round(v + u * (PLASMA[i + 1][k] - v)));
+    return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ---- the whole analysis -----------------------------------------------------
+
+  // sources: [{ label, text }]. Returns { courses: [report data], notes: [text] }.
+  function analyse(sources, options = {}) {
+    const minCover = options.minCover ?? 0.6;
+    const notes = [];
+    const runs = [];
+    for (const s of sources) {
+      try { runs.push(makeRun(s, s.label, options.startKmh ?? 20)); } catch (e) { notes.push(`Left out: ${e.message}.`); }
+    }
+    const courses = [];
+    groupRuns(runs).forEach((group, n) => {
+      const name = `Course ${n + 1}`;
+      if (group.length < 2) {
+        notes.push(`${name}: ${group[0].label} alone on its road (or in its direction), nothing to compare it with.`);
+        return;
+      }
+      // First on the run covering the most ground, then on the best run's line.
+      const longest = group.reduce((a, b) => (b.odo[b.odo.length - 1] > a.odo[a.odo.length - 1] ? b : a));
+      let res = commonStretch(group, longest, minCover);
+      if (res.kept.length >= 2) {
+        const best = res.kept.reduce((a, b) => (b.grid.time < a.grid.time ? b : a)).run;
+        res = commonStretch(group, best, minCover);
+      }
+      res.dropped.forEach((d) => notes.push(`${name}: left out ${d.run.label} (${d.why}).`));
+      if (res.kept.length < 2 || res.d1 - res.d0 < 200) {
+        notes.push(`${name}: fewer than two runs share this road, nothing to compare.`);
+        return;
+      }
+      courses.push(report(res.kept, name, group[0].settings.activate_kmh));
+    });
+    return { courses, notes };
+  }
+
+  function report(kept, title, threshold) {
+    kept.sort((a, b) => a.run.date - b.run.date);
+    const bestK = kept.reduce((a, b) => (b.grid.time < a.grid.time ? b : a));
+    const best = bestK.grid;
+    const L = best.d[best.d.length - 1];
+    const corners = findCorners(best);
+    const bounds = Array.from({ length: SECTORS + 1 }, (_, k) => L * k / SECTORS);
+    const runs = [], cornerRuns = {}, times = {};
+    const bestWays = corners.map((c) => cornerRun(best, c));
+    kept.forEach((k, idx) => {
+      const g = k.grid, id = `r${idx}`;
+      const round = (arr, digits) => (arr ? arr.map((v) => Number(v.toFixed(digits))) : undefined);
+      runs.push({
+        id, label: k.run.label, best: k === bestK, time: Number(g.time.toFixed(3)),
+        colour: plasma(0.3 + 0.65 * idx / Math.max(1, kept.length - 1)),
+        d: round(g.d, 1), t: round(g.t, 3), v: round(g.v, 1), x: round(g.x, 2), y: round(g.y, 2),
+        gap: round(g.t.map((t, i) => t - best.t[i]), 3), thr: round(g.thr, 2), brk: round(g.brk, 2),
+      });
+      cornerRuns[id] = corners.map((c, ci) => {
+        const w = cornerRun(g, c);
+        let inside = 0;
+        if (c.number && k !== bestK) {
+          const i = Math.round(bestWays[ci].apexAt / STEP);
+          inside = offset(g, best, Math.min(i, g.d.length - 1)) * (c.turn > 0 ? 1 : -1);
+        }
+        return { kind: w.kind, brake: w.brake, entry: w.entry, apex: w.apex, exit: w.exit, time: w.time, inside };
+      });
+      const ts = bounds.map((b) => interp(g.d, g.t, b));
+      times[id] = ts.slice(1).map((t, s) => Number((t - ts[s]).toFixed(3)));
+    });
+    const bestSectors = bounds.slice(1).map((_, s) => Math.min(...runs.map((r) => times[r.id][s])));
+    // Detailed run: the latest one, or the second best when the latest is the best.
+    let focus = runs.length - 1;
+    if (runs[focus].best) {
+      const others = runs.filter((r) => !r.best).sort((a, b) => a.time - b.time);
+      focus = runs.indexOf(others[0]);
+    }
+    return {
+      title, length: Number(L.toFixed(1)), threshold: threshold || null, runs, focus,
+      corners: corners.map((c) => ({ number: c.number, name: c.name, label: c.label, start: c.start, apex: c.apex,
+        end: c.end })),
+      cornerRuns, sectors: { best: bestSectors, times },
+    };
+  }
+
+  const api = { parseLog, analyse };
+  if (typeof window !== 'undefined') window.OCEngine = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})();

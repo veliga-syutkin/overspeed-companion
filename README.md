@@ -78,6 +78,7 @@ Do not use the add-on and the desktop app at the same time (two chimes).
   - *Logs*: automatic logging of each race, start/stop by hand, the list of
     logs with **Export** (a file the Python tools read, to keep or to send
     to a friend) and delete, and **Import** of another player's log;
+    **Analyse runs…** opens the analysis page (below);
   - *Hotkeys*: click a key, press the new one.
 - **Hotkeys** (default): Page Up chime on/off, Page Down logging on/off,
   Pause test sound, Delete next view (dashboard → panel → both). Ignored
@@ -87,6 +88,16 @@ Do not use the add-on and the desktop app at the same time (two chimes).
 - Logs are kept in the browser's storage for the add-on (the 20 most recent
   of yours, plus the ones you import); export the ones you want to keep as
   files.
+- **Analysis page** (*Analyse runs…* in the panel), no Python needed: tick
+  two runs or more (yours, imported ones, or log files opened from the
+  disk) and compare them. They are sorted by course, same road and same
+  direction, cut to the stretch of road they all cover, and each course
+  gets an interactive report: the **ghosts** of the runs racing each other
+  on the map, speed, time gap and pedals along the road (hover, drag to
+  zoom), your **corners** against the best run (braking point, entry, apex
+  and exit speeds, line, time lost: click a run to pick it), and the
+  **sector times** with the best sectors put together and the regularity
+  of each sector. The same report as `compare_logs.py --html`.
 
 ## Desktop app (Python)
 
