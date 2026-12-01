@@ -394,6 +394,13 @@ the map in green and red where on the track.
     between the runs), session after session. `--courses-list` prints the
     courses and their sessions; `--no-courses` leaves the library alone.
     The sector table also has a regularity row, for the runs compared.
+  - *Interactive page* (`--html page.html`, one page per course; it opens
+    in any browser, offline): the runs on a map where their **ghosts race
+    each other** (play, ×1 to ×16, or drag the time slider; the gaps update
+    live), the speed, the time gap and the pedals along the road (hover to
+    read every run at that place and see it on the map, drag to zoom on a
+    stretch), the corners of any run against the best one (click a run to
+    pick it, click a corner to zoom on it) and the sector times.
   - *By time* (`--align time`, and for the older OCR logs): speed over time,
     time spent at each speed, summary table.
 
@@ -401,12 +408,13 @@ the map in green and red where on the track.
   python3 compare_logs.py logs/speed_A.log logs/speed_B.log --labels "run A" "run B" -o compare.png
   python3 compare_logs.py logs/race.log logs/race.log --lap 1 3 -o laps.png   # two laps of one race
   python3 compare_logs.py ~/touge_logs/ -o touge.png   # every run in a folder (touge.png, touge-2.png...)
+  python3 compare_logs.py ~/touge_logs/ --html touge.html   # the same as interactive pages
   ```
 
   Options: `--align`, `--lap` (one number for all logs, or one per log),
   `--start-kmh` (speed that marks the start, default 20), `--duration`
   (only the first N seconds), `--threshold`, `--sectors`, `--min-cover`
-  (in %), `--focus`, `--no-detail`, `--courses`, `--no-courses`, `--courses-list`,
+  (in %), `--focus`, `--no-detail`, `--html`, `--courses`, `--no-courses`, `--courses-list`,
   `--rename`. Times are measured on the stretch of road all the runs cover, so
   a lap 1 started behind the line is timed from the line.
 

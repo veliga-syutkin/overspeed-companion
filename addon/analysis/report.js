@@ -1,0 +1,653 @@
+// Overspeed Companion — interactive report of several runs of one course.
+//
+// OCReport.render(element, data) draws: the runs (pick which to show, and
+// the one to detail), a map with every line and the ghosts of the runs
+// racing each other, the speed and the time gap along the road (hover to
+// read, drag to zoom, double-click to zoom out), the corners of the
+// chosen run against the best one, and the sector times.
+//
+// Used by compare_logs.py --html (data from Python) and by the add-on's
+// analysis page (data computed in the browser). Plain DOM and canvas, no
+// library, no innerHTML.
+'use strict';
+
+(function () {
+  const STYLE = `
+    .ocr { --bg: #111116; --panel: #17171d; --line: #2c2c38; --fg: #eeeef5; --dim: #9a9aae; --accent: #9b7bff;
+      --good: #3ddc84; --bad: #ff6b6b; background: var(--bg); color: var(--fg);
+      font: 13px/1.45 system-ui, sans-serif; padding: 16px; min-height: 100vh; box-sizing: border-box; }
+    .ocr * { box-sizing: border-box; }
+    .ocr h1 { font-size: 20px; margin: 0 0 4px; }
+    .ocr h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 8px; }
+    .ocr .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+    .ocr .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; }
+    .ocr .chip b { color: var(--accent); }
+    .ocr .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+    .ocr .top { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .ocr .top { grid-template-columns: 1fr; } }
+    .ocr .runs { display: flex; flex-direction: column; gap: 2px; font: 12px/1.5 "DejaVu Sans Mono", Consolas, monospace; }
+    .ocr .run { display: grid; grid-template-columns: 18px 12px 1fr auto auto; gap: 6px; align-items: center;
+      padding: 3px 6px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+    .ocr .run:hover { background: #20202a; }
+    .ocr .run.focus { border-color: var(--accent); background: #1f1a33; }
+    .ocr .sw { width: 12px; height: 12px; border-radius: 3px; }
+    .ocr .run .t { text-align: right; }
+    .ocr .run .g { text-align: right; color: var(--dim); min-width: 58px; }
+    .ocr .note { color: var(--dim); font-size: 12px; margin-top: 8px; }
+    .ocr canvas { display: block; width: 100%; border-radius: 6px; background: #0b0b0f; }
+    .ocr .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .ocr button, .ocr select { background: #2b2b36; color: var(--fg); border: 1px solid #393946; border-radius: 4px;
+      padding: 3px 10px; font: inherit; cursor: pointer; }
+    .ocr button:hover { background: #343444; }
+    .ocr input[type=range] { flex: 1; min-width: 120px; }
+    .ocr .clock { font: 14px "DejaVu Sans Mono", Consolas, monospace; min-width: 70px; }
+    .ocr .stack { display: flex; flex-direction: column; gap: 14px; }
+    .ocr table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    .ocr th, .ocr td { border: 1px solid var(--line); padding: 3px 6px; text-align: center; white-space: nowrap; }
+    .ocr th { color: var(--dim); font-weight: 600; background: #1c1c24; }
+    .ocr td.best { background: #1d4d33; }
+    .ocr td.lost2 { background: #5c2626; } .ocr td.lost1 { background: #3d2222; } .ocr td.gain { background: #1d4d33; }
+    .ocr .scroll { overflow-x: auto; }
+    .ocr .tip { position: fixed; pointer-events: none; background: #000d; border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 8px; font: 12px/1.45 "DejaVu Sans Mono", Consolas, monospace; z-index: 10;
+      display: none; }
+    .ocr .advice li { margin: 2px 0; }
+  `;
+
+  // ---- small helpers ------------------------------------------------------
+
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'class') node.className = v;
+      else if (k === 'style') node.style.cssText = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    }
+    for (const c of children.flat()) {
+      if (c === null || c === undefined || c === false) continue;
+      node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return node;
+  }
+
+  const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
+  const signed = (x, digits = 2) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(digits);
+
+  // Index of the last element <= value in a sorted array.
+  function bisect(arr, value) {
+    let lo = 0, hi = arr.length - 1;
+    if (value <= arr[0]) return 0;
+    if (value >= arr[hi]) return hi;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] <= value) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+
+  // Value of series `ys` at `x` along the sorted `xs` (linear).
+  function interp(xs, ys, x) {
+    const i = bisect(xs, x);
+    if (i >= xs.length - 1) return ys[xs.length - 1];
+    const span = xs[i + 1] - xs[i];
+    const f = span > 0 ? Math.min(1, Math.max(0, (x - xs[i]) / span)) : 0;
+    return ys[i] + f * (ys[i + 1] - ys[i]);
+  }
+
+  function setupCanvas(canvas, height) {
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth || 600;
+    canvas.style.height = height + 'px';
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return { ctx, width, height };
+  }
+
+  // ---- the report ---------------------------------------------------------
+
+  function render(root, data) {
+    if (!document.getElementById('ocr-style')) {
+      document.head.append(el('style', { id: 'ocr-style' }, STYLE));
+    }
+    const runs = data.runs;
+    const best = runs.find((r) => r.best) || runs[0];
+    const L = data.length;
+    const state = {
+      visible: new Set(runs.map((r) => r.id)),
+      focus: data.focus ?? runs.findIndex((r) => !r.best && r.id === runs[runs.length - 1].id) ?? 0,
+      hoverD: null,
+      zoom: [0, L],
+      time: 0,
+      playing: false,
+      speed: 4,
+      map: null,   // map view: centre and scale, set on first draw
+    };
+    if (state.focus < 0 || runs[state.focus].best) {
+      const others = runs.filter((r) => !r.best).sort((a, b) => a.time - b.time);
+      state.focus = others.length ? runs.indexOf(others[0]) : 0;
+    }
+    const maxTime = Math.max(...runs.map((r) => r.time));
+
+    const tip = el('div', { class: 'tip' });
+    const page = el('div', { class: 'ocr' });
+    root.replaceChildren(page);
+
+    // Header.
+    const ideal = data.sectors ? data.sectors.best.reduce((a, b) => a + b, 0) : null;
+    page.append(
+      el('h1', {}, data.title || 'Runs of one course'),
+      el('div', { class: 'chips' },
+        el('span', { class: 'chip' }, 'course ', el('b', {}, `${(L / 1000).toFixed(2)} km`)),
+        el('span', { class: 'chip' }, 'runs ', el('b', {}, runs.length)),
+        el('span', { class: 'chip' }, 'best ', el('b', {}, fmt(best.time)), ` (${best.label})`),
+        ideal !== null && el('span', { class: 'chip' }, 'best sectors together ', el('b', {}, fmt(ideal))),
+        data.record !== undefined && data.record !== null &&
+          el('span', { class: 'chip' }, 'record ', el('b', {}, fmt(data.record))),
+      ),
+    );
+
+    // Runs list.
+    const runRows = [];
+    const runsBox = el('div', { class: 'runs' });
+    runs.forEach((run, i) => {
+      const check = el('input', { type: 'checkbox' });
+      check.checked = true;
+      check.addEventListener('click', (e) => e.stopPropagation());
+      check.addEventListener('change', () => {
+        if (check.checked) state.visible.add(run.id); else state.visible.delete(run.id);
+        drawAll();
+      });
+      const gap = el('span', { class: 'g' }, run.best ? 'best' : signed(run.time - best.time));
+      const row = el('div', { class: 'run', title: 'click: detail this run against the best one' },
+        check, el('span', { class: 'sw', style: `background:${run.colour}` }),
+        el('span', {}, run.label + (run.best ? ' ★' : '')), el('span', { class: 't' }, fmt(run.time)), gap);
+      row.addEventListener('click', () => {
+        if (run.best) return;
+        state.focus = i;
+        refreshFocus();
+      });
+      runRows.push({ row, gap });
+      runsBox.append(row);
+    });
+
+    const mapCanvas = el('canvas');
+    const playButton = el('button', {}, '▶ play');
+    const clock = el('span', { class: 'clock' }, '0:00.00');
+    const slider = el('input', { type: 'range', min: 0, max: Math.ceil(maxTime * 100), value: 0 });
+    const speedSelect = el('select', {}, ...[1, 2, 4, 8, 16].map((s) => {
+      const o = el('option', { value: s }, `×${s}`);
+      if (s === state.speed) o.selected = true;
+      return o;
+    }));
+    page.append(el('div', { class: 'top' },
+      el('div', { class: 'card' }, el('h2', {}, 'Runs'), runsBox,
+        el('div', { class: 'note' }, 'Tick to show or hide a run; click a run to detail it against the best one. '
+          + 'While the ghosts race, the gaps are live.')),
+      el('div', { class: 'card' }, el('h2', {}, 'Map and ghosts'), mapCanvas,
+        el('div', { class: 'controls' }, playButton, speedSelect, slider, clock),
+        el('div', { class: 'note' }, 'Wheel: zoom, drag: move, double-click: whole course. '
+          + 'Hover a chart below to see the place on the map.')),
+    ));
+
+    const speedCanvas = el('canvas');
+    const gapCanvas = el('canvas');
+    const pedalCanvas = el('canvas');
+    const cornersBox = el('div');
+    const sectorsBox = el('div', { class: 'scroll' });
+    page.append(el('div', { class: 'stack' },
+      el('div', { class: 'card' }, el('h2', {}, 'Speed along the road'), speedCanvas,
+        el('div', { class: 'note' }, 'Drag to zoom on a stretch, double-click to see it all.')),
+      el('div', { class: 'card' }, el('h2', {}, 'Time gap to the best run (going up: losing time)'), gapCanvas),
+      el('div', { class: 'card' }, el('h2', {}, 'Pedals: best run (top) and the detailed run (bottom)'), pedalCanvas),
+      el('div', { class: 'card' }, cornersBox),
+      data.sectors && el('div', { class: 'card' }, el('h2', {}, 'Sector times'), sectorsBox),
+    ), tip);
+
+    // ---- map --------------------------------------------------------------
+
+    function fitMap() {
+      const xs = best.x, ys = best.y;
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const { width } = mapSize();
+      const height = mapHeight();
+      const scale = 0.92 * Math.min(width / (maxX - minX || 1), height / (maxY - minY || 1));
+      state.map = { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, scale };
+    }
+    function mapSize() { return { width: mapCanvas.clientWidth || 600 }; }
+    function mapHeight() {
+      const xs = best.x, ys = best.y;
+      const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+      const width = mapCanvas.clientWidth || 600;
+      return Math.max(260, Math.min(620, width * (h / (w || 1)) * 1.05));
+    }
+    const toScreen = (x, y, width, height) => [
+      width / 2 + (x - state.map.cx) * state.map.scale,
+      height / 2 - (y - state.map.cy) * state.map.scale,   // the game's y points up
+    ];
+
+    // Where a run is at a given time, and how far along.
+    function placeAt(run, t) {
+      const d = interp(run.t, run.d, Math.min(t, run.time));
+      return { d, x: interp(run.d, run.x, d), y: interp(run.d, run.y, d) };
+    }
+
+    function drawMap() {
+      if (!state.map) fitMap();
+      const { ctx, width, height } = setupCanvas(mapCanvas, mapHeight());
+      ctx.clearRect(0, 0, width, height);
+      const order = runs.filter((r) => state.visible.has(r.id) && !r.best && r !== runs[state.focus]);
+      const drawLine = (run, lw, alpha, halo) => {
+        ctx.beginPath();
+        run.x.forEach((x, k) => {
+          const [px, py] = toScreen(x, run.y[k], width, height);
+          if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        });
+        if (halo) {
+          ctx.strokeStyle = halo; ctx.lineWidth = lw + 3; ctx.stroke();
+        }
+        ctx.strokeStyle = run.colour;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      };
+      order.forEach((r) => drawLine(r, 1.2, 0.45));
+      if (state.visible.has(best.id)) drawLine(best, 3, 1, '#ffffffaa');
+      if (state.visible.has(runs[state.focus].id)) drawLine(runs[state.focus], 2, 1, '#000000');
+
+      // Start, finish, corners.
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      const mark = (d, text, colour) => {
+        const [px, py] = toScreen(interp(best.d, best.x, d), interp(best.d, best.y, d), width, height);
+        ctx.fillStyle = colour;
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ddd';
+        ctx.fillText(text, px + 6, py - 6);
+      };
+      mark(0, 'start', '#3ddc84');
+      mark(L, 'finish', '#ff6b6b');
+      (data.corners || []).forEach((c) => { if (c.number) mark(c.apex, c.name, '#9b7bff'); });
+
+      // Hovered place.
+      if (state.hoverD !== null) {
+        for (const run of [best, runs[state.focus]]) {
+          const [px, py] = toScreen(interp(run.d, run.x, state.hoverD), interp(run.d, run.y, state.hoverD),
+            width, height);
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.stroke();
+        }
+      }
+
+      // Ghosts.
+      if (state.time > 0) {
+        for (const run of runs) {
+          if (!state.visible.has(run.id)) continue;
+          const p = placeAt(run, state.time);
+          const [px, py] = toScreen(p.x, p.y, width, height);
+          ctx.fillStyle = run.colour;
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, py, run.best ? 7 : 5.5, 0, 7); ctx.fill(); ctx.stroke();
+        }
+      }
+    }
+
+    // Wheel zoom and drag on the map.
+    mapCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = mapCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const k = e.deltaY < 0 ? 1.25 : 0.8;
+      const wx = state.map.cx + (mx - rect.width / 2) / state.map.scale;
+      const wy = state.map.cy - (my - rect.height / 2) / state.map.scale;
+      state.map.scale *= k;
+      state.map.cx = wx - (mx - rect.width / 2) / state.map.scale;
+      state.map.cy = wy + (my - rect.height / 2) / state.map.scale;
+      drawMap();
+    }, { passive: false });
+    let dragging = null;
+    mapCanvas.addEventListener('mousedown', (e) => { dragging = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('mouseup', () => { dragging = null; });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      state.map.cx -= (e.clientX - dragging.x) / state.map.scale;
+      state.map.cy += (e.clientY - dragging.y) / state.map.scale;
+      dragging = { x: e.clientX, y: e.clientY };
+      drawMap();
+    });
+    mapCanvas.addEventListener('dblclick', () => { fitMap(); drawMap(); });
+
+    // ---- charts along the road ----------------------------------------------
+
+    const PAD = { l: 62, r: 12, t: 10, b: 24 };
+
+    function axes(ctx, width, height, y0, y1, yUnit, yFormat = (v) => v.toFixed(0), cornerNames = true) {
+      const [d0, d1] = state.zoom;
+      const X = (d) => PAD.l + (d - d0) / (d1 - d0) * (width - PAD.l - PAD.r);
+      const Y = (v) => height - PAD.b - (v - y0) / (y1 - y0) * (height - PAD.t - PAD.b);
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = '#2c2c38'; ctx.fillStyle = '#9a9aae'; ctx.lineWidth = 1;
+      ctx.font = '11px system-ui, sans-serif';
+      const yStep = niceStep((y1 - y0) / 5);
+      for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
+        ctx.beginPath(); ctx.moveTo(PAD.l, Y(v)); ctx.lineTo(width - PAD.r, Y(v)); ctx.stroke();
+        ctx.fillText(yFormat(v) + (yUnit ? ' ' + yUnit : ''), 4, Y(v) + 4);
+      }
+      const xStep = niceStep((d1 - d0) / 8);
+      for (let d = Math.ceil(d0 / xStep) * xStep; d <= d1; d += xStep) {
+        ctx.beginPath(); ctx.moveTo(X(d), PAD.t); ctx.lineTo(X(d), height - PAD.b); ctx.stroke();
+        ctx.fillText(xStep < 1000 ? `${(d / 1000).toFixed(1)} km` : `${(d / 1000).toFixed(0)} km`,
+          X(d) + 3, height - 8);
+      }
+      // Corner limits and names.
+      ctx.save();
+      for (const c of data.corners || []) {
+        if (!c.number || c.apex < d0 || c.apex > d1) continue;
+        ctx.strokeStyle = '#3a3150'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(X(c.start), PAD.t); ctx.lineTo(X(c.start), height - PAD.b); ctx.stroke();
+        ctx.setLineDash([]);
+        if (cornerNames) { ctx.fillStyle = '#9b7bff'; ctx.fillText(c.name, X(c.apex) - 8, PAD.t + 10); }
+      }
+      ctx.restore();
+      return { X, Y };
+    }
+
+    function niceStep(raw) {
+      const p = Math.pow(10, Math.floor(Math.log10(raw)));
+      const n = raw / p;
+      return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
+    }
+
+    function inZoom(run, fn) {
+      const [d0, d1] = state.zoom;
+      const i0 = Math.max(0, bisect(run.d, d0) - 1), i1 = Math.min(run.d.length - 1, bisect(run.d, d1) + 1);
+      for (let i = i0; i <= i1; i++) fn(i);
+    }
+
+    function lineOf(ctx, run, X, Y, ys, lw, alpha, halo) {
+      ctx.beginPath();
+      let first = true;
+      inZoom(run, (i) => {
+        const px = X(run.d[i]), py = Y(ys[i]);
+        if (first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+      });
+      if (halo) { ctx.strokeStyle = halo; ctx.lineWidth = lw + 3; ctx.stroke(); }
+      ctx.strokeStyle = run.colour; ctx.lineWidth = lw; ctx.globalAlpha = alpha; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+
+    function shown() {
+      const focus = runs[state.focus];
+      const others = runs.filter((r) => state.visible.has(r.id) && r !== focus && !r.best);
+      return { others, focus, showFocus: state.visible.has(focus.id), showBest: state.visible.has(best.id) };
+    }
+
+    function hoverLine(ctx, X, height) {
+      if (state.hoverD === null || state.hoverD < state.zoom[0] || state.hoverD > state.zoom[1]) return;
+      ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X(state.hoverD), PAD.t); ctx.lineTo(X(state.hoverD), height - PAD.b); ctx.stroke();
+    }
+
+    function drawSpeed() {
+      const { ctx, width, height } = setupCanvas(speedCanvas, 300);
+      const top = Math.max(...runs.map((r) => Math.max(...r.v))) * 1.08;
+      const { X, Y } = axes(ctx, width, height, 0, top, 'km/h');
+      if (data.threshold) {
+        ctx.strokeStyle = '#ff6b6b88'; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(PAD.l, Y(data.threshold)); ctx.lineTo(width - PAD.r, Y(data.threshold));
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      const { others, focus, showFocus, showBest } = shown();
+      others.forEach((r) => lineOf(ctx, r, X, Y, r.v, 1, 0.45));
+      if (showBest) lineOf(ctx, best, X, Y, best.v, 2.4, 1, '#ffffff88');
+      if (showFocus && !focus.best) lineOf(ctx, focus, X, Y, focus.v, 1.8, 1, '#000000');
+      hoverLine(ctx, X, height);
+      if (selecting) {
+        ctx.fillStyle = '#9b7bff33';
+        ctx.fillRect(Math.min(selecting.a, selecting.b), PAD.t, Math.abs(selecting.b - selecting.a),
+          height - PAD.t - PAD.b);
+      }
+    }
+
+    function drawGap() {
+      const { ctx, width, height } = setupCanvas(gapCanvas, 200);
+      const vis = runs.filter((r) => state.visible.has(r.id) && !r.best);
+      let lo = 0, hi = 0.5;
+      vis.forEach((r) => inZoom(r, (i) => { lo = Math.min(lo, r.gap[i]); hi = Math.max(hi, r.gap[i]); }));
+      const span = hi - lo;
+      const { X, Y } = axes(ctx, width, height, lo - span * 0.05, hi + span * 0.08, 's', (v) => v.toFixed(1));
+      ctx.strokeStyle = best.colour; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(PAD.l, Y(0)); ctx.lineTo(width - PAD.r, Y(0)); ctx.stroke();
+      vis.forEach((r) => lineOf(ctx, r, X, Y, r.gap, r === runs[state.focus] ? 2 : 1, r === runs[state.focus] ? 1 : .5));
+      hoverLine(ctx, X, height);
+    }
+
+    function drawPedals() {
+      const { ctx, width, height } = setupCanvas(pedalCanvas, 120);
+      const { X } = axes(ctx, width, height, 0, 1, '', () => '', false);
+      const focus = runs[state.focus];
+      const lanes = [[best, 10], [focus, 62]];
+      ctx.font = '11px system-ui, sans-serif';
+      for (const [run, y] of lanes) {
+        if (!run.thr) continue;
+        inZoom(run, (i) => {
+          if (i + 1 >= run.d.length) return;
+          const x0 = X(run.d[i]), w = Math.max(1, X(run.d[i + 1]) - x0);
+          if (run.thr[i] >= 0.5) { ctx.fillStyle = '#2ca02c'; ctx.fillRect(x0, y, w, 18); }
+          if (run.brk[i] >= 0.5) { ctx.fillStyle = '#d62728'; ctx.fillRect(x0, y + 21, w, 18); }
+        });
+        ctx.fillStyle = run.colour;
+        ctx.fillRect(PAD.l - 10, y, 6, 39);
+      }
+      if (!best.thr) {
+        ctx.fillStyle = '#9a9aae'; ctx.fillText('no pedal data in these logs', width / 2 - 60, height / 2);
+      }
+      hoverLine(ctx, X, height);
+    }
+
+    // Hover, tooltip, drag to zoom.
+    let selecting = null;
+    function chartD(canvas, clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const [d0, d1] = state.zoom;
+      const f = (clientX - rect.left - PAD.l) / (rect.width - PAD.l - PAD.r);
+      return Math.min(d1, Math.max(d0, d0 + f * (d1 - d0)));
+    }
+    for (const canvas of [speedCanvas, gapCanvas, pedalCanvas]) {
+      canvas.addEventListener('mousemove', (e) => {
+        state.hoverD = chartD(canvas, e.clientX);
+        if (selecting && canvas === speedCanvas) {
+          selecting.b = e.clientX - canvas.getBoundingClientRect().left;
+        }
+        showTip(e);
+        drawAlong();
+        drawMap();
+      });
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverD = null; tip.style.display = 'none'; drawAlong(); drawMap();
+      });
+      canvas.addEventListener('dblclick', () => { state.zoom = [0, L]; drawAlong(); });
+    }
+    speedCanvas.addEventListener('mousedown', (e) => {
+      const x = e.clientX - speedCanvas.getBoundingClientRect().left;
+      selecting = { a: x, b: x, d: chartD(speedCanvas, e.clientX) };
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (!selecting) return;
+      const d2 = chartD(speedCanvas, e.clientX);
+      if (Math.abs(selecting.b - selecting.a) > 8) {
+        state.zoom = [Math.min(selecting.d, d2), Math.max(selecting.d, d2)];
+      }
+      selecting = null;
+      drawAlong();
+    });
+
+    function showTip(e) {
+      const d = state.hoverD;
+      const lines = [`${(d / 1000).toFixed(3)} km`];
+      const list = runs.filter((r) => state.visible.has(r.id));
+      for (const r of list) {
+        const v = interp(r.d, r.v, d), g = interp(r.d, r.gap, d);
+        lines.push({ r, text: `${r.label.padEnd(16)} ${v.toFixed(0).padStart(3)} km/h  ${r.best ? ' best' : signed(g)}` });
+      }
+      tip.replaceChildren(...lines.map((l) => typeof l === 'string' ? el('div', {}, l)
+        : el('div', { style: `color:${l.r.colour}` }, l.text)));
+      tip.style.display = 'block';
+      const x = e.clientX + 16, y = e.clientY + 12;
+      tip.style.left = Math.min(x, window.innerWidth - tip.offsetWidth - 8) + 'px';
+      tip.style.top = Math.min(y, window.innerHeight - tip.offsetHeight - 8) + 'px';
+    }
+
+    function drawAlong() { drawSpeed(); drawGap(); drawPedals(); }
+
+    // ---- ghosts -------------------------------------------------------------
+
+    let last = null;
+    function tick(now) {
+      if (!state.playing) return;
+      if (last !== null) state.time = Math.min(maxTime, state.time + (now - last) / 1000 * state.speed);
+      last = now;
+      updateClock();
+      drawMap();
+      if (state.time >= maxTime) { setPlaying(false); return; }
+      requestAnimationFrame(tick);
+    }
+    function setPlaying(on) {
+      state.playing = on;
+      playButton.textContent = on ? '❚❚ pause' : '▶ play';
+      if (on) {
+        if (state.time >= maxTime) state.time = 0;
+        last = null;
+        requestAnimationFrame(tick);
+      } else updateClock();
+    }
+    function updateClock() {
+      clock.textContent = fmt(state.time);
+      slider.value = Math.round(state.time * 100);
+      // Live gaps: where each ghost is, against the best run at that place.
+      runs.forEach((run, i) => {
+        const { gap } = runRows[i];
+        if (state.time <= 0) { gap.textContent = run.best ? 'best' : signed(run.time - best.time); return; }
+        if (run.best) { gap.textContent = state.time >= run.time ? 'finished' : '—'; return; }
+        const p = placeAt(run, state.time);
+        gap.textContent = state.time >= run.time ? signed(run.time - best.time)
+          : signed(state.time - interp(best.d, best.t, p.d));
+      });
+    }
+    playButton.addEventListener('click', () => setPlaying(!state.playing));
+    speedSelect.addEventListener('change', () => { state.speed = Number(speedSelect.value); });
+    slider.addEventListener('input', () => { state.time = slider.value / 100; updateClock(); drawMap(); });
+
+    // ---- corners and sectors ------------------------------------------------
+
+    function drawCorners() {
+      const focus = runs[state.focus];
+      const rows = (data.cornerRuns || {})[focus.id];
+      if (!rows || !data.corners) {
+        cornersBox.replaceChildren(el('h2', {}, 'Corners'), el('div', { class: 'note' }, 'No corner data.'));
+        return;
+      }
+      const bestRows = data.cornerRuns[best.id];
+      const head = el('tr', {}, ...['corner', 'km', 'best: braking', 'entry', 'apex', 'exit', `${focus.label}: braking`,
+        'entry', 'apex', 'exit', 'apex line', 'time lost'].map((h) => el('th', {}, h)));
+      const body = data.corners.map((c, k) => {
+        const b = bestRows[k], r = rows[k];
+        const lost = r.time - b.time;
+        const tone = lost >= 0.2 ? 'lost2' : lost >= 0.05 ? 'lost1' : lost <= -0.05 ? 'gain' : '';
+        if (!c.number) {
+          return el('tr', {}, el('td', {}, 'Start'), el('td', {}, `0–${(c.end / 1000).toFixed(2)}`), el('td'),
+            el('td', {}, b.entry.toFixed(0)), el('td'), el('td', {}, b.exit.toFixed(0)), el('td'),
+            el('td', {}, signed(r.entry - b.entry, 0)), el('td'), el('td', {}, signed(r.exit - b.exit, 0)), el('td'),
+            el('td', { class: tone }, signed(lost)));
+        }
+        const brakeText = (w, ref) => {
+          if (w.kind === 'flat') return 'flat out';
+          if (!ref) return `${w.kind} at km ${(w.brake / 1000).toFixed(2)}`;
+          if (ref.kind === 'flat') return w.kind;
+          const dm = ref.brake - w.brake;
+          return Math.abs(dm) < 3 ? 'same' : `${Math.abs(dm).toFixed(0)} m ${dm > 0 ? 'earlier' : 'later'}`;
+        };
+        const line = Math.abs(r.inside) < 0.5 ? 'same'
+          : `${Math.abs(r.inside).toFixed(1)} m ${r.inside > 0 ? 'tighter' : 'wider'}`;
+        return el('tr', {
+          style: 'cursor:pointer', title: 'click: zoom on this corner',
+          onclick: () => { state.zoom = [Math.max(0, c.start), Math.min(L, c.end)]; drawAlong(); zoomMapOn(c); },
+        },
+        el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brakeText(b)),
+        el('td', {}, b.entry.toFixed(0)), el('td', {}, b.apex.toFixed(0)), el('td', {}, b.exit.toFixed(0)),
+        el('td', {}, brakeText(r, b)), el('td', {}, signed(r.entry - b.entry, 0)),
+        el('td', {}, signed(r.apex - b.apex, 0)), el('td', {}, signed(r.exit - b.exit, 0)), el('td', {}, line),
+        el('td', { class: tone }, signed(lost)));
+      });
+      const total = rows.reduce((s, r, k) => s + r.time - bestRows[k].time, 0);
+      const costly = data.corners.map((c, k) => ({ c, lost: rows[k].time - bestRows[k].time }))
+        .filter((x) => x.lost >= 0.05).sort((a, b) => b.lost - a.lost).slice(0, 5);
+      cornersBox.replaceChildren(
+        el('h2', {}, `Corners: ${focus.label} against the best run (${best.label})`),
+        costly.length ? el('ul', { class: 'advice' }, ...costly.map((x) =>
+          el('li', {}, `${x.c.name}${x.c.number ? ' (' + x.c.label + ')' : ''}: ${signed(x.lost)} s`))) : null,
+        el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body,
+          el('tr', {}, el('td', { colspan: 11 }, 'all corners'), el('td', {}, signed(total)))))),
+        el('div', { class: 'note' }, 'Click a corner to zoom on it, in the charts and on the map.'),
+      );
+    }
+
+    function zoomMapOn(c) {
+      const d0 = Math.max(0, c.apex - 250), d1 = Math.min(L, c.apex + 200);
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < best.d.length; i++) {
+        if (best.d[i] < d0 || best.d[i] > d1) continue;
+        minX = Math.min(minX, best.x[i]); maxX = Math.max(maxX, best.x[i]);
+        minY = Math.min(minY, best.y[i]); maxY = Math.max(maxY, best.y[i]);
+      }
+      const width = mapCanvas.clientWidth, height = mapHeight();
+      state.map = { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
+        scale: 0.8 * Math.min(width / (maxX - minX || 1), height / (maxY - minY || 1)) };
+      drawMap();
+    }
+
+    function drawSectors() {
+      if (!data.sectors) return;
+      const s = data.sectors;
+      const head = el('tr', {}, el('th', {}, 'run'), ...s.best.map((_, k) => el('th', {}, `S${k + 1}`)),
+        el('th', {}, 'total'));
+      const rows = runs.map((run) => el('tr', {}, el('td', { style: `color:${run.colour}` }, run.label),
+        ...s.times[run.id].map((t, k) => el('td', { class: Math.abs(t - s.best[k]) < 1e-6 ? 'best' : '' },
+          t.toFixed(2))),
+        el('td', { class: run.best ? 'best' : '' }, fmt(run.time))));
+      const spread = s.best.map((_, k) => {
+        const col = runs.map((r) => s.times[r.id][k]);
+        const mean = col.reduce((a, b) => a + b, 0) / col.length;
+        return Math.sqrt(col.reduce((a, b) => a + (b - mean) ** 2, 0) / col.length);
+      });
+      const worst = Math.max(...spread) || 1;
+      sectorsBox.replaceChildren(el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows,
+        el('tr', {}, el('td', {}, 'best sectors'), ...s.best.map((t) => el('td', { class: 'best' }, t.toFixed(2))),
+          el('td', { class: 'best' }, fmt(ideal))),
+        el('tr', {}, el('td', {}, 'regularity'), ...spread.map((v) => el('td', {
+          style: `background: rgba(255,107,107,${(0.1 + 0.6 * v / worst).toFixed(2)})` }, '±' + v.toFixed(2))),
+        el('td')))),
+        el('div', { class: 'note' }, `Course cut in ${s.best.length} equal parts. Green: best of each sector. `
+          + 'Regularity: how much the sector time varies between the runs (redder: less regular).'));
+    }
+
+    function refreshFocus() {
+      runRows.forEach(({ row }, i) => row.classList.toggle('focus', i === state.focus));
+      drawCorners();
+      drawAlong();
+      drawMap();
+    }
+
+    function drawAll() { drawAlong(); drawMap(); }
+
+    window.addEventListener('resize', () => { state.map = null; drawAll(); });
+    drawSectors();
+    refreshFocus();
+    updateClock();
+  }
+
+  const api = { render };
+  if (typeof window !== 'undefined') window.OCReport = api;
+})();

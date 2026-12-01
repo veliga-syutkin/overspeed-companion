@@ -9,6 +9,7 @@
 !/compare_logs.py
 !/driving_detail.py
 !/courses.py
+!/html_report.py
 !/map_log.py
 !/plot_chime.py
 !/plot_share.py

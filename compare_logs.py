@@ -800,6 +800,9 @@ def main(argv=None):
                         help="3 runs or more: no corner-by-corner chart")
     parser.add_argument("--no-map", action="store_true",
                         help="distance mode, two runs: no map of where time is gained or lost")
+    parser.add_argument("--html", metavar="PAGE",
+                        help="also write an interactive page (map with ghosts, hover, zoom, every run's "
+                             "corners): PAGE.html, PAGE-2.html... one per course")
     parser.add_argument("--courses", default=None,
                         help="file of your known courses and their history (default: courses.json "
                              "next to this script)")
@@ -867,7 +870,7 @@ def main(argv=None):
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    figures = []
+    figures, pages = [], []
     if align == "time":
         for log in logs:
             print(f"{log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
@@ -941,6 +944,18 @@ def main(argv=None):
                     for line in driving_detail.advice(rows):
                         print(f"    {line}")
                     figures.append((detail, "-detail"))
+            if args.html:
+                import html_report
+                best = min(kept, key=lambda l: l.duration)
+                focus = pick_focus(kept, best, args.focus)
+                title = course["name"] if course else f"Course {number}"
+                record = min((r["time"] for r in course["runs"]), default=None) if course else None
+                data = html_report.build(kept, best, threshold, args.sectors, title, record, focus)
+                base, ext = os.path.splitext(args.html)
+                page = base + (f"-{len(pages) + 1}" if pages else "") + (ext or ".html")
+                html_report.write(page, data)
+                pages.append(page)
+                print(f"  interactive page written to {page}")
             if course is not None:
                 for line in courses.summary_lines(course):
                     print(f"  {line}")
@@ -949,6 +964,8 @@ def main(argv=None):
 
     if not figures:
         sys.exit("nothing to compare")
+    if pages and not args.output:
+        return
     if args.output:
         base, ext = os.path.splitext(args.output)
         ext, course = ext or ".png", 0
