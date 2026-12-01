@@ -1,4 +1,11 @@
-"""compare_logs.py v0.2 — compare two or more speed logs written by overspeed_companion.py.
+"""compare_logs.py v0.3 — compare two or more speed logs written by overspeed_companion.py.
+
+Several runs (3 or more, or a folder of logs): the runs are sorted by
+course (same road, same direction: runs up and down a mountain make two
+charts), cut to the stretch of road they all cover, and compared to the
+best one: speed and time gap along the road, a map of where the runs
+differ the most, the times run after run, and a table of sector times with
+the best sectors put together (the theoretical best run).
 
 Alignment (--align):
   distance  (default when the logs have positions): the runs are compared
@@ -16,6 +23,7 @@ log is cut to that lap instead (one number for all logs, or one per log:
 Usage:
     python3 compare_logs.py logs/speed_A.log logs/speed_B.log [more logs...]
     python3 compare_logs.py A.log B.log --labels "best run" "new setup" -o compare.png
+    python3 compare_logs.py ~/touge_logs/ -o touge.png     # every run in a folder
 
 Without -o the chart opens in a window. Needs matplotlib.
 """
@@ -140,6 +148,13 @@ class SpeedLog:
             self.xy = [(r["x"], r["y"]) for r in rows]
         else:
             self.xy = None
+        # With the height too, roads that cross (a bridge, hairpins stacked
+        # on a mountain side) are not mistaken for each other.
+        if self.xy and all("z" in r for r in rows):
+            self.xyz = [(r["x"], r["y"], r["z"]) for r in rows]
+        else:
+            self.xyz = None
+        self.odometer = list(self.distances) if self.distances else None
         self.events = [(t - t0, e) for t, e in events if t0 <= t <= t_end]
         self.impacts = []
         for t, e in self.events:
@@ -173,25 +188,37 @@ class SpeedLog:
         searching forward from the previous match. Different starting places
         and lines (another player, another grid slot) then line up corner by
         corner. Points more than 60 m from the reference keep their own
-        progress."""
+        progress; points before the run first comes near the reference line
+        get NaN (not on the course yet, cut by trim())."""
         import numpy as np
         if not (self.xy and ref.xy and ref.distances):
             return
-        path = np.array(ref.xy)
+        path, mine = same_dims(ref, self)
         ref_d = np.array(ref.distances)
         n = len(path)
-        # Start: the nearest point within the first tenth of the reference.
-        first = np.array(self.xy[0])
-        head = max(10, n // 10)
-        i = int(np.argmin(((path[:head] - first) ** 2).sum(axis=1)))
-        out, previous = [], None
-        for k, p in enumerate(np.array(self.xy)):
-            lo, hi = max(0, i - 20), min(n, i + 400)
-            dist2 = ((path[lo:hi] - p) ** 2).sum(axis=1)
-            j = lo + int(np.argmin(dist2))
+        i, out, previous = None, [], None
+        for k, p in enumerate(mine):
+            if i is None:
+                # Not on the reference line yet: look at its first tenth
+                # first (on a circuit the start is also the finish), then
+                # along all of it.
+                head = max(10, n // 10)
+                dist2 = ((path[:head] - p) ** 2).sum(axis=1)
+                j = int(np.argmin(dist2))
+                if dist2[j] > 60 ** 2:
+                    dist2 = ((path - p) ** 2).sum(axis=1)
+                    j = int(np.argmin(dist2))
+                    if dist2[j] > 60 ** 2:
+                        out.append(float("nan"))
+                        continue
+                lo = 0
+            else:
+                lo, hi = max(0, i - 20), min(n, i + 400)
+                dist2 = ((path[lo:hi] - p) ** 2).sum(axis=1)
+                j = lo + int(np.argmin(dist2))
             if dist2[j - lo] > 60 ** 2 and previous is not None:
                 # Off the reference line: carry on with this run's own progress.
-                own = (self.distances[k] - self.distances[k - 1]) if self.distances else 0
+                own = (self.odometer[k] - self.odometer[k - 1]) if self.odometer else 0
                 out.append(previous + own)
                 previous = out[-1]
                 continue
@@ -206,8 +233,53 @@ class SpeedLog:
                 d = ref_d[j]
             out.append(float(d))
             previous = out[-1]
-        self.distances = list(np.maximum.accumulate(out))   # never backwards
+        out = np.array(out, dtype=float)
+        on = ~np.isnan(out)
+        if on.any():
+            first = int(np.argmax(on))
+            out[first:] = np.maximum.accumulate(out[first:])   # never backwards
+        self.distances = list(out)
         self.aligned_on = ref.label
+
+    def span(self):
+        """(first, last) distance on the reference line, None if never on it."""
+        valid = [d for d in self.distances if d == d]
+        return (valid[0], valid[-1]) if valid else None
+
+    def trim(self, d0, d1):
+        """Keep the run from d0 to d1 metres along the reference line (exact
+        points interpolated at both ends), with time and distance counted
+        from d0: every run then covers the same stretch of road."""
+        ds = self.distances
+        valid = [k for k, d in enumerate(ds) if d == d]
+        a = max((k for k in valid if ds[k] <= d0), default=valid[0])
+        b = min((k for k in valid if k > a and ds[k] >= d1), default=valid[-1])
+
+        def at(k, d):
+            """Every series at distance d, between readings k and k + 1."""
+            span = ds[k + 1] - ds[k] if k + 1 < len(ds) else 0
+            f = min(1.0, max(0.0, (d - ds[k]) / span)) if span else 0.0
+            def lerp(seq):
+                if seq is None:
+                    return None
+                u, v = seq[k], seq[min(k + 1, len(seq) - 1)]
+                if isinstance(u, tuple):
+                    return tuple(p + f * (q - p) for p, q in zip(u, v))
+                return u + f * (v - u)
+            return [lerp(s) for s in (self.times, self.speeds, self.xy, self.xyz)]
+
+        first, last = at(a, d0), at(b - 1, d1)
+        middle = range(a + 1, b)
+        series = []
+        for n, seq in enumerate((self.times, self.speeds, self.xy, self.xyz)):
+            series.append(None if seq is None else [first[n]] + [seq[k] for k in middle] + [last[n]])
+        times, self.speeds, self.xy, self.xyz = series
+        t0, t1 = times[0], times[-1]
+        self.times = [t - t0 for t in times]
+        self.distances = [0.0] + [ds[k] - d0 for k in middle] + [d1 - d0]
+        self.odometer = None
+        self.events = [(t - t0, e) for t, e in self.events if t0 <= t <= t1]
+        self.impacts = [(t - t0, *rest) for t, *rest in self.impacts if t0 <= t <= t1]
 
     def time_at_distance(self, d):
         """Seconds from the start when this run reached d metres (linear)."""
@@ -215,8 +287,10 @@ class SpeedLog:
         if d <= ds[0]:
             return ts[0]
         lo, hi = 0, len(ds) - 1
-        if d >= ds[hi]:
+        if d > ds[hi]:
             return None
+        if d == ds[hi]:
+            return ts[hi]
         while hi - lo > 1:
             mid = (lo + hi) // 2
             if ds[mid] <= d:
@@ -258,6 +332,95 @@ class SpeedLog:
         out["chime triggers"] = str(chime_on) if self.events else "-"
         out["impacts"] = str(len(self.impacts)) if self.distances else "-"
         return out
+
+
+def same_dims(a, b):
+    """The two runs' points as arrays, in 3D when both logs have heights."""
+    import numpy as np
+    if a.xyz and b.xyz:
+        return np.array(a.xyz), np.array(b.xyz)
+    return np.array(a.xy), np.array(b.xy)
+
+
+def course_match(log, ref, samples=40, radius=60.0):
+    """How well `log` follows `ref`'s road: (share of its points within
+    `radius` m of ref's line, share of the steps between them that go
+    forward along ref). The same road driven the other way goes backwards."""
+    import numpy as np
+    path, pts = same_dims(ref, log)
+    picks = np.linspace(0, len(pts) - 1, min(samples, len(pts))).astype(int)
+    hits = []
+    for p in pts[picks]:
+        dist2 = ((path - p) ** 2).sum(axis=1)
+        j = int(np.argmin(dist2))
+        if dist2[j] <= radius ** 2:
+            hits.append(j)
+    if len(hits) < 2:
+        return len(hits) / len(picks), 0.0
+    return len(hits) / len(picks), float((np.diff(hits) >= 0).mean())
+
+
+def group_runs(logs):
+    """Sort the runs by course: same road, same direction. The run that
+    covers the most ground opens each group, the others join the first group
+    whose road they follow forwards. Returns a list of lists, in the order
+    the runs were given."""
+    groups = []
+    for log in sorted(logs, key=lambda l: -(l.odometer[-1] if l.odometer else 0)):
+        for group in groups:
+            on_road, forwards = course_match(log, group[0])
+            if on_road >= 0.5 and forwards >= 0.8:
+                group.append(log)
+                break
+        else:
+            groups.append([log])
+    order = {id(l): k for k, l in enumerate(logs)}
+    return sorted((sorted(g, key=lambda l: order[id(l)]) for g in groups),
+                  key=lambda g: order[id(g[0])])
+
+
+def common_stretch(logs, ref, min_cover):
+    """Align the runs on `ref`, drop those covering less than `min_cover` of
+    its line, and cut the others to the stretch of road they all cover.
+    Returns (kept runs, [(run, why) dropped])."""
+    import copy
+    aligned = []
+    for log in logs:
+        mine = copy.deepcopy(log)
+        if log is not ref:
+            mine.align_on(ref)
+        aligned.append(mine)
+    ref_span = ref.span()
+    ref_len = ref_span[1] - ref_span[0]
+    kept, dropped = [], []
+    for log in aligned:
+        span = log.span()
+        if span is None or span[1] - span[0] < min_cover * ref_len:
+            covered = 0 if span is None else (span[1] - span[0]) / ref_len
+            dropped.append((log, f"covers {100 * covered:.0f}% of the course"))
+        else:
+            kept.append(log)
+    if not kept:
+        return kept, dropped
+    d0 = max(l.span()[0] for l in kept)
+    d1 = min(l.span()[1] for l in kept)
+    for log in kept:
+        log.trim(d0, d1)
+    return kept, dropped
+
+
+def fmt_time(s):
+    return f"{int(s // 60)}:{s % 60:05.2f}"
+
+
+def sector_times(logs, length, sectors):
+    """[[seconds per sector] per run]: the course cut in `sectors` equal parts."""
+    bounds = [length * k / sectors for k in range(sectors + 1)]
+    out = []
+    for log in logs:
+        ts = [log.time_at_distance(b) for b in bounds]
+        out.append([b - a for a, b in zip(ts, ts[1:])])
+    return bounds, out
 
 
 def with_gaps(xs, ys, gap):
@@ -336,10 +499,153 @@ def draw_gain_map(ax, ref, log):
     ax.set_title(f"Where {log.label} gains or loses time", loc="left")
 
 
-def plot(logs, threshold, align, out_path, show_map=True):
-    import matplotlib
-    if out_path:
-        matplotlib.use("Agg")
+def draw_spread_map(ax, ref, logs, bounds):
+    """The reference line coloured by how much the runs differ, in seconds
+    per 100 m: where the driving is still inconsistent. Sector limits are
+    marked S1, S2..."""
+    import numpy as np
+    from matplotlib.collections import LineCollection
+
+    step = 10.0
+    ds = np.arange(0, ref.distances[-1], step)
+    if len(ds) < 8:
+        ax.axis("off")
+        return
+    rates = []
+    for log in logs:
+        ts = np.array([log.time_at_distance(d) for d in ds], dtype=float)
+        rates.append(np.convolve(np.diff(ts) * 100 / step, np.ones(5) / 5, mode="same"))
+    spread = np.nanstd(np.array(rates), axis=0)
+    ref_d = np.array(ref.distances)
+    xs = np.interp(ds, ref_d, [p[0] for p in ref.xy])
+    ys = np.interp(ds, ref_d, [p[1] for p in ref.xy])
+    points = np.column_stack([xs, ys])
+    lines = LineCollection(np.stack([points[:-1], points[1:]], axis=1), cmap="magma_r", linewidths=4)
+    lines.set_array(spread)
+    lines.set_clim(0, max(0.02, float(np.nanpercentile(spread, 95))))
+    ax.add_collection(lines)
+    for k, b in enumerate(bounds[:-1]):
+        bx, by = np.interp(b, ds, xs), np.interp(b, ds, ys)
+        ax.plot(bx, by, "o", color="black" if k else "#2ca02c", ms=6 if k else 8)
+        ax.annotate("start, S1" if k == 0 else f"S{k + 1}", (bx, by), textcoords="offset points",
+                    xytext=(6, 6), fontsize=8, fontweight="bold",
+                    bbox=dict(fc="white", ec="none", alpha=.7, pad=1))
+    ax.plot(xs[-1], ys[-1], "s", color="#d62728", ms=8)
+    ax.annotate("finish", (xs[-1], ys[-1]), textcoords="offset points", xytext=(6, 6), fontsize=8)
+    ax.set_aspect("equal")
+    ax.autoscale()
+    ax.set_xticks([])
+    ax.set_yticks([])
+    bar = ax.figure.colorbar(lines, cax=ax.inset_axes([0.05, -0.07, 0.9, 0.025]), orientation="horizontal")
+    bar.set_label("spread between runs (s per 100 m)", fontsize=8)
+    ax.set_title("Where the runs differ the most (dark: not consistent yet)", loc="left")
+
+
+def plot_session(logs, threshold, sectors):
+    """Several runs of one course: speed and time gap to the best run along
+    the road, where the runs differ, lap times run after run, sector table
+    with the best sectors and the theoretical best run."""
+    import matplotlib.pyplot as plt
+    from matplotlib import colormaps
+
+    logs = sorted(logs, key=lambda l: l.date)
+    best = min(logs, key=lambda l: l.duration)
+    ref_label = best.aligned_on or best.label
+    length = best.distances[-1]
+    bounds, secs = sector_times(logs, length, sectors)
+    best_secs = [min(col) for col in zip(*secs)]
+    ideal = sum(best_secs)
+    cmap = colormaps["plasma"]
+    colours = [cmap(0.85 * k / max(1, len(logs) - 1)) for k in range(len(logs))]
+
+    n = len(logs)
+    fig = plt.figure(figsize=(17, 21 + 0.3 * n))
+    grid = fig.add_gridspec(4, 2, height_ratios=[1.1, 0.9, 1.4, 0.35 + 0.06 * n],
+                            width_ratios=[1.25, 1], hspace=0.32, wspace=0.12, top=0.95)
+
+    # Speed along the road.
+    ax = fig.add_subplot(grid[0, :])
+    for log, colour in zip(logs, colours):
+        is_best = log is best
+        xs, ys = with_gaps([d / 1000 for d in log.distances], log.speeds, GAP_M / 1000)
+        ax.plot(xs, ys, color=colour, lw=2.4 if is_best else 0.9, alpha=1 if is_best else .55,
+                zorder=3 if is_best else 2,
+                label=f"{log.label}  {fmt_time(log.duration)}" + ("  ★ best" if is_best else ""))
+    for k, b in enumerate(bounds):
+        ax.axvline(b / 1000, color="grey", lw=.7, ls=":")
+        if k < sectors:
+            ax.text((b + length / sectors / 2) / 1000, 2, f"S{k + 1}", ha="center", fontsize=8, color="grey")
+    if threshold:
+        ax.axhline(threshold, color="#d62728", ls="--", lw=1, alpha=.7)
+    ax.set_ylim(0, max(max(l.speeds) for l in logs) * 1.08)
+    ax.set_xlim(0, length / 1000)
+    ax.set_ylabel("speed (km/h)")
+    ax.grid(alpha=.3)
+    ax.legend(loc="upper left", bbox_to_anchor=(1.005, 1), fontsize=8, title="runs (oldest to newest)",
+              title_fontsize=8)
+    ax.set_title(f"Speed along the course ({n} runs, {length / 1000:.2f} km, "
+                 f"metre by metre along {ref_label}'s line)", loc="left")
+
+    # Time gap to the best run.
+    gap_ax = fig.add_subplot(grid[1, :], sharex=ax)
+    gap_ax.axhline(0, color=colours[logs.index(best)], lw=2)
+    for log, colour in zip(logs, colours):
+        if log is not best:
+            ds, gaps = gap_curve(best, log)
+            gap_ax.plot([d / 1000 for d in ds], gaps, color=colour, lw=1.2, alpha=.85)
+    for b in bounds:
+        gap_ax.axvline(b / 1000, color="grey", lw=.7, ls=":")
+    gap_ax.set_ylabel("seconds behind the best run")
+    gap_ax.set_xlabel("position along the course (km)")
+    gap_ax.grid(alpha=.3)
+    gap_ax.set_title(f"Time gap to the best run, {best.label} (going up: losing time there)", loc="left")
+
+    # Map, and run times one after the other.
+    draw_spread_map(fig.add_subplot(grid[2, 0]), best, logs, bounds)
+    prog = fig.add_subplot(grid[2, 1])
+    totals = [l.duration for l in logs]
+    prog.plot(range(1, n + 1), totals, color="#555", lw=1, zorder=1)
+    prog.scatter(range(1, n + 1), totals, c=colours, s=60, zorder=2, edgecolors="black", linewidths=.5)
+    k_best = logs.index(best)
+    prog.scatter([k_best + 1], [best.duration], marker="*", s=320, color="#ffd700", edgecolors="black", zorder=3)
+    prog.axhline(ideal, color="#2ca02c", ls="--", lw=1.2)
+    prog.text(n, ideal, f"best sectors together: {fmt_time(ideal)} ", color="#2ca02c", ha="right", va="bottom",
+              fontsize=9)
+    prog.set_xticks(range(1, n + 1))
+    prog.set_xticklabels([l.date.strftime("%H:%M") for l in logs], rotation=45, fontsize=8)
+    prog.yaxis.set_major_formatter(plt.FuncFormatter(lambda s, _: fmt_time(s)))
+    prog.set_ylabel("time on the course")
+    prog.grid(alpha=.3)
+    prog.set_title("Run after run", loc="left")
+
+    # Sector table.
+    tab = fig.add_subplot(grid[3, :])
+    tab.axis("off")
+    columns = [f"S{k + 1}" for k in range(sectors)] + ["total", "gap", "max km/h", "impacts"]
+    cells, colours_cells = [], []
+    green, light = "#b7e4c7", "#ffffff"
+    for log, row in zip(logs, secs):
+        cells.append([f"{s:.2f}" for s in row] + [fmt_time(log.duration),
+                     "best" if log is best else f"+{log.duration - best.duration:.2f}",
+                     f"{max(log.speeds):.0f}", str(len(log.impacts))])
+        colours_cells.append([green if abs(s - b) < 1e-9 else light for s, b in zip(row, best_secs)]
+                             + [green if log is best else light] + [light] * 3)
+    cells.append([f"{s:.2f}" for s in best_secs] + [fmt_time(ideal), f"-{best.duration - ideal:.2f}", "", ""])
+    colours_cells.append([green] * (sectors + 1) + [light] * 3)
+    table = tab.table(cellText=cells, cellColours=colours_cells, colLabels=columns,
+                      rowLabels=[l.label for l in logs] + ["best sectors"],
+                      rowColours=[(*c[:3], .35) for c in colours] + ["#e0e0e0"],
+                      cellLoc="center", bbox=[0.1, 0.0, 0.9, 1.0])
+    table.auto_set_font_size(False)
+    table.set_fontsize(9)
+    tab.set_title(f"Sector times (s, course cut in {sectors} equal parts; green: best of each sector)",
+                  loc="left")
+
+    fig.suptitle("Overspeed Companion — runs of one course", fontsize=14, fontweight="bold")
+    return fig, best, ideal, bounds, secs
+
+
+def plot(logs, threshold, align, show_map=True):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FuncFormatter, MultipleLocator
 
@@ -416,16 +722,24 @@ def plot(logs, threshold, align, out_path, show_map=True):
         draw_summary(fig.add_subplot(grid[1, 1]), logs, threshold)
 
     fig.suptitle("Overspeed Companion — log comparison", fontsize=14, fontweight="bold")
-    if out_path:
-        fig.savefig(out_path, dpi=100, bbox_inches="tight", facecolor="white")
-        print(f"chart written to {out_path}")
-    else:
-        plt.show()
+    return fig
+
+
+def expand(paths):
+    """Log files from the arguments: a folder stands for all its .log files."""
+    out = []
+    for p in paths:
+        if os.path.isdir(p):
+            out += sorted(os.path.join(p, f) for f in os.listdir(p) if f.endswith(".log"))
+        else:
+            out.append(p)
+    return out
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Compare speed logs written by overspeed_companion.py.")
-    parser.add_argument("logs", nargs="+", help="log files (2 or more; the same file twice with --lap)")
+    parser.add_argument("logs", nargs="+",
+                        help="log files (2 or more; the same file twice with --lap), or folders of logs")
     parser.add_argument("--labels", nargs="+", help="names shown in the legend (default: file names)")
     parser.add_argument("--align", choices=("distance", "time"),
                         help="compare by distance from the start (default when the logs have "
@@ -438,41 +752,110 @@ def main(argv=None):
                         help="chime threshold for the statistics (default: read from the first log header)")
     parser.add_argument("--duration", type=float,
                         help="only compare the first N seconds of each log (after the start)")
+    parser.add_argument("--sectors", type=int, default=8,
+                        help="3 runs or more: number of sectors the course is cut into (default: 8)")
+    parser.add_argument("--min-cover", type=float, default=60,
+                        help="leave out runs covering less than this %% of the course (default: 60)")
     parser.add_argument("--no-map", action="store_true",
-                        help="distance mode: no map of where time is gained or lost")
-    parser.add_argument("-o", "--output", help="write the chart to this PNG instead of opening a window")
+                        help="distance mode, two runs: no map of where time is gained or lost")
+    parser.add_argument("-o", "--output",
+                        help="write the chart to this PNG instead of opening a window (one file per "
+                             "course when the runs cover several: name.png, name-2.png...)")
     args = parser.parse_args(argv)
 
-    if len(args.logs) < 2:
+    paths = expand(args.logs)
+    if len(paths) < 2:
         parser.error("give at least two logs to compare")
-    if args.labels and len(args.labels) != len(args.logs):
+    if args.labels and len(args.labels) != len(paths):
         parser.error("--labels needs one label per log")
     laps = args.lap or [None]
-    if len(laps) not in (1, len(args.logs)):
+    if len(laps) not in (1, len(paths)):
         parser.error("--lap needs one lap number, or one per log")
-    laps = laps * len(args.logs) if len(laps) == 1 else laps
-    labels = args.labels or [default_label(p, lap) for p, lap in zip(args.logs, laps)]
+    laps = laps * len(paths) if len(laps) == 1 else laps
+    labels = args.labels or [default_label(p, lap) for p, lap in zip(paths, laps)]
 
-    try:
-        logs = [SpeedLog(p, label, args.start_kmh, args.duration, lap)
-                for p, label, lap in zip(args.logs, labels, laps)]
-    except (OSError, ValueError) as error:
-        sys.exit(f"error: {error}")
+    logs = []
+    for p, label, lap in zip(paths, labels, laps):
+        try:
+            logs.append(SpeedLog(p, label, args.start_kmh, args.duration, lap))
+        except (OSError, ValueError) as error:
+            if len(paths) == 2:
+                sys.exit(f"error: {error}")
+            print(f"left out: {error}")
 
     has_distance = all(l.distances for l in logs)
     align = args.align or ("distance" if has_distance else "time")
     if align == "distance" and not has_distance:
         sys.exit("error: --align distance needs logs with distances (written by the game-feed version)")
-    if align == "distance":
-        for log in logs[1:]:
-            log.align_on(logs[0])
 
     threshold = args.threshold or next(
         (l.settings["activate_kmh"] for l in logs if "activate_kmh" in l.settings), None)
 
-    for log in logs:
-        print(f"{log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
-    plot(logs, threshold, align, args.output, show_map=not args.no_map)
+    import matplotlib
+    if args.output:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    figures = []
+    if align == "time":
+        for log in logs:
+            print(f"{log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
+        figures.append(plot(logs, threshold, align))
+    else:
+        # Runs of different roads or directions (up and down a mountain) are
+        # compared separately, one chart per course.
+        groups = group_runs(logs) if all(l.xy for l in logs) else [logs]
+        if len(logs) == 2 and len(groups) == 2:
+            sys.exit("error: these two runs are not on the same road in the same direction")
+        for number, group in enumerate(groups, start=1):
+            if len(groups) > 1:
+                print(f"\n== Course {number}: {len(group)} run(s)")
+            if len(group) < 2:
+                print(f"  {group[0].label}: alone on its course, nothing to compare it with")
+                continue
+            if len(group) == 2:
+                # Two runs: the first one given is the reference, as before.
+                ref = group[0]
+                kept, dropped = common_stretch(group, ref, args.min_cover / 100)
+            else:
+                # More: the course is the one of the run covering the most
+                # ground, then everything is redone on the best run's line.
+                ref = max(group, key=lambda l: l.odometer[-1])
+                kept, dropped = common_stretch(group, ref, args.min_cover / 100)
+                if len(kept) >= 2:
+                    best = min(kept, key=lambda l: l.duration)
+                    original = next(l for l in group if l.path == best.path and l.lap == best.lap
+                                    and l.label == best.label)
+                    kept, dropped = common_stretch(group, original, args.min_cover / 100)
+            for log, why in dropped:
+                print(f"  left out: {log.label} ({why})")
+            if len(kept) < 2:
+                print("  fewer than two runs left on this course, nothing to compare")
+                continue
+            if kept[0].distances[-1] < 200:
+                print("  the runs share less than 200 m of road, nothing to compare")
+                continue
+            print(f"  common stretch: {kept[0].distances[-1] / 1000:.2f} km")
+            for log in kept:
+                print(f"  {log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
+            if len(kept) == 2:
+                figures.append(plot(kept, threshold, align, show_map=not args.no_map))
+            else:
+                fig, best, ideal, bounds, secs = plot_session(kept, threshold, args.sectors)
+                print(f"  best run: {best.label} in {fmt_time(best.duration)}; best sectors together: "
+                      f"{fmt_time(ideal)} ({best.duration - ideal:.2f} s to find)")
+                figures.append(fig)
+
+    if not figures:
+        sys.exit("nothing to compare")
+    if args.output:
+        base, ext = os.path.splitext(args.output)
+        for k, fig in enumerate(figures):
+            path = args.output if k == 0 else f"{base}-{k + 1}{ext or '.png'}"
+            fig.savefig(path, dpi=100, bbox_inches="tight", facecolor="white")
+            print(f"chart written to {path}")
+    else:
+        plt.show()
 
 
 if __name__ == "__main__":

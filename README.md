@@ -350,25 +350,37 @@ the map in green and red where on the track.
   python3 map_log.py logs/race.log --lap 2 -o lap2.png
   ```
 
-- **`compare_logs.py`** (v0.2): compares two or more logs or laps.
+- **`compare_logs.py`** (v0.3): compares two or more logs or laps.
   - *By distance* (default for logs with positions): speed along the run,
     metre by metre along the first log's line (every other run is matched
     to it point by point, whatever its start and line), so the same corner
     lines up on every curve; the **time gap** to the first log along the way; a **map** of
     the first log's line coloured by where the second one gains (green) or
     loses (red) time; a summary table.
+  - *Many runs* (3 or more, or a whole folder of logs): the runs are sorted
+    by course, same road and same direction (runs up and down a mountain
+    give two charts), and runs covering less than 60% of it are left out.
+    Each run is cut to the stretch of road they all cover, so roam runs
+    started a bit earlier or later still compare. Then, against the best
+    run: speed and time gap along the road, a **map of where the runs differ
+    the most** (where your driving is not consistent yet), the **times run
+    after run**, and a **table of sector times** (the course cut in equal
+    parts, `--sectors`, 8 by default) with the best of each sector and the
+    best sectors put together: the theoretical best run.
   - *By time* (`--align time`, and for the older OCR logs): speed over time,
     time spent at each speed, summary table.
 
   ```sh
   python3 compare_logs.py logs/speed_A.log logs/speed_B.log --labels "run A" "run B" -o compare.png
   python3 compare_logs.py logs/race.log logs/race.log --lap 1 3 -o laps.png   # two laps of one race
+  python3 compare_logs.py ~/touge_logs/ -o touge.png   # every run in a folder (touge.png, touge-2.png...)
   ```
 
   Options: `--align`, `--lap` (one number for all logs, or one per log),
   `--start-kmh` (speed that marks the start, default 20), `--duration`
-  (only the first N seconds), `--threshold`. Compare runs started from the
-  same place (or the same laps).
+  (only the first N seconds), `--threshold`, `--sectors`, `--min-cover`
+  (in %). Times are measured on the stretch of road all the runs cover, so
+  a lap 1 started behind the line is timed from the line.
 
 - **`plot_chime.py`**: one log, several threshold settings side by side.
 - **`plot_share.py`**: a self-explanatory chart of one race, with the chime
