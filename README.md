@@ -367,6 +367,19 @@ the map in green and red where on the track.
     after run**, and a **table of sector times** (the course cut in equal
     parts, `--sectors`, 8 by default) with the best of each sector and the
     best sectors put together: the theoretical best run.
+  - *Driving detail* (second chart for 3 runs or more, `name-detail.png`;
+    `--no-detail` to skip it): one run, your latest by default (`--focus
+    09:14`, or its number from the oldest), against the best one, **corner
+    by corner**. The corners are found on the best run's speed (every
+    slow-down of 10 km/h or more), and the start has a row of its own, so
+    a bad launch is not blamed on the first corner. For each corner: where
+    you lift off or brake, entry, apex and exit speeds, your line at the
+    apex (tighter or wider, in metres), and the time lost there; the
+    times lost add up to the whole gap. Under the speed: the time gap, the
+    **pedals**, the **gears and the rev limiter**, the **height of the
+    road**; the four corners where the most time goes are drawn from above,
+    both lines with their braking points and apexes. The terminal also
+    prints the five costliest corners in a sentence each.
   - *By time* (`--align time`, and for the older OCR logs): speed over time,
     time spent at each speed, summary table.
 
@@ -379,7 +392,7 @@ the map in green and red where on the track.
   Options: `--align`, `--lap` (one number for all logs, or one per log),
   `--start-kmh` (speed that marks the start, default 20), `--duration`
   (only the first N seconds), `--threshold`, `--sectors`, `--min-cover`
-  (in %). Times are measured on the stretch of road all the runs cover, so
+  (in %), `--focus`, `--no-detail`. Times are measured on the stretch of road all the runs cover, so
   a lap 1 started behind the line is timed from the line.
 
 - **`plot_chime.py`**: one log, several threshold settings side by side.

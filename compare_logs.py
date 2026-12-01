@@ -155,6 +155,9 @@ class SpeedLog:
         else:
             self.xyz = None
         self.odometer = list(self.distances) if self.distances else None
+        # Driving inputs, when the log has them (game-feed logs).
+        self.extra = {key: [r[key] for r in rows] for key in ("throttle", "brake", "rpm", "gear")
+                      if all(key in r for r in rows)}
         self.events = [(t - t0, e) for t, e in events if t0 <= t <= t_end]
         self.impacts = []
         for t, e in self.events:
@@ -266,14 +269,17 @@ class SpeedLog:
                 if isinstance(u, tuple):
                     return tuple(p + f * (q - p) for p, q in zip(u, v))
                 return u + f * (v - u)
-            return [lerp(s) for s in (self.times, self.speeds, self.xy, self.xyz)]
+            return [lerp(s) for s in all_series]
 
+        keys = list(self.extra)
+        all_series = [self.times, self.speeds, self.xy, self.xyz] + [self.extra[k] for k in keys]
         first, last = at(a, d0), at(b - 1, d1)
         middle = range(a + 1, b)
         series = []
-        for n, seq in enumerate((self.times, self.speeds, self.xy, self.xyz)):
+        for n, seq in enumerate(all_series):
             series.append(None if seq is None else [first[n]] + [seq[k] for k in middle] + [last[n]])
-        times, self.speeds, self.xy, self.xyz = series
+        times, self.speeds, self.xy, self.xyz = series[:4]
+        self.extra = dict(zip(keys, series[4:]))
         t0, t1 = times[0], times[-1]
         self.times = [t - t0 for t in times]
         self.distances = [0.0] + [ds[k] - d0 for k in middle] + [d1 - d0]
@@ -541,13 +547,35 @@ def draw_spread_map(ax, ref, logs, bounds):
     ax.set_title("Where the runs differ the most (dark: not consistent yet)", loc="left")
 
 
+def run_colour(logs, log):
+    """Colour of a run among several: oldest dark purple, newest orange."""
+    from matplotlib import colormaps
+    order = sorted(logs, key=lambda l: l.date)
+    return colormaps["plasma"](0.85 * order.index(log) / max(1, len(order) - 1))
+
+
+def pick_focus(logs, best, wanted):
+    """The run detailed against the best one: `wanted` is a time ("09:14"),
+    a number (1 = oldest) or part of a label; by default the latest run, or
+    the second best when the latest is the best."""
+    order = sorted(logs, key=lambda l: l.date)
+    if wanted:
+        if wanted.isdigit() and 1 <= int(wanted) <= len(order):
+            return order[int(wanted) - 1]
+        for log in order:
+            if wanted in log.label or log.date.strftime("%H:%M") == wanted:
+                return log
+        print(f"  --focus {wanted}: no such run, showing the latest one")
+    if order[-1] is not best:
+        return order[-1]
+    return sorted(logs, key=lambda l: l.duration)[1]
+
+
 def plot_session(logs, threshold, sectors):
     """Several runs of one course: speed and time gap to the best run along
     the road, where the runs differ, lap times run after run, sector table
     with the best sectors and the theoretical best run."""
     import matplotlib.pyplot as plt
-    from matplotlib import colormaps
-
     logs = sorted(logs, key=lambda l: l.date)
     best = min(logs, key=lambda l: l.duration)
     ref_label = best.aligned_on or best.label
@@ -555,8 +583,7 @@ def plot_session(logs, threshold, sectors):
     bounds, secs = sector_times(logs, length, sectors)
     best_secs = [min(col) for col in zip(*secs)]
     ideal = sum(best_secs)
-    cmap = colormaps["plasma"]
-    colours = [cmap(0.85 * k / max(1, len(logs) - 1)) for k in range(len(logs))]
+    colours = [run_colour(logs, log) for log in logs]
 
     n = len(logs)
     fig = plt.figure(figsize=(17, 21 + 0.3 * n))
@@ -756,6 +783,12 @@ def main(argv=None):
                         help="3 runs or more: number of sectors the course is cut into (default: 8)")
     parser.add_argument("--min-cover", type=float, default=60,
                         help="leave out runs covering less than this %% of the course (default: 60)")
+    parser.add_argument("--focus",
+                        help="3 runs or more: the run detailed corner by corner against the best one "
+                             "(its time like 09:14, its number from the oldest, or part of its name; "
+                             "default: the latest run)")
+    parser.add_argument("--no-detail", action="store_true",
+                        help="3 runs or more: no corner-by-corner chart")
     parser.add_argument("--no-map", action="store_true",
                         help="distance mode, two runs: no map of where time is gained or lost")
     parser.add_argument("-o", "--output",
@@ -800,7 +833,7 @@ def main(argv=None):
     if align == "time":
         for log in logs:
             print(f"{log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
-        figures.append(plot(logs, threshold, align))
+        figures.append((plot(logs, threshold, align), ""))
     else:
         # Runs of different roads or directions (up and down a mountain) are
         # compared separately, one chart per course.
@@ -839,19 +872,31 @@ def main(argv=None):
             for log in kept:
                 print(f"  {log.label}: " + ", ".join(f"{k} {v}" for k, v in log.stats(threshold).items()))
             if len(kept) == 2:
-                figures.append(plot(kept, threshold, align, show_map=not args.no_map))
+                figures.append((plot(kept, threshold, align, show_map=not args.no_map), ""))
             else:
                 fig, best, ideal, bounds, secs = plot_session(kept, threshold, args.sectors)
                 print(f"  best run: {best.label} in {fmt_time(best.duration)}; best sectors together: "
                       f"{fmt_time(ideal)} ({best.duration - ideal:.2f} s to find)")
-                figures.append(fig)
+                figures.append((fig, ""))
+                if not args.no_detail and kept[0].xy:
+                    import driving_detail
+                    focus = pick_focus(kept, best, args.focus)
+                    detail, rows = driving_detail.draw_detail(
+                        kept, best, focus, lambda l: run_colour(kept, l), threshold)
+                    print(f"  {sum(1 for row in rows if row[0].number)} corners; "
+                          f"{focus.label} against the best run:")
+                    for line in driving_detail.advice(rows):
+                        print(f"    {line}")
+                    figures.append((detail, "-detail"))
 
     if not figures:
         sys.exit("nothing to compare")
     if args.output:
         base, ext = os.path.splitext(args.output)
-        for k, fig in enumerate(figures):
-            path = args.output if k == 0 else f"{base}-{k + 1}{ext or '.png'}"
+        ext, course = ext or ".png", 0
+        for fig, suffix in figures:
+            course += suffix == ""
+            path = base + (f"-{course}" if course > 1 else "") + suffix + ext
             fig.savefig(path, dpi=100, bbox_inches="tight", facecolor="white")
             print(f"chart written to {path}")
     else:
