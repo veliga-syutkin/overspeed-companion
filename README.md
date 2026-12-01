@@ -78,8 +78,9 @@ Electronic Arts or Toyota.*
     the nitrous stock, lock, IMPACT lamp mode;
   - *Logs*: automatic logging of each race, start/stop by hand, the list of
     logs with **Export** (a file the Python tools read, to keep or to send
-    to a friend) and delete, and **Import** of another player's log;
-    **Analyse runs…** opens the analysis page (below);
+    to a friend) and delete, **Export all** (every log in one zip file,
+    which the Python tools read as it is), and **Import** of another
+    player's log; **Analyse runs…** opens the analysis page (below);
   - *Hotkeys*: click a key, press the new one.
 - **Hotkeys** (default): Page Up chime on/off, Page Down logging on/off,
   Pause test sound, Delete next view (dashboard → panel → both). Ignored
@@ -99,6 +100,19 @@ Electronic Arts or Toyota.*
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity
   of each sector. The same report as `tools/compare_logs.py --html`.
+- **Your courses and your progress** (on the analysis page): the first
+  time your runs are compared on a course, its line is saved under *Your
+  courses* as "course 1", "course 2"... (click the name to rename it). From
+  then on it is recognised in every analysis, and your runs on it go into
+  its history, once each: always timed on the same stretch of road, so the
+  days compare (runs not covering the whole course are not added; other
+  players' logs never are). **History** shows every run session after
+  session (a session is a day), your record, each session's best sectors
+  put together, and the **regularity** of each sector (how much its time
+  varies between your runs). **Export library** / **Import library…**:
+  the same format as `tools/courses.json` of the Python tools, to move
+  your courses between browsers or to the tools and back (imported
+  courses are merged with yours: same road and direction, same runs).
 
 ### The dashboard
 
@@ -187,12 +201,13 @@ written while logging is off or while the game sends nothing.
 Optional, for more than the add-on's analysis page: charts to save or
 share, the driving detail as an image, and above all **the history of
 each course** (your progress session after session). They read the log
-files exported by the add-on (and the desktop app's older logs).
+files exported by the add-on, one by one or the zip of **Export all**
+(and the desktop app's older logs).
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r tools/requirements.txt
-.venv/bin/python tools/compare_logs.py ~/Downloads/speed_*.log --html runs.html
+.venv/bin/python tools/compare_logs.py ~/Downloads/overspeed-logs_2026-12-01.zip --html runs.html
 ```
 
 **Comparing two players.** Each player logs the race (same race, or the
@@ -258,6 +273,9 @@ and red where on the track.
     between the runs), session after session. `--courses-list` prints the
     courses and their sessions; `--no-courses` leaves the library alone.
     The sector table also has a regularity row, for the runs compared.
+    The add-on keeps the same library: a file from its *Export library*
+    can replace `tools/courses.json` (or be used with `--courses file`),
+    and `tools/courses.json` can be imported in the add-on.
   - *Interactive page* (`--html page.html`, one page per course; it opens
     in any browser, offline): the runs on a map where their **ghosts race
     each other** (play, ×1 to ×16, or drag the time slider; the gaps update

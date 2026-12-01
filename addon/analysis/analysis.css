@@ -21,3 +21,36 @@ button:disabled { opacity: .5; cursor: default; }
 #tabs button.on { background: #4b3a8f; border-color: #6b55c9; }
 #notes { margin: 8px 16px 0; color: #9a9aae; padding-left: 20px; }
 #notes:empty { display: none; }
+.pick h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9b7bff; margin: 0 8px 0 0; }
+.dim { color: #9a9aae; }
+.pick p.dim { margin: 0 0 8px; max-width: 900px; }
+code { background: #22222c; padding: 0 4px; border-radius: 3px; }
+#courses { font: 12px/1.7 "DejaVu Sans Mono", Consolas, monospace; }
+#courses .course { display: grid; grid-template-columns: minmax(160px, 260px) 80px 80px 100px 120px auto; gap: 8px;
+  align-items: center; padding: 2px 6px; border-radius: 4px; }
+#courses .course:hover { background: #20202a; }
+#courses .course.on { background: #1f1a33; }
+#courses input { background: #2b2b36; color: #eeeef5; border: 1px solid #393946; border-radius: 3px;
+  padding: 1px 4px; font: inherit; width: 100%; box-sizing: border-box; }
+#courses .acts { display: flex; gap: 6px; }
+#courses button { padding: 1px 8px; }
+#courses button.danger { border-color: #8a3b3b; }
+#history { margin: 0 16px 24px; }
+#history:empty { display: none; }
+#history h2 { font-size: 20px; margin: 8px 0 4px; }
+#history h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9b7bff; margin: 0 0 4px; }
+.och-dim { color: #9a9aae; font-size: 12px; margin: 0 0 8px; }
+.och-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.och-chips span { background: #17171d; border: 1px solid #2c2c38; border-radius: 14px; padding: 3px 10px; }
+.och-chips b { color: #9b7bff; }
+.och-card { background: #17171d; border: 1px solid #2c2c38; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+.och-chart { display: block; width: 100%; border-radius: 6px; background: #0b0b0f; }
+.och-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .och-two { grid-template-columns: 1fr; } }
+.och-scroll { overflow-x: auto; }
+#history table { border-collapse: collapse; width: 100%; font-size: 12px; }
+#history th, #history td { border: 1px solid #2c2c38; padding: 3px 6px; text-align: center; white-space: nowrap; }
+#history th { color: #9a9aae; font-weight: 600; background: #1c1c24; }
+.och-tip { position: fixed; pointer-events: none; background: #000d; border: 1px solid #2c2c38; border-radius: 6px;
+  padding: 6px 8px; font: 12px/1.45 "DejaVu Sans Mono", Consolas, monospace; z-index: 10; display: none;
+  white-space: pre; }

@@ -86,7 +86,8 @@ def draw(ax, logs, speed=True, chime=True, hits=True):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Map of a run, from Overspeed Companion logs.")
-    parser.add_argument("logs", nargs="+", help="one log (coloured by speed) or several (one colour each)")
+    parser.add_argument("logs", nargs="+", help="one log (coloured by speed) or several (one colour each); "
+                        "a folder or a zip file stands for all the logs in it")
     parser.add_argument("--labels", nargs="+", help="names shown in the legend (default: file names)")
     parser.add_argument("--lap", type=float, nargs="+", help="only this lap (one number, or one per log)")
     parser.add_argument("--start-kmh", type=float, default=20,
@@ -98,6 +99,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     laps = args.lap or [None]
+    from compare_logs import expand
+    args.logs = expand(args.logs)
     if len(laps) not in (1, len(args.logs)):
         parser.error("--lap needs one lap number, or one per log")
     laps = laps * len(args.logs) if len(laps) == 1 else laps

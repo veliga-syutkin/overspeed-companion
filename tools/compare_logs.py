@@ -762,20 +762,43 @@ def plot(logs, threshold, align, show_map=True):
 
 
 def expand(paths):
-    """Log files from the arguments: a folder stands for all its .log files."""
+    """Log files from the arguments: a folder stands for all its .log files,
+    a zip file (the add-on's "Export all") for all the .log files in it."""
     out = []
     for p in paths:
         if os.path.isdir(p):
             out += sorted(os.path.join(p, f) for f in os.listdir(p) if f.endswith(".log"))
+        elif p.lower().endswith(".zip"):
+            out += unzip_logs(p)
         else:
             out.append(p)
     return out
 
 
+def unzip_logs(path):
+    """The .log files of a zip, extracted to a temporary folder (removed at exit)."""
+    import atexit
+    import shutil
+    import tempfile
+    import zipfile
+    folder = tempfile.mkdtemp(prefix="overspeed-logs-")
+    atexit.register(shutil.rmtree, folder, True)
+    out = []
+    with zipfile.ZipFile(path) as z:
+        for member in z.namelist():
+            name = os.path.basename(member)
+            if name.endswith(".log") and not name.startswith("."):
+                target = os.path.join(folder, name)
+                with z.open(member) as src, open(target, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                out.append(target)
+    return sorted(out)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Compare speed logs exported by the Overspeed Companion add-on.")
     parser.add_argument("logs", nargs="*",
-                        help="log files (2 or more; the same file twice with --lap), or folders of logs")
+                        help="log files (2 or more; the same file twice with --lap), folders of logs, or zip files of logs")
     parser.add_argument("--labels", nargs="+", help="names shown in the legend (default: file names)")
     parser.add_argument("--align", choices=("distance", "time"),
                         help="compare by distance from the start (default when the logs have "

@@ -196,6 +196,7 @@
     const ds = aligned.slice(first);
     const col = (arr) => (arr ? arr.slice(first) : null);
     const t = col(run.t), v = col(run.v), x = col(run.pts.map((p) => p[0])), y = col(run.pts.map((p) => p[1]));
+    const z = run.pts[0].length > 2 ? col(run.pts.map((p) => p[2])) : null;
     const thr = col(run.thr), brk = col(run.brk);
     const L = d1 - d0;
     const count = Math.floor(L / STEP) + 1;
@@ -205,7 +206,7 @@
     const gt = at(t);
     const t0 = gt[0];
     return {
-      d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), thr: at(thr), brk: at(brk),
+      d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
       time: gt[gt.length - 1] - t0,
     };
   }
@@ -326,6 +327,154 @@
     return (hx * (g.y[i] - best.y[i]) - hy * (g.x[i] - best.x[i])) / norm;
   }
 
+  // ---- your courses and their history ------------------------------------------
+  //
+  // The same library as tools/courses.py (courses.json): { version: 1,
+  // courses: [{ name, created, length_m, path: [[x, y, z]...] every 10 m,
+  // runs: [{ file, lap, date, time, sectors: [8 times] }] }] }.
+
+  const POINT_STEP = 10;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function stamp(date, seconds = true) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} `
+      + `${pad2(date.getHours())}:${pad2(date.getMinutes())}${seconds ? ':' + pad2(date.getSeconds()) : ''}`;
+  }
+
+  // A stored course as a run-like line (pts, odo).
+  const LINES = new WeakMap();
+  function courseLine(course) {
+    let line = LINES.get(course);
+    if (!line) {
+      const pts = course.path, odo = [0];
+      for (let k = 1; k < pts.length; k++) {
+        let d2 = 0;
+        for (let c = 0; c < Math.min(pts[k].length, pts[k - 1].length); c++) d2 += (pts[k][c] - pts[k - 1][c]) ** 2;
+        odo.push(odo[k - 1] + Math.sqrt(d2));
+      }
+      line = { pts, odo, length: odo[odo.length - 1] };
+      LINES.set(course, line);
+    }
+    return line;
+  }
+
+  // The best run's line on the common stretch, as a run-like line.
+  function gridLine(g) {
+    return { pts: g.d.map((_, i) => (g.z ? [g.x[i], g.y[i], g.z[i]] : [g.x[i], g.y[i]])), odo: g.d };
+  }
+
+  // The stored course this line drives (same road, same direction, most of it), or null.
+  function recognise(library, line) {
+    for (const course of library) {
+      const stored = courseLine(course);
+      const [onRoad, forwards] = courseMatch(line, stored);
+      const [covered, back] = courseMatch(stored, line);
+      if (onRoad >= 0.8 && forwards >= 0.8 && covered >= 0.7 && back >= 0.8) return course;
+    }
+    return null;
+  }
+
+  function addCourse(library, line, date) {
+    const L = line.odo[line.odo.length - 1];
+    const path = [];
+    for (let d = 0; d < L; d += POINT_STEP) {
+      path.push(line.pts[0].map((_, c) => Number(interp(line.odo, line.pts.map((p) => p[c]), d).toFixed(2))));
+    }
+    path.push(line.pts[line.pts.length - 1].map((v) => Number(v.toFixed(2))));
+    let number = 1;
+    while (library.some((c) => c.name.toLowerCase() === `course ${number}`)) number++;
+    const course = { name: `course ${number}`, created: stamp(date, false), length_m: Number(L.toFixed(1)), path, runs: [] };
+    library.push(course);
+    return course;
+  }
+
+  // [time on the whole stored course, [time per sector]], or null when the
+  // run does not cover all of it.
+  function runOnCourse(run, course) {
+    const line = courseLine(course);
+    const aligned = alignOn(run, line, line.odo);
+    const ds = [], ts = [];
+    aligned.forEach((d, k) => { if (!Number.isNaN(d)) { ds.push(d); ts.push(run.t[k]); } });
+    if (ds.length < 2 || ds[0] > 25 || ds[ds.length - 1] < line.length - 25) return null;
+    // The time the run first reaches x (past the end of the stored line its
+    // position stays at the end for a while), from the last reading at 0.
+    const reach = (x) => {
+      const k = ds.findIndex((d) => d >= x);
+      if (k < 0) return ts[ts.length - 1];      // ends a few metres short: its last reading
+      if (k === 0) return ts[0];
+      const f = ds[k] > ds[k - 1] ? (x - ds[k - 1]) / (ds[k] - ds[k - 1]) : 1;
+      return ts[k - 1] + f * (ts[k] - ts[k - 1]);
+    };
+    const at = Array.from({ length: SECTORS + 1 }, (_, k) => (k ? reach(line.length * k / SECTORS) : interp(ds, ts, 0)));
+    return [at[SECTORS] - at[0], at.slice(1).map((t, k) => Number((t - at[k]).toFixed(3)))];
+  }
+
+  // Add the own runs to the course's history, once each: [added, partial].
+  function record(course, runs) {
+    const known = new Set(course.runs.map((r) => `${r.file}|${r.lap ?? null}|${r.date}`));
+    let added = 0, partial = 0;
+    for (const run of runs) {
+      if (!run.source.own) continue;
+      const date = stamp(run.date);
+      const key = `${run.source.file}|null|${date}`;
+      if (known.has(key)) continue;
+      const result = runOnCourse(run, course);
+      if (!result) { partial++; continue; }
+      course.runs.push({ file: run.source.file, lap: null, date, time: Number(result[0].toFixed(3)), sectors: result[1] });
+      known.add(key);
+      added++;
+    }
+    course.runs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return [added, partial];
+  }
+
+  // [[day, [runs]]], oldest first (a session is a day).
+  function sessions(course) {
+    const days = new Map();
+    for (const r of course.runs) {
+      const day = r.date.slice(0, 10);
+      if (!days.has(day)) days.set(day, []);
+      days.get(day).push(r);
+    }
+    return [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  }
+
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const std = (xs) => { const m = mean(xs); return Math.sqrt(mean(xs.map((x) => (x - m) ** 2))); };
+
+  // Spread of each sector's time between the runs (s), or null with fewer than 2 runs.
+  function sectorSpread(runs) {
+    if (runs.length < 2) return null;
+    return runs[0].sectors.map((_, k) => std(runs.map((r) => r.sectors[k])));
+  }
+  function regularity(runs) {
+    const spread = sectorSpread(runs);
+    return spread ? mean(spread) : null;
+  }
+  // The best sectors of these runs put together.
+  function ideal(runs) {
+    return runs[0].sectors.reduce((sum, _, k) => sum + Math.min(...runs.map((r) => r.sectors[k])), 0);
+  }
+
+  // A course of another library (courses.json of the Python tools, or an
+  // export) merged into this one: same road, same direction -> runs merged.
+  function mergeCourse(library, incoming) {
+    const mine = recognise(library, courseLine(incoming));
+    if (!mine) {
+      const course = JSON.parse(JSON.stringify(incoming));
+      let name = course.name, n = 2;
+      while (library.some((c) => c.name.toLowerCase() === name.toLowerCase())) name = `${course.name} (${n++})`;
+      course.name = name;
+      library.push(course);
+      return name === incoming.name ? 'added' : `added as ${name}`;
+    }
+    const known = new Set(mine.runs.map((r) => `${r.file}|${r.lap ?? null}|${r.date}`));
+    for (const r of incoming.runs) {
+      if (!known.has(`${r.file}|${r.lap ?? null}|${r.date}`)) mine.runs.push(r);
+    }
+    mine.runs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return `merged into ${mine.name}`;
+  }
+
   // ---- colours --------------------------------------------------------------
 
   const PLASMA = [[13, 8, 135], [126, 3, 168], [204, 71, 120], [248, 149, 64], [240, 249, 33]];
@@ -365,7 +514,28 @@
         notes.push(`${name}: fewer than two runs share this road, nothing to compare.`);
         return;
       }
-      courses.push(report(res.kept, name, group[0].settings.activate_kmh));
+      let course = null;
+      const library = options.library;
+      if (library && res.kept.some((k) => k.run.source.own)) {
+        const bestK = res.kept.reduce((a, b) => (b.grid.time < a.grid.time ? b : a));
+        const line = gridLine(bestK.grid);
+        course = recognise(library, line);
+        if (!course) {
+          course = addCourse(library, line, bestK.run.date);
+          notes.push(`${name}: new course, saved as "${course.name}" (rename it under Your courses).`);
+        }
+        const [added, partial] = record(course, res.kept.map((k) => k.run));
+        if (added) {
+          notes.push(`${course.name}: ${added} new run${added > 1 ? 's' : ''} in its history`
+            + `${partial ? `, ${partial} not covering all of it` : ''}, ${course.runs.length} in all.`);
+        }
+      }
+      const data = report(res.kept, course ? course.name : name, group[0].settings.activate_kmh);
+      if (course) {
+        data.courseName = course.name;
+        if (course.runs.length) data.record = Math.min(...course.runs.map((r) => r.time));
+      }
+      courses.push(data);
     });
     return { courses, notes };
   }
@@ -415,7 +585,7 @@
     };
   }
 
-  const api = { parseLog, analyse };
+  const api = { parseLog, analyse, sessions, regularity, sectorSpread, ideal, mergeCourse, SECTORS };
   if (typeof window !== 'undefined') window.OCEngine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

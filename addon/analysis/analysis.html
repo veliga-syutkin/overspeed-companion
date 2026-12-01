@@ -27,11 +27,26 @@
   </div>
   <div id="list"></div>
 </section>
+<section class="pick">
+  <div class="bar">
+    <h2>Your courses</h2>
+    <button id="exportLib">Export library</button>
+    <button id="importLib">Import library…</button>
+    <input type="file" id="libInput" accept=".json,application/json" hidden>
+    <span id="libStatus"></span>
+  </div>
+  <p class="dim">Each course you compare your runs on is kept here (same road, same direction), with the history
+    of your runs on it: always timed on the same stretch of road, so the days compare. The library has the format
+    of <code>courses.json</code> of the Python tools: export it to use it there, or import theirs.</p>
+  <div id="courses"></div>
+</section>
 <nav id="tabs"></nav>
 <ul id="notes"></ul>
 <div id="report"></div>
+<section id="history"></section>
 <script src="engine.js"></script>
 <script src="report.js"></script>
+<script src="history.js"></script>
 <script src="analysis.js"></script>
 </body>
 </html>
