@@ -1,4 +1,4 @@
-"""map_log.py — map of a run from a log of overspeed_companion.py, seen from
+"""map_log.py — map of a run from a log of the Overspeed Companion add-on, seen from
 above: the car's path coloured by speed, where the chime rang, the hits.
 
 One log: the line is coloured by speed, the chime periods are drawn under it
@@ -6,10 +6,10 @@ in amber, hits are red crosses (bigger = harder). Several logs: one colour
 per log (same as compare_logs.py), to see how the lines differ.
 
 Usage:
-    python3 map_log.py logs/speed_A.log                 # opens a window
-    python3 map_log.py logs/speed_A.log -o map.png
-    python3 map_log.py A.log B.log --labels "run A" "run B" -o maps.png
-    python3 map_log.py race.log --lap 2 -o lap2.png
+    python3 tools/map_log.py logs/speed_A.log                 # opens a window
+    python3 tools/map_log.py logs/speed_A.log -o map.png
+    python3 tools/map_log.py A.log B.log --labels "run A" "run B" -o maps.png
+    python3 tools/map_log.py race.log --lap 2 -o lap2.png
 
 Needs matplotlib and a log written by the game-feed version (positions).
 """
@@ -85,7 +85,7 @@ def draw(ax, logs, speed=True, chime=True, hits=True):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Map of a run, from overspeed_companion.py logs.")
+    parser = argparse.ArgumentParser(description="Map of a run, from Overspeed Companion logs.")
     parser.add_argument("logs", nargs="+", help="one log (coloured by speed) or several (one colour each)")
     parser.add_argument("--labels", nargs="+", help="names shown in the legend (default: file names)")
     parser.add_argument("--lap", type=float, nargs="+", help="only this lap (one number, or one per log)")

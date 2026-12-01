@@ -3,8 +3,8 @@
 The first time compare_logs.py sees a course (a road driven in one
 direction), it keeps its line in courses.json, under a name you can change:
 
-    python3 compare_logs.py --rename "course 2" "Mountain pass down"
-    python3 compare_logs.py --courses-list
+    python3 tools/compare_logs.py --rename "course 2" "Mountain pass down"
+    python3 tools/compare_logs.py --courses-list
 
 Every later analysis of that course adds your runs to its history: the time
 on the whole course (always the same stretch of road, so days compare) and

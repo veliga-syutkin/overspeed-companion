@@ -1,4 +1,4 @@
-"""compare_logs.py v0.3 — compare two or more speed logs written by overspeed_companion.py.
+"""compare_logs.py v0.3 — compare two or more speed logs exported by the Overspeed Companion add-on.
 
 Several runs (3 or more, or a folder of logs): the runs are sorted by
 course (same road, same direction: runs up and down a mountain make two
@@ -21,9 +21,9 @@ log is cut to that lap instead (one number for all logs, or one per log:
 `run.log run.log --lap 1 2` compares two laps of the same race).
 
 Usage:
-    python3 compare_logs.py logs/speed_A.log logs/speed_B.log [more logs...]
-    python3 compare_logs.py A.log B.log --labels "best run" "new setup" -o compare.png
-    python3 compare_logs.py ~/touge_logs/ -o touge.png     # every run in a folder
+    python3 tools/compare_logs.py logs/speed_A.log logs/speed_B.log [more logs...]
+    python3 tools/compare_logs.py A.log B.log --labels "best run" "new setup" -o compare.png
+    python3 tools/compare_logs.py ~/touge_logs/ -o touge.png     # every run in a folder
 
 Without -o the chart opens in a window. Needs matplotlib.
 """
@@ -42,7 +42,7 @@ NUMERIC = ("kmh", "smoothed_kmh", "distance_m", "x", "y", "z", "lap", "lap_time"
 
 
 def read_table(path):
-    """Read a log of overspeed_companion.py (or of the older OCR versions).
+    """Read a log of the add-on (or of the older desktop and OCR versions).
 
     Returns (settings, rows, events, read errors): rows are dicts with "t"
     (unix time), "kmh" and the other numeric columns the log has; events
@@ -773,7 +773,7 @@ def expand(paths):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Compare speed logs written by overspeed_companion.py.")
+    parser = argparse.ArgumentParser(description="Compare speed logs exported by the Overspeed Companion add-on.")
     parser.add_argument("logs", nargs="*",
                         help="log files (2 or more; the same file twice with --lap), or folders of logs")
     parser.add_argument("--labels", nargs="+", help="names shown in the legend (default: file names)")

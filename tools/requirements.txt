@@ -1,0 +1,3 @@
+# Python dependencies of the analysis tools:  pip install -r tools/requirements.txt
+matplotlib
+numpy

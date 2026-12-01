@@ -1,5 +1,5 @@
-// Speed logs, in the same tab-separated format as the desktop app, so the
-// Python tools (compare_logs.py, map_log.py) read the exported files.
+// Speed logs, tab-separated, so the Python tools (tools/compare_logs.py,
+// tools/map_log.py) read the exported files.
 //
 // Storage (extension storage, this browser only):
 //   logs:index        [{ id, name, player, kind, start, lines, own }]

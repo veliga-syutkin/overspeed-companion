@@ -1,26 +1,15 @@
-# Only the files of the app are published: everything else in this folder
-# (personal settings, logs, charts, backups, virtualenv) stays local.
+# Only the files of the add-on and the tools are published: everything else
+# in this folder (logs, charts, courses.json, backups, virtualenv) stays local.
 /*
 !/.gitignore
 !/README.md
 !/LICENSE
-!/requirements.txt
-!/overspeed_companion.py
-!/compare_logs.py
-!/driving_detail.py
-!/courses.py
-!/html_report.py
-!/map_log.py
-!/plot_chime.py
-!/plot_share.py
-!/Start Overspeed Companion.bat
-!/kinkon-chime-strong.wav
 !/FEED_REQUEST.md
-!/extension/
 !/addon/
-!/akina/
+!/tools/
+/tools/*
+!/tools/*.py
+!/tools/requirements.txt
 
-# Generated data (the akina/ scripts rebuild it)
-/akina/*.json
 __pycache__/
 *.pyc

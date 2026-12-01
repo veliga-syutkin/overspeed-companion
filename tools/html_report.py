@@ -14,7 +14,7 @@ import numpy as np
 import driving_detail
 
 STEP = 5.0
-REPORT_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "addon", "analysis", "report.js")
+REPORT_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "addon", "analysis", "report.js")
 
 
 def hex_colour(rgba):
