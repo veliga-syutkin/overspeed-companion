@@ -46,9 +46,12 @@ Electronic Arts or Toyota.*
 
 ### Install
 
-**Firefox**: from addons.mozilla.org (coming soon).
+**Firefox**: install it from
+[addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/).
+It updates itself.
 
-**Quick test, until then** (a couple of minutes, nothing else to install):
+**Chrome, or the latest code without installing** (a couple of minutes,
+nothing else to install):
 
 1. Download the project:
    [overspeed-companion-main.zip](https://github.com/veliga-syutkin/overspeed-companion/archive/refs/heads/main.zip),
@@ -57,7 +60,7 @@ Electronic Arts or Toyota.*
    - **Firefox**: open `about:debugging` → *This Firefox* → *Load Temporary
      Add-on…* → pick `addon/manifest.json` in the unzipped folder. It stays
      until Firefox is closed: do it again next time (or install it from
-     addons.mozilla.org once it is there).
+     addons.mozilla.org).
    - **Chrome** (and Chromium browsers): open `chrome://extensions` → turn
      on *Developer mode* (top right) → *Load unpacked* → pick the `addon`
      folder. It stays installed; keep the folder. Chrome warns about the
