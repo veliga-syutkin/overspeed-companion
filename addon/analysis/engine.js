@@ -547,15 +547,9 @@
 
   // ---- the whole analysis -----------------------------------------------------
 
-  // Wet runs among dry ones, and the places a run left the road.
+  // The places a run left the road. (The road's wetness is logged too, but
+  // the game keeps the same grip wet or dry: nothing to say about it.)
   function conditionNotes(name, kept, notes) {
-    const wetness = kept.map((k) => (k.run.wet ? k.run.wet.reduce((a, b) => a + b, 0) / k.run.wet.length : null));
-    const wet = kept.filter((_, i) => wetness[i] !== null && wetness[i] >= 0.3);
-    const dry = kept.filter((_, i) => wetness[i] !== null && wetness[i] < 0.1);
-    if (wet.length && dry.length) {
-      notes.push(`${name}: on a wet road: ${wet.map((k) => k.run.label).join(', ')}; their times do not compare `
-        + 'with the dry runs.');
-    }
     for (const k of kept) {
       const off = k.grid.off;
       if (!off) continue;

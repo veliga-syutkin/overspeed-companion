@@ -119,7 +119,7 @@ nothing else to install):
   With logs of 2.0 and later, also the **handbrake** and the **nitrous**
   along the road, the **steering** and the **slip angle** curves, each
   corner's most slip and handbrake use, the game's own lap times, and a
-  note for runs on a wet road or leaving the road (orange dots on the map).
+  note for runs leaving the road (orange dots on the map).
   Circuit races are compared **lap by lap**, without lap 1 by default (it
   starts from the grid and loses seconds there; *lap 1 too* keeps it).
 - **Your courses and your progress** (on the analysis page): the first
@@ -218,7 +218,8 @@ Tab-separated, one line per sample, the columns named in the header:
   to the left); `accel_long` and `accel_lat`, m/s² in the car's axes
   (forward, left); `wheelspin`, the rear wheels' spin over the ground and
   `lock`, the front wheels' locking, m/s; `position` in the race; `wet`, the
-  road's wetness (0 dry to 1). Older logs do not have them: the tools read
+  road's wetness (0 dry to 1; the game keeps the same grip wet or dry, for
+  now). Older logs do not have them: the tools read
   the columns by name, so both work.
 - Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
