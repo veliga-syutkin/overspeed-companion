@@ -38,6 +38,13 @@
       ],
       "js": [
         "content/common.js",
+        "i18n/core.js",
+        "i18n/fr.js",
+        "i18n/ru.js",
+        "i18n/pt.js",
+        "i18n/ja.js",
+        "i18n/es.js",
+        "i18n/eo.js",
         "content/chime.js",
         "content/dash.js",
         "content/logger.js",

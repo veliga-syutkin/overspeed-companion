@@ -41,6 +41,9 @@ Electronic Arts or Toyota.*
   against other players; in the add-on, and in more depth with the Python
   tools (course history and progress).
 - Hotkeys.
+- **In 7 languages**: English, French, Russian, Portuguese (Brazil),
+  Japanese, Spanish and Esperanto (the panel and the analysis; the
+  dashboard keeps its English labels, like a real one).
 
 ## Browser add-on
 
@@ -75,7 +78,8 @@ nothing else to install):
   panel.
 - **Panel**: settings, drawn in the page too; drag it by its title bar. The
   add-on's toolbar button shows or hides it. Click a part's title to fold
-  or unfold it (remembered).
+  or unfold it (remembered). The 🌐 menu at its top picks the language of
+  the panel and the analysis page (by default, the browser's).
   - *Chime*: armed or not, start and stop speeds, volume, test, sound (the
     default kin-kon, or any audio file of yours);
   - *Dashboard*: shown or not, size, opacity, night dimming, speed in

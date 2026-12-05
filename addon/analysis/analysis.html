@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Run analysis</title>
+<title data-i18n>Run analysis</title>
 <link rel="icon" href="../icons/icon-32.png">
 <link rel="stylesheet" href="analysis.css">
 </head>
@@ -11,38 +11,38 @@
 <header>
   <img src="../icons/icon-48.png" alt="">
   <div>
-    <h1>Overspeed Companion — run analysis</h1>
-    <p>Pick the runs to compare (two or more). They are sorted by course, same road and same direction,
+    <h1>Overspeed Companion — <span data-i18n>run analysis</span></h1>
+    <p data-i18n>Pick the runs to compare (two or more). They are sorted by course, same road and same direction,
       and each course gets its report: the ghosts on the map, speed and time gap along the road, corners, sectors.</p>
   </div>
 </header>
 <section class="pick">
   <div class="bar">
-    <button id="all">Select all</button>
-    <button id="none">Select none</button>
-    <button id="files">Open log files…</button>
+    <button id="all" data-i18n>Select all</button>
+    <button id="none" data-i18n>Select none</button>
+    <button id="files" data-i18n>Open log files…</button>
     <input type="file" id="fileInput" accept=".log,text/plain" multiple hidden>
-    <label class="opt">Circuit races <select id="laps">
-      <option value="flying">lap by lap, without lap 1</option>
-      <option value="all">lap by lap, lap 1 too</option></select></label>
-    <button id="compare" class="primary">Compare the selected runs</button>
+    <label class="opt"><span data-i18n>Circuit races</span> <select id="laps">
+      <option value="flying" data-i18n>lap by lap, without lap 1</option>
+      <option value="all" data-i18n>lap by lap, lap 1 too</option></select></label>
+    <button id="compare" class="primary" data-i18n>Compare the selected runs</button>
     <span id="status"></span>
   </div>
   <div id="list"></div>
 </section>
 <section class="pick">
   <div class="bar">
-    <h2>Your courses</h2>
-    <label class="opt">Car <select id="carFilter"></select></label>
-    <button id="exportLib">Export library</button>
-    <button id="importLib">Import library…</button>
+    <h2 data-i18n>Your courses</h2>
+    <label class="opt"><span data-i18n>Car</span> <select id="carFilter"></select></label>
+    <button id="exportLib" data-i18n>Export library</button>
+    <button id="importLib" data-i18n>Import library…</button>
     <input type="file" id="libInput" accept=".json,application/json" hidden>
     <span id="libStatus"></span>
   </div>
-  <p class="dim">Each course you compare your runs on is kept here (same road, same direction), with the history
+  <p class="dim" data-i18n>Each course you compare your runs on is kept here (same road, same direction), with the history
     of your runs on it: always timed on the same stretch of road, so the days compare. Each car has its own
     courses (the car is in your logs: the game's name for it, or yours, set in the panel). The library has the
-    format of <code>courses.json</code> of the Python tools: export a car's courses to use them there, or import
+    format of courses.json of the Python tools: export a car's courses to use them there, or import
     theirs (into the car picked here).</p>
   <div id="courses"></div>
 </section>
@@ -50,6 +50,13 @@
 <ul id="notes"></ul>
 <div id="report"></div>
 <section id="history"></section>
+<script src="../i18n/core.js"></script>
+<script src="../i18n/fr.js"></script>
+<script src="../i18n/ru.js"></script>
+<script src="../i18n/pt.js"></script>
+<script src="../i18n/ja.js"></script>
+<script src="../i18n/es.js"></script>
+<script src="../i18n/eo.js"></script>
 <script src="engine.js"></script>
 <script src="report.js"></script>
 <script src="history.js"></script>

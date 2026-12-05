@@ -9,6 +9,7 @@
 (function () {
   const COLOURS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f',
     '#bcbd22', '#17becf'];
+  const t = OC.t, tn = OC.tn;
   const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
   function el(tag, props, ...children) {
@@ -96,7 +97,7 @@
         });
         g.fillStyle = '#9a9aae';
         g.fillText(day, (X(i) + X(i + runs.length - 1)) / 2, H - B + 8);
-        g.fillText(`${runs.length} run${runs.length > 1 ? 's' : ''}`, (X(i) + X(i + runs.length - 1)) / 2, H - B + 23);
+        g.fillText(tn('{n} run', '{n} runs', runs.length), (X(i) + X(i + runs.length - 1)) / 2, H - B + 23);
         i += runs.length;
       });
       // Record: a step line, the best time so far.
@@ -131,33 +132,33 @@
   function render(root, course) {
     root.replaceChildren();
     if (!course || !course.runs.length) {
-      root.append(el('p', { class: 'och-dim' }, 'No run of yours on this course yet.'));
+      root.append(el('p', { class: 'och-dim' }, t('No run of yours on this course yet.')));
       return;
     }
     const days = OCEngine.sessions(course);
     const record = Math.min(...course.runs.map((r) => r.time));
     const tip = el('div', { class: 'och-tip' });
     root.append(
-      el('h2', {}, `History — ${course.name}`),
+      el('h2', {}, t('History — {name}', { name: course.name })),
       el('div', { class: 'och-chips' },
         el('span', {}, `${(course.length_m / 1000).toFixed(2)} km`),
-        el('span', {}, `${course.runs.length} run${course.runs.length > 1 ? 's' : ''}`),
-        el('span', {}, `${days.length} session${days.length > 1 ? 's' : ''}`),
-        el('span', {}, 'record ', el('b', {}, fmt(record)))),
+        el('span', {}, tn('{n} run', '{n} runs', course.runs.length)),
+        el('span', {}, tn('{n} session', '{n} sessions', days.length)),
+        el('span', {}, t('record'), ' ', el('b', {}, fmt(record)))),
       tip,
     );
 
     const { canvas, draw } = chart(days, tip);
     root.append(el('div', { class: 'och-card' },
-      el('h3', {}, 'Every run, session after session'),
-      el('p', { class: 'och-dim' }, 'Dots: your runs. Dashes: that session\'s best sectors put together. '
-        + 'White line: your record so far.'),
+      el('h3', {}, t('Every run, session after session')),
+      el('p', { class: 'och-dim' }, t('Dots: your runs. Dashes: that session\'s best sectors put together. '
+        + 'White line: your record so far.')),
       canvas));
 
     // Sessions.
     const table = el('table', {},
       el('tr', {}, ['Session', 'Runs', 'Best', 'Median', 'Best sectors together', 'Regularity']
-        .map((h) => el('th', {}, h))));
+        .map((h) => el('th', {}, t(h)))));
     for (const [day, runs] of days) {
       const times = runs.map((r) => r.time);
       const reg = OCEngine.regularity(runs);
@@ -170,7 +171,7 @@
     // Regularity of each sector, session after session.
     const spreads = days.map(([, runs]) => OCEngine.sectorSpread(runs));
     const top = Math.max(0.01, ...spreads.flat().filter((v) => v !== null && v !== undefined));
-    const heat = el('table', {}, el('tr', {}, el('th', {}, 'Sector'), days.map(([day]) => el('th', {}, day))));
+    const heat = el('table', {}, el('tr', {}, el('th', {}, t('Sector')), days.map(([day]) => el('th', {}, day))));
     for (let s = 0; s < OCEngine.SECTORS; s++) {
       heat.append(el('tr', {}, el('th', {}, `S${s + 1}`), spreads.map((sp) => {
         if (!sp) return el('td', { class: 'och-dim' }, '—');
@@ -179,13 +180,13 @@
       })));
     }
     root.append(el('div', { class: 'och-two' },
-      el('div', { class: 'och-card' }, el('h3', {}, 'Sessions'),
-        el('p', { class: 'och-dim' }, 'Regularity: how much the sector times vary between the runs of the session '
-          + '(mean spread per sector; lower is more regular).'),
+      el('div', { class: 'och-card' }, el('h3', {}, t('Sessions')),
+        el('p', { class: 'och-dim' }, t('Regularity: how much the sector times vary between the runs of the session '
+          + '(mean spread per sector; lower is more regular).')),
         el('div', { class: 'och-scroll' }, table)),
-      el('div', { class: 'och-card' }, el('h3', {}, 'Regularity of each sector (s)'),
-        el('p', { class: 'och-dim' }, 'Spread of the sector time between the runs of a session: the darker, the '
-          + 'less consistent you are there.'),
+      el('div', { class: 'och-card' }, el('h3', {}, t('Regularity of each sector (s)')),
+        el('p', { class: 'och-dim' }, t('Spread of the sector time between the runs of a session: the darker, the '
+          + 'less consistent you are there.')),
         el('div', { class: 'och-scroll' }, heat))));
 
     requestAnimationFrame(draw);

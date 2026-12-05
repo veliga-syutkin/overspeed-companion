@@ -8,63 +8,67 @@ OC.panel = {
   create(root) {
     const el = document.createElement('div');
     el.className = 'oc-panel';
+    const h = (text, vars) => OC.t(text, vars).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const langs = [['auto', OC.t('browser language')]].concat(OC.LANGS)
+      .map(([c, name]) => `<option value="${c}">${h(name)}</option>`).join('');
     el.innerHTML = `
       <div class="oc-title"><b>OVERSPEED COMPANION</b><span>for U2Revived</span>
-        <button class="oc-x" title="Close (the toolbar button opens it again)">×</button></div>
+        <button class="oc-x" title="${h('Close (the toolbar button opens it again)')}">×</button></div>
       <div class="oc-body">
         <div class="oc-status" data-f="feed"></div>
         <div class="oc-status" data-f="speed"></div>
+        <div class="oc-row">🌐 <select data-f="lang">${langs}</select></div>
 
-        <h3 data-s="chime">Chime</h3><div class="oc-sec" data-sec="chime">
-        <label class="oc-row"><input type="checkbox" data-f="armed"> Chime armed</label>
-        <div class="oc-row">Starts at <input type="number" min="1" max="500" data-f="activateKmh"> <span data-f="unitA"></span>,
-          stops at <input type="number" min="0" max="499" data-f="deactivateKmh"> <span data-f="unitB"></span></div>
-        <div class="oc-row">Volume <input type="range" min="0" max="1" step="0.01" data-f="volume"></div>
-        <div class="oc-row"><button data-f="test">Test sound</button>
+        <h3 data-s="chime">${h('Chime')}</h3><div class="oc-sec" data-sec="chime">
+        <label class="oc-row"><input type="checkbox" data-f="armed"> ${h('Chime armed')}</label>
+        <div class="oc-row">${h('Starts at')} <input type="number" min="1" max="500" data-f="activateKmh"> <span data-f="unitA"></span>,
+          ${h('stops at')} <input type="number" min="0" max="499" data-f="deactivateKmh"> <span data-f="unitB"></span></div>
+        <div class="oc-row">${h('Volume')} <input type="range" min="0" max="1" step="0.01" data-f="volume"></div>
+        <div class="oc-row"><button data-f="test">${h('Test sound')}</button>
           <span data-f="soundName"></span>
-          <button data-f="chooseSound">Choose…</button><button data-f="defaultSound">Default</button>
+          <button data-f="chooseSound">${h('Choose…')}</button><button data-f="defaultSound">${h('Default')}</button>
           <input type="file" accept="audio/*" data-f="soundFile" hidden></div>
         </div>
 
-        <h3 data-s="dash">Dashboard</h3><div class="oc-sec" data-sec="dash">
-        <label class="oc-row"><input type="checkbox" data-f="dashVisible"> Show the dashboard</label>
-        <div class="oc-row">Size <input type="number" min="25" max="400" data-f="dashScale"> %
-          Opacity <input type="number" min="20" max="100" data-f="dashOpacity"> %
-          Night dim <input type="number" min="0" max="80" data-f="nightDim"> %</div>
-        <div class="oc-row">Speed in <select data-f="units"><option value="kmh">km/h</option>
+        <h3 data-s="dash">${h('Dashboard')}</h3><div class="oc-sec" data-sec="dash">
+        <label class="oc-row"><input type="checkbox" data-f="dashVisible"> ${h('Show the dashboard')}</label>
+        <div class="oc-row">${h('Size')} <input type="number" min="25" max="400" data-f="dashScale"> %
+          ${h('Opacity')} <input type="number" min="20" max="100" data-f="dashOpacity"> %
+          ${h('Night dim')} <input type="number" min="0" max="80" data-f="nightDim"> %</div>
+        <div class="oc-row">${h('Speed in')} <select data-f="units"><option value="kmh">km/h</option>
           <option value="mph">mph</option></select></div>
-        <div class="oc-row">Colours: speed <select data-f="colSpeed"><option value="green">green</option><option value="amber">amber</option><option value="red">red</option><option value="turquoise">turquoise</option></select>
-          overspeed <select data-f="colOverspeed" title="The speed while the chime rings, and the OVERSPEED lamp"><option value="green">green</option><option value="amber">amber</option><option value="red">red</option><option value="turquoise">turquoise</option></select>
-          gear <select data-f="colGear"><option value="green">green</option><option value="amber">amber</option><option value="red">red</option><option value="turquoise">turquoise</option></select></div>
-        <div class="oc-row">Nitrous stock <select data-f="nosDecimals">
+        <div class="oc-row">${h('Colours:')} ${h('speed')} <select data-f="colSpeed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
+          ${h('overspeed')} <select data-f="colOverspeed" title="${h('The speed while the chime rings, and the OVERSPEED lamp')}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
+          ${h('gear')} <select data-f="colGear">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
+        <div class="oc-row">${h('Nitrous stock')} <select data-f="nosDecimals">
           <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option></select></div>
-        <label class="oc-row"><input type="checkbox" data-f="dashLocked"> Lock its position</label>
-        <div class="oc-row">IMPACT lamp
-          <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> hits</label>
-          <label><input type="radio" name="oc-impact" value="sensitive" data-f="impactSensitive"> any contact</label></div>
-        <div class="oc-row"><button data-f="resetPlaces" title="Put the dashboard and this panel back in their first place (when one is off the screen)">Reset positions</button></div>
+        <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
+        <div class="oc-row">${h('IMPACT lamp')}
+          <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> ${h('hits')}</label>
+          <label><input type="radio" name="oc-impact" value="sensitive" data-f="impactSensitive"> ${h('any contact')}</label></div>
+        <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
         </div>
 
-        <h3 data-s="logs">Logs</h3><div class="oc-sec" data-sec="logs">
-        <label class="oc-row"><input type="checkbox" data-f="autoLog"> Log each race (start to finish)</label>
-        <div class="oc-row">Car <input type="text" maxlength="40" data-f="carName" class="oc-wide"
-          title="The car's name in your logs; your courses and their history are kept per car. Empty: the game's name for it."></div>
-        <div class="oc-row">Keep my last <input type="number" min="5" max="500" data-f="logKeep"> logs,
-          <select data-f="logHz" title="More lines place the braking points closer (a line every 3.5 m at 250 km/h at 20 per second), for bigger logs">
-          <option value="20">20</option><option value="30">30</option><option value="60">60</option></select> lines per second</div>
-        <div class="oc-row"><button data-f="logButton">Start logging</button>
-          <button data-f="lastButton" title="Your latest run against your best one on the same course">Analyse last run</button>
-          <button data-f="analyseButton">Analyse runs…</button>
-          <button data-f="exportAllButton">Export all</button></div>
-        <div class="oc-row">Another player's logs: <input type="text" placeholder="their name" maxlength="20"
+        <h3 data-s="logs">${h('Logs')}</h3><div class="oc-sec" data-sec="logs">
+        <label class="oc-row"><input type="checkbox" data-f="autoLog"> ${h('Log each race (start to finish)')}</label>
+        <div class="oc-row">${h('Car')} <input type="text" maxlength="40" data-f="carName" class="oc-wide"
+          title="${h("The car's name in your logs; your courses and their history are kept per car. Empty: the game's name for it.")}"></div>
+        <div class="oc-row">${h('Keep my last')} <input type="number" min="5" max="500" data-f="logKeep"> ${h('logs,')}
+          <select data-f="logHz" title="${h('More lines place the braking points closer (a line every 3.5 m at 250 km/h at 20 per second), for bigger logs')}">
+          <option value="20">20</option><option value="30">30</option><option value="60">60</option></select> ${h('lines per second')}</div>
+        <div class="oc-row"><button data-f="logButton">${h('Start logging')}</button>
+          <button data-f="lastButton" title="${h('Your latest run against your best one on the same course')}">${h('Analyse last run')}</button>
+          <button data-f="analyseButton">${h('Analyse runs…')}</button>
+          <button data-f="exportAllButton">${h('Export all')}</button></div>
+        <div class="oc-row">${h("Another player's logs:")} <input type="text" placeholder="${h('their name')}" maxlength="20"
           data-f="importName"> <button data-f="importButton"
-          title="Log files, or their Export all zip file; several at once">Import…</button>
+          title="${h('Log files, or their Export all zip file; several at once')}">${h('Import…')}</button>
           <input type="file" accept=".log,.zip,text/plain,application/zip" multiple data-f="importFile" hidden></div>
         <div class="oc-note" data-f="logNote"></div>
         <div class="oc-logs" data-f="logs"></div>
         </div>
 
-        <h3 data-s="keys">Hotkeys</h3><div class="oc-sec" data-sec="keys">
+        <h3 data-s="keys">${h('Hotkeys')}</h3><div class="oc-sec" data-sec="keys">
         <div class="oc-keys" data-f="keys"></div>
         <div class="oc-note" data-f="keyNote"></div>
         </div>
@@ -75,7 +79,7 @@ OC.panel = {
     el.querySelectorAll('h3[data-s]').forEach((h) => {
       h.onclick = () => OC.set({ folded: Object.assign({}, OC.settings.folded, { [h.dataset.s]: !OC.settings.folded[h.dataset.s] }) });
     });
-    this.f.keyNote.textContent = `The game sees these keys too: use keys it does not use (${OC.FREE_KEYS}).`;
+    this.f.keyNote.textContent = OC.t('The game sees these keys too: use keys it does not use ({keys}).', { keys: OC.FREE_KEYS });
     this.wire();
     this.fill();
     this.applyLayout();
@@ -86,6 +90,7 @@ OC.panel = {
     const f = this.f, s = () => OC.settings;
     this.el.querySelector('.oc-x').onclick = () => OC.set({ panelOpen: false });
     f.armed.onchange = () => OC.set({ armed: f.armed.checked });
+    f.lang.onchange = () => OC.set({ lang: f.lang.value });
     const number = (key, lo, hi) => {
       f[key].onchange = () => {
         const v = OC.clamp(Math.round(Number(f[key].value) || s()[key]), lo, hi);
@@ -156,23 +161,25 @@ OC.panel = {
     f.lastButton.onclick = () => openAnalysis(true);
     f.exportAllButton.onclick = async () => {
       const n = await OC.logger.exportAll();
-      f.logNote.textContent = n ? `${n} log${n > 1 ? 's' : ''} exported in one zip file.` : 'No log to export yet.';
+      f.logNote.textContent = n ? OC.tn('{n} log exported in one zip file.', '{n} logs exported in one zip file.', n) : OC.t('No log to export yet.');
     };
     f.importButton.onclick = () => f.importFile.click();
     f.importFile.onchange = async () => {
       const files = [...f.importFile.files];
       f.importFile.value = '';
       if (!files.length) return;
-      f.logNote.textContent = 'Importing…';
+      f.logNote.textContent = OC.t('Importing…');
       const name = this.playerName();
       const r = await OC.logger.importFiles(files, name);
-      const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
       const parts = [];
-      if (r.imported) parts.push(`${plural(r.imported, 'log')} imported${name ? ` (as ${name} unless named in the file)` : ''}`);
-      if (r.skipped) parts.push(`${plural(r.skipped, 'log')} already here`);
-      if (r.unnamed) parts.push(`${plural(r.unnamed, 'log')} need the player's name: type it, then import again`);
-      if (r.bad) parts.push(`${plural(r.bad, 'file')} not read (not a speed log or a zip of logs)`);
-      f.logNote.textContent = parts.length ? parts.join('; ') + '.' : 'No log in these files.';
+      if (r.imported) {
+        parts.push(OC.tn('{n} log imported', '{n} logs imported', r.imported)
+          + (name ? ' ' + OC.t('(as {name} unless named in the file)', { name }) : ''));
+      }
+      if (r.skipped) parts.push(OC.tn('{n} log already here', '{n} logs already here', r.skipped));
+      if (r.unnamed) parts.push(OC.tn("{n} log needs the player's name: type it, then import again", "{n} logs need the player's name: type it, then import again", r.unnamed));
+      if (r.bad) parts.push(OC.tn('{n} file not read (not a speed log or a zip of logs)', '{n} files not read (not a speed log or a zip of logs)', r.bad));
+      f.logNote.textContent = parts.length ? parts.join('; ') + '.' : OC.t('No log in these files.');
       if (r.unnamed) f.importName.focus();
       else if (r.imported) f.importName.value = '';
       this.showLogs();
@@ -192,6 +199,7 @@ OC.panel = {
     }
     f.unitA.textContent = f.unitB.textContent = OC.unitLabel();
     f.units.value = OC.mph() ? 'mph' : 'kmh';
+    f.lang.value = s.lang || 'auto';
     f.colSpeed.value = s.colors.speed;
     f.colOverspeed.value = s.colors.overspeed;
     f.colGear.value = s.colors.gear;
@@ -200,7 +208,7 @@ OC.panel = {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
     }
     f.volume.value = s.volume;
-    f.soundName.textContent = s.customSound ? s.customSound.name : 'kin-kon (default)';
+    f.soundName.textContent = s.customSound ? s.customSound.name : OC.t('kin-kon (default)');
     f.dashVisible.checked = s.dashVisible;
     f.dashLocked.checked = s.dashLocked;
     f.nosDecimals.value = String(s.nosDecimals);
@@ -219,21 +227,21 @@ OC.panel = {
 
   // The car's name field shows the game's name for the car when empty.
   showCar(model) {
-    const hint = model ? `${model} (the game's name)` : "the game's name for it";
+    const hint = model ? OC.t("{model} (the game's name)", { model }) : OC.t("the game's name for it");
     if (this.f.carName && this.f.carName.placeholder !== hint) this.f.carName.placeholder = hint;
   },
 
   showKeys() {
-    const names = { chime: 'Chime on/off', logging: 'Logging on/off', test: 'Test sound',
-      mark: 'Mark this moment in the log (a flag in the analysis)',
-      view: 'Next view (dashboard / panel / both)' };
+    const names = { chime: OC.t('Chime on/off'), logging: OC.t('Logging on/off'), test: OC.t('Test sound'),
+      mark: OC.t('Mark this moment in the log (a flag in the analysis)'),
+      view: OC.t('Next view (dashboard / panel / both)') };
     const box = this.f.keys;
     box.replaceChildren();
     for (const [action, title] of Object.entries(names)) {
       const row = document.createElement('div');
       row.className = 'oc-row';
       const button = document.createElement('button');
-      button.textContent = this.waitingKey === action ? 'press a key…' : OC.keyLabel(OC.settings.keys[action]);
+      button.textContent = this.waitingKey === action ? OC.t('press a key…') : OC.keyLabel(OC.settings.keys[action]);
       button.onclick = () => { this.waitingKey = action; this.showKeys(); };
       row.append(button, ' ', title);
       box.appendChild(row);
@@ -247,15 +255,15 @@ OC.panel = {
     if (code === 'Escape') {
       this.waitingKey = null;
     } else if (OC.isReservedKey(code)) {
-      this.f.keyNote.textContent = `${OC.keyLabel(code)} is used by the game or the browser. Free keys: ${OC.FREE_KEYS}.`;
+      this.f.keyNote.textContent = OC.t('{key} is used by the game or the browser. Free keys: {keys}.', { key: OC.keyLabel(code), keys: OC.FREE_KEYS });
       return true;
     } else if (Object.entries(OC.settings.keys).some(([a, k]) => a !== this.waitingKey && k === code)) {
-      this.f.keyNote.textContent = `${OC.keyLabel(code)} is already used here.`;
+      this.f.keyNote.textContent = OC.t('{key} is already used here.', { key: OC.keyLabel(code) });
       return true;
     } else {
       OC.set({ keys: Object.assign({}, OC.settings.keys, { [this.waitingKey]: code }) });
       this.waitingKey = null;
-      this.f.keyNote.textContent = `The game sees these keys too: use keys it does not use (${OC.FREE_KEYS}).`;
+      this.f.keyNote.textContent = OC.t('The game sees these keys too: use keys it does not use ({keys}).', { keys: OC.FREE_KEYS });
     }
     this.showKeys();
     return true;
@@ -266,7 +274,7 @@ OC.panel = {
     const index = (await OC.logger.index()).sort((a, b) => b.start - a.start);
     box.replaceChildren();
     if (!index.length) {
-      box.textContent = 'No log yet.';
+      box.textContent = OC.t('No log yet.');
       return;
     }
     for (const entry of index) {
@@ -277,15 +285,15 @@ OC.panel = {
         + `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
       const live = OC.logger.current && OC.logger.current.id === entry.id;
       const label = document.createElement('span');
-      label.textContent = `${entry.player.padEnd(8).slice(0, 8)} ${when} ${entry.kind}${entry.car ? ' · ' + entry.car : ''}${live ? ' ● REC' : ''}`;
+      label.textContent = `${entry.player.padEnd(8).slice(0, 8)} ${when} ${entry.kind === 'free run' ? OC.t('free run') : entry.kind}${entry.car ? ' · ' + entry.car : ''}${live ? ' ● REC' : ''}`;
       if (entry.car) label.title = entry.car;
       const save = document.createElement('button');
-      save.textContent = 'Export';
-      save.title = 'Download the log (readable by the Python tools)';
+      save.textContent = OC.t('Export');
+      save.title = OC.t('Download the log (readable by the Python tools)');
       save.onclick = () => OC.logger.exportLog(entry);
       const del = document.createElement('button');
       del.textContent = '×';
-      del.title = 'Delete';
+      del.title = OC.t('Delete');
       del.disabled = live;
       del.onclick = async () => {
         // Two clicks: the first one asks, the second one deletes.
@@ -294,7 +302,7 @@ OC.panel = {
           this.showLogs();
         } else {
           del.dataset.sure = '1';
-          del.textContent = 'Delete?';
+          del.textContent = OC.t('Delete?');
           setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = '×'; } }, 3000);
         }
       };
@@ -316,7 +324,7 @@ OC.panel = {
     if (!this.el || !OC.settings.panelOpen) return;
     this.f.feed.textContent = feedText;
     this.f.speed.textContent = speedText;
-    const label = logging ? 'Stop logging' : 'Start logging';
+    const label = logging ? OC.t('Stop logging') : OC.t('Start logging');
     if (this.f.logButton.textContent !== label) {
       this.f.logButton.textContent = label;
       this.showLogs();
@@ -325,6 +333,14 @@ OC.panel = {
 };
 
 OC.onChange((changes) => {
+  // Another language: the panel is built again in it.
+  if ('lang' in changes && OC.panel.el) {
+    const root = OC.panel.el.parentNode;
+    OC.panel.el.remove();
+    Object.assign(OC.panel, { el: null, f: {}, waitingKey: null });
+    OC.panel.create(root);
+    OC.panel.showLogs();
+  }
   if ('panelOpen' in changes || 'panelPos' in changes) OC.panel.applyLayout();
   if ('keys' in changes) OC.panel.showKeys();
 });

@@ -22,6 +22,7 @@ OC.DEFAULTS = {
   nightDim: 30,              // percent, 0 = off
   nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3
   units: 'kmh',              // speeds shown in 'kmh' or 'mph' (stored in km/h)
+  lang: 'auto',              // the panel and analysis language (OC.LANGS), 'auto' = the browser's
   // Dashboard colours: 'red', 'amber', 'green' or 'turquoise'. overspeed = the
   // speed while the chime rings, and the OVERSPEED lamp.
   colors: { speed: 'green', overspeed: 'turquoise', gear: 'amber' },

@@ -14,7 +14,9 @@ import numpy as np
 import driving_detail
 
 STEP = 5.0
-REPORT_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "addon", "analysis", "report.js")
+ADDON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "addon")
+REPORT_JS = os.path.join(ADDON, "analysis", "report.js")
+I18N_JS = os.path.join(ADDON, "i18n", "core.js")   # report.js needs OC.t (English here)
 
 
 def hex_colour(rgba):
@@ -88,8 +90,10 @@ def build(logs, best, threshold, sectors, title, record=None, focus=None):
 
 
 def write(path, data):
-    with open(REPORT_JS, encoding="utf-8") as f:
-        script = f.read()
+    script = ""
+    for js in (I18N_JS, REPORT_JS):
+        with open(js, encoding="utf-8") as f:
+            script += f.read() + "\n"
     # "</" cannot appear inside an inline script.
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     title = data["title"].replace("&", "&amp;").replace("<", "&lt;")

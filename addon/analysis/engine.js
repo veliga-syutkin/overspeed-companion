@@ -9,6 +9,11 @@
 'use strict';
 
 (function () {
+  // Translations (i18n/core.js), English without them (tests under node).
+  const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m));
+  const t = (text, vars) => (globalThis.OC && OC.t ? OC.t(text, vars) : fill(text, vars));
+  const tn = (one, other, n, vars) => (globalThis.OC && OC.tn ? OC.tn(one, other, n, vars)
+    : fill(n === 1 ? one : other, Object.assign({ n }, vars)));
   const STEP = 5;            // m, grid of the report
   const RADIUS2 = 60 * 60;   // m², farther than this from a line = off it
   const MIN_DROP = 10;       // km/h slow-down that makes a corner
@@ -67,10 +72,10 @@
     const rows = source.lap === undefined || source.lap === null
       ? parsed.rows : parsed.rows.filter((r) => r.lap === source.lap);
     const moving = rows.map((r, i) => (r.kmh >= startKmh ? i : -1)).filter((i) => i >= 0);
-    if (!moving.length) throw new Error(`${label}: never at ${startKmh} km/h or more`);
+    if (!moving.length) throw new Error(t('{run}: never at {speed} km/h or more', { run: label, speed: startKmh }));
     const kept = rows.slice(moving[0], moving[moving.length - 1] + 1);
     if (kept.some((r) => r.dist === null || r.x === null)) {
-      throw new Error(`${label}: no positions (an old log?)`);
+      throw new Error(t('{run}: no positions (an old log?)', { run: label }));
     }
     const t0 = kept[0].t, d0 = kept[0].dist, t1 = kept[kept.length - 1].t;
     const flags = {};
@@ -264,7 +269,7 @@
     const kept = [], dropped = [];
     for (const s of spans) {
       const covered = s.span ? (s.span[1] - s.span[0]) / refLen : 0;
-      if (covered < minCover) dropped.push({ run: s.run, why: `covers ${Math.round(100 * covered)}% of the course` });
+      if (covered < minCover) dropped.push({ run: s.run, why: t('covers {pct}% of the course', { pct: Math.round(100 * covered) }) });
       else kept.push(s);
     }
     if (kept.length < 2) return { kept: [], dropped };
@@ -321,9 +326,10 @@
       for (let k = 0; k + 1 < corners.length; k++) corners[k].end = corners[k + 1].start;
     }
     for (const c of corners) {
-      c.name = c.number ? `C${c.number}` : 'Start';
-      const deg = Math.abs(c.turn);
-      c.label = !c.number ? 'to the 1st braking' : deg >= 15 ? `${c.turn > 0 ? 'left' : 'right'} ${deg.toFixed(0)}°` : 'kink';
+      c.name = c.number ? `C${c.number}` : t('Start');
+      const deg = Math.abs(c.turn).toFixed(0);
+      c.label = !c.number ? t('to the 1st braking') : Math.abs(c.turn) < 15 ? t('kink')
+        : c.turn > 0 ? t('left {deg}°', { deg }) : t('right {deg}°', { deg });
     }
     return corners;
   }
@@ -519,7 +525,7 @@
       while (library.some((c) => carOf(c) === car && c.name.toLowerCase() === name.toLowerCase())) name = `${course.name} (${n++})`;
       course.name = name;
       library.push(course);
-      return name === incoming.name ? 'added' : `added as ${name}`;
+      return name === incoming.name ? t('added') : t('added as {name}', { name });
     }
     // Keep the player's name for it over an automatic one.
     const auto = (n) => /^course \d+$/i.test(n);
@@ -532,7 +538,7 @@
       if (!known.has(`${r.file}|${r.lap ?? null}|${r.date}`)) mine.runs.push(r);
     }
     mine.runs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    return `merged into ${mine.name}`;
+    return t('merged into {name}', { name: mine.name });
   }
 
   // ---- colours --------------------------------------------------------------
@@ -558,8 +564,8 @@
         if (off[i] >= 0.5 && (i === 0 || off[i - 1] < 0.5)) places.push((k.grid.d[i] / 1000).toFixed(2));
       }
       if (places.length) {
-        notes.push(`${name}: ${k.run.label} off the road at km ${places.slice(0, 8).join(', ')}`
-          + `${places.length > 8 ? '…' : ''}.`);
+        notes.push(t('{course}: {run} off the road at km {places}.', { course: name, run: k.run.label,
+          places: places.slice(0, 8).join(', ') + (places.length > 8 ? '…' : '') }));
       }
     }
   }
@@ -573,8 +579,8 @@
       const numbers = laps === 'whole' ? [] : lapsOf(parsed);
       if (!numbers.length) { out.push(Object.assign({}, s, { parsed })); continue; }
       const kept = laps === 'flying' ? numbers.filter((n) => n !== 1) : numbers;
-      if (kept.length < numbers.length) notes.push(`${s.label}: lap 1 left out (standing start).`);
-      for (const n of kept) out.push(Object.assign({}, s, { parsed, lap: n, label: `${s.label} lap ${n}` }));
+      if (kept.length < numbers.length) notes.push(t('{run}: lap 1 left out (standing start).', { run: s.label }));
+      for (const n of kept) out.push(Object.assign({}, s, { parsed, lap: n, label: `${s.label} ${t('lap {n}', { n })}` }));
     }
     return out;
   }
@@ -615,13 +621,13 @@
     const notes = [];
     const runs = [];
     for (const s of expandLaps(sources, options.laps || 'flying', notes)) {
-      try { runs.push(makeRun(s, s.label, options.startKmh ?? 20)); } catch (e) { notes.push(`Left out: ${e.message}.`); }
+      try { runs.push(makeRun(s, s.label, options.startKmh ?? 20)); } catch (e) { notes.push(t('Left out: {why}.', { why: e.message })); }
     }
     const courses = [];
     groupRuns(runs).forEach((group, n) => {
-      const name = `Course ${n + 1}`;
+      const name = t('Course {n}', { n: n + 1 });
       if (group.length < 2) {
-        notes.push(`${name}: ${group[0].label} alone on its road (or in its direction), nothing to compare it with.`);
+        notes.push(t('{course}: {run} alone on its road (or in its direction), nothing to compare it with.', { course: name, run: group[0].label }));
         return;
       }
       // First on the run covering the most ground, then on the best run's line.
@@ -631,9 +637,9 @@
         const best = res.kept.reduce((a, b) => (b.grid.time < a.grid.time ? b : a)).run;
         res = commonStretch(group, best, minCover);
       }
-      res.dropped.forEach((d) => notes.push(`${name}: left out ${d.run.label} (${d.why}).`));
+      res.dropped.forEach((d) => notes.push(t('{course}: left out {run} ({why}).', { course: name, run: d.run.label, why: d.why })));
       if (res.kept.length < 2 || res.d1 - res.d0 < 200) {
-        notes.push(`${name}: fewer than two runs share this road, nothing to compare.`);
+        notes.push(t('{course}: fewer than two runs share this road, nothing to compare.', { course: name }));
         return;
       }
       conditionNotes(name, res.kept, notes);
@@ -646,22 +652,24 @@
         const bestOwn = own.reduce((a, b) => (b.grid.time < a.grid.time ? b : a));
         const line = gridLine(bestK.grid);
         for (const car of [...new Set(own.map((k) => k.run.car))]) {
-          const carName = car || 'no car';
+          const carName = car || t('no car');
           let mine = recognise(library, line, car);
           // A course saved before the cars (no car) is not taken over: its
           // runs may be of another car. The player gives it its car.
           if (!mine && car && recognise(library, line, '')) {
-            notes.push(`${name}: you have this course with no car under Your courses; if its runs are ${car}'s, `
-              + `type ${car} in its car field (a new course is started for ${car} meanwhile).`);
+            notes.push(t("{course}: you have this course with no car under Your courses; if its runs are {car}'s, "
+              + 'type {car} in its car field (a new course is started for {car} meanwhile).', { course: name, car }));
           }
           if (!mine) {
             mine = addCourse(library, line, bestK.run.date, car);
-            notes.push(`${name}: new course (${carName}), saved as "${mine.name}" (rename it under Your courses).`);
+            notes.push(t('{course}: new course ({car}), saved as "{name}" (rename it under Your courses).', { course: name, car: carName, name: mine.name }));
           }
           const [added, partial] = record(mine, own.map((k) => k.run));
           if (added) {
-            notes.push(`${mine.name} (${carName}): ${added} new run${added > 1 ? 's' : ''} in its history`
-              + `${partial ? `, ${partial} not covering all of it` : ''}, ${mine.runs.length} in all.`);
+            const what = tn('{n} new run in its history', '{n} new runs in its history', added)
+              + (partial ? ', ' + t('{n} not covering all of it', { n: partial }) : '')
+              + ', ' + t('{n} in all.', { n: mine.runs.length });
+            notes.push(t('{course} ({car}): {what}', { course: mine.name, car: carName, what }));
           }
           if (car === bestOwn.run.car) course = mine;
         }

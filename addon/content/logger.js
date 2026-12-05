@@ -65,7 +65,7 @@ OC.logger = {
     const empty = done.maxKmh < MOVING_KMH;
     if (empty) {
       await this.remove(done.id);
-      if (OC.panel.f.logNote) OC.panel.f.logNote.textContent = `Log deleted: the car never reached ${MOVING_KMH} km/h.`;
+      if (OC.panel.f.logNote) OC.panel.f.logNote.textContent = OC.t('Log deleted: the car never reached {speed} {unit}.', { speed: Math.round(OC.toUnit(MOVING_KMH)), unit: OC.unitLabel() });
     }
     OC.refresh();
     return empty;

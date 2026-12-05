@@ -160,22 +160,27 @@
   };
 
   function feedText() {
-    if (!st.ready) return 'Game feed: waiting for the game page';
-    if (!feedOk()) return 'Game feed: waiting for the game (press Play)';
+    if (!st.ready) return OC.t('Game feed: waiting for the game page');
+    if (!feedOk()) return OC.t('Game feed: waiting for the game (press Play)');
     const m = st.car, state = m.state || {}, race = m.race || {};
-    if (!m.car) return 'Game feed: live, no car in the world';
+    if (!m.car) return OC.t('Game feed: live, no car in the world');
+    // The event's kind keeps the game's own name (circuit, sprint, drift…).
     let where = state.race && race.kind && race.kind !== 'none'
-      ? race.kind + (race.laps ? `, lap ${race.lap}/${race.laps}` : '') : (state.roam ? 'free roam' : '—');
-    const flag = ['paused', 'replay', 'photo', 'cutscene', 'countdown', 'autopilot', 'finished'].find((k) => state[k]);
-    if (flag) where += ` (${flag})`;
-    return `Game feed: live • ${m.carModel || '?'} • ${where}`;
+      ? race.kind + (race.laps ? ', ' + OC.t('lap {lap}/{laps}', { lap: race.lap, laps: race.laps }) : '')
+      : (state.roam ? OC.t('free roam') : '—');
+    const FLAGS = { paused: OC.t('paused'), replay: OC.t('replay'), photo: OC.t('photo'), cutscene: OC.t('cutscene'),
+      countdown: OC.t('countdown'), autopilot: OC.t('autopilot'), finished: OC.t('finished') };
+    const flag = Object.keys(FLAGS).find((k) => state[k]);
+    if (flag) where += ` (${FLAGS[flag]})`;
+    return OC.t('Game feed: live • {car} • {where}', { car: m.carModel || '?', where });
   }
 
   function speedText() {
-    if (!feedOk() || !st.car.car) return 'Speed: — km/h';
+    if (!feedOk() || !st.car.car) return OC.t('Speed: — {unit}', { unit: OC.unitLabel() });
     const m = st.car;
     const gear = { '-1': 'R', 0: 'N' }[m.gear] ?? m.gear;
-    return `Speed: ${Math.round(OC.toUnit(3.6 * (m.speed || 0)))} ${OC.unitLabel()}   gear ${gear}, ${Math.round(m.rpm || 0)} rpm`;
+    return OC.t('Speed: {speed} {unit}   gear {gear}, {rpm} rpm',
+      { speed: Math.round(OC.toUnit(3.6 * (m.speed || 0))), unit: OC.unitLabel(), gear, rpm: Math.round(m.rpm || 0) });
   }
 
   OC.refresh = () => {
@@ -188,11 +193,11 @@
   // The mark hotkey: a MARK line in the log, shown as a flag in the analysis.
   function markMoment() {
     const panelNote = (text) => { if (OC.panel.f.logNote) OC.panel.f.logNote.textContent = text; };
-    if (!OC.logger.active) { panelNote('Nothing marked: no log is being recorded.'); return; }
+    if (!OC.logger.active) { panelNote(OC.t('Nothing marked: no log is being recorded.')); return; }
     OC.logger.marks = (OC.logger.marks || 0) + 1;
     OC.logger.event(`MARK ${OC.logger.marks}`, st.car ? 3.6 * (st.car.speed || 0) : null);
     st.markUntil = performance.now() + 900;
-    panelNote(`Moment marked (${OC.logger.marks} in this log).`);
+    panelNote(OC.t('Moment marked ({n} in this log).', { n: OC.logger.marks }));
   }
 
   // --------------------------------------------------------------- hotkeys
