@@ -12,7 +12,7 @@ button.primary:hover { background: #5a47a8; }
 button:disabled { opacity: .5; cursor: default; }
 #status { color: #9a9aae; }
 #list { max-height: 260px; overflow: auto; font: 12px/1.7 "DejaVu Sans Mono", Consolas, monospace; }
-#list label { display: grid; grid-template-columns: 20px 170px 110px 1fr auto; gap: 8px; padding: 0 6px;
+#list label { display: grid; grid-template-columns: 20px 170px 110px 120px 1fr auto; gap: 8px; padding: 0 6px;
   border-radius: 4px; cursor: pointer; }
 #list label:hover { background: #20202a; }
 #list .dim { color: #9a9aae; }
@@ -26,7 +26,7 @@ button:disabled { opacity: .5; cursor: default; }
 .pick p.dim { margin: 0 0 8px; max-width: 900px; }
 code { background: #22222c; padding: 0 4px; border-radius: 3px; }
 #courses { font: 12px/1.7 "DejaVu Sans Mono", Consolas, monospace; }
-#courses .course { display: grid; grid-template-columns: minmax(160px, 260px) 80px 80px 100px 120px auto; gap: 8px;
+#courses .course { display: grid; grid-template-columns: minmax(160px, 260px) 120px 80px 80px 100px 120px auto; gap: 8px;
   align-items: center; padding: 2px 6px; border-radius: 4px; }
 #courses .course:hover { background: #20202a; }
 #courses .course.on { background: #1f1a33; }
@@ -54,3 +54,6 @@ code { background: #22222c; padding: 0 4px; border-radius: 3px; }
 .och-tip { position: fixed; pointer-events: none; background: #000d; border: 1px solid #2c2c38; border-radius: 6px;
   padding: 6px 8px; font: 12px/1.45 "DejaVu Sans Mono", Consolas, monospace; z-index: 10; display: none;
   white-space: pre; }
+select { background: #2b2b36; color: #eeeef5; border: 1px solid #393946; border-radius: 4px; padding: 3px 6px;
+  font: inherit; }
+label.opt { color: #9a9aae; display: inline-flex; gap: 6px; align-items: center; }

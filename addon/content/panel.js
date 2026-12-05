@@ -15,7 +15,7 @@ OC.panel = {
         <div class="oc-status" data-f="feed"></div>
         <div class="oc-status" data-f="speed"></div>
 
-        <h3>Chime</h3>
+        <h3 data-s="chime">Chime</h3><div class="oc-sec" data-sec="chime">
         <label class="oc-row"><input type="checkbox" data-f="armed"> Chime armed</label>
         <div class="oc-row">Starts at <input type="number" min="1" max="500" data-f="activateKmh"> km/h,
           stops at <input type="number" min="0" max="499" data-f="deactivateKmh"> km/h</div>
@@ -24,8 +24,9 @@ OC.panel = {
           <span data-f="soundName"></span>
           <button data-f="chooseSound">Choose…</button><button data-f="defaultSound">Default</button>
           <input type="file" accept="audio/*" data-f="soundFile" hidden></div>
+        </div>
 
-        <h3>Dashboard</h3>
+        <h3 data-s="dash">Dashboard</h3><div class="oc-sec" data-sec="dash">
         <label class="oc-row"><input type="checkbox" data-f="dashVisible"> Show the dashboard</label>
         <div class="oc-row">Size <input type="number" min="25" max="400" data-f="dashScale"> %
           Opacity <input type="number" min="20" max="100" data-f="dashOpacity"> %
@@ -36,10 +37,16 @@ OC.panel = {
         <div class="oc-row">IMPACT lamp
           <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> hits</label>
           <label><input type="radio" name="oc-impact" value="sensitive" data-f="impactSensitive"> any contact</label></div>
+        <div class="oc-row"><button data-f="resetPlaces" title="Put the dashboard and this panel back in their first place (when one is off the screen)">Reset positions</button></div>
+        </div>
 
-        <h3>Logs</h3>
+        <h3 data-s="logs">Logs</h3><div class="oc-sec" data-sec="logs">
         <label class="oc-row"><input type="checkbox" data-f="autoLog"> Log each race (start to finish)</label>
+        <div class="oc-row">Car <input type="text" maxlength="40" data-f="carName" class="oc-wide"
+          title="The car's name in your logs; your courses and their history are kept per car. Empty: the game's name for it."></div>
+        <div class="oc-row">Keep my last <input type="number" min="5" max="500" data-f="logKeep"> logs</div>
         <div class="oc-row"><button data-f="logButton">Start logging</button>
+          <button data-f="lastButton" title="Your latest run against your best one on the same course">Analyse last run</button>
           <button data-f="analyseButton">Analyse runs…</button>
           <button data-f="exportAllButton">Export all</button></div>
         <div class="oc-row">Another player's log: <input type="text" placeholder="their name" maxlength="20"
@@ -47,14 +54,19 @@ OC.panel = {
           <input type="file" accept=".log,text/plain" data-f="importFile" hidden></div>
         <div class="oc-note" data-f="logNote"></div>
         <div class="oc-logs" data-f="logs"></div>
+        </div>
 
-        <h3>Hotkeys</h3>
+        <h3 data-s="keys">Hotkeys</h3><div class="oc-sec" data-sec="keys">
         <div class="oc-keys" data-f="keys"></div>
         <div class="oc-note" data-f="keyNote"></div>
+        </div>
       </div>`;
     root.appendChild(el);
     this.el = el;
     el.querySelectorAll('[data-f]').forEach((n) => { this.f[n.dataset.f] = n; });
+    el.querySelectorAll('h3[data-s]').forEach((h) => {
+      h.onclick = () => OC.set({ folded: Object.assign({}, OC.settings.folded, { [h.dataset.s]: !OC.settings.folded[h.dataset.s] }) });
+    });
     this.f.keyNote.textContent = `The game sees these keys too: use keys it does not use (${OC.FREE_KEYS}).`;
     this.wire();
     this.fill();
@@ -78,6 +90,13 @@ OC.panel = {
     number('dashScale', 25, 400);
     number('dashOpacity', 20, 100);
     number('nightDim', 0, 80);
+    number('logKeep', 5, 500);
+    f.logKeep.addEventListener('change', async () => { await OC.logger.prune(); this.showLogs(); });
+    f.carName.onchange = () => {
+      f.carName.value = f.carName.value.replace(/[\t\n\r]/g, ' ').trim();
+      OC.set({ carName: f.carName.value });
+    };
+    f.resetPlaces.onclick = () => OC.set({ dashPos: null, panelPos: null });
     f.activateKmh.addEventListener('change', () => {
       if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: s().activateKmh - 1 });
       this.fill();
@@ -107,10 +126,12 @@ OC.panel = {
     f.impactSensitive.onchange = () => OC.set({ impactMode: 'sensitive' });
     f.autoLog.onchange = () => OC.set({ autoLog: f.autoLog.checked });
     f.logButton.onclick = () => OC.toggleLogging();
-    f.analyseButton.onclick = async () => {
+    const openAnalysis = async (last) => {
       if (OC.logger.active) await OC.logger.flush();
-      OC.api.runtime.sendMessage({ type: 'open-analysis' }).catch(() => {});
+      OC.api.runtime.sendMessage({ type: 'open-analysis', last }).catch(() => {});
     };
+    f.analyseButton.onclick = () => openAnalysis(false);
+    f.lastButton.onclick = () => openAnalysis(true);
     f.exportAllButton.onclick = async () => {
       const n = await OC.logger.exportAll();
       f.logNote.textContent = n ? `${n} log${n > 1 ? 's' : ''} exported in one zip file.` : 'No log to export yet.';
@@ -146,7 +167,7 @@ OC.panel = {
   fill() {
     const f = this.f, s = OC.settings;
     f.armed.checked = s.armed;
-    for (const k of ['activateKmh', 'deactivateKmh', 'dashScale', 'dashOpacity', 'nightDim']) {
+    for (const k of ['activateKmh', 'deactivateKmh', 'dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
     }
     f.volume.value = s.volume;
@@ -158,6 +179,19 @@ OC.panel = {
     f.impactSensitive.checked = s.impactMode === 'sensitive';
     f.autoLog.checked = s.autoLog;
     this.showKeys();
+    this.showFolds();
+  },
+
+  showFolds() {
+    const folded = OC.settings.folded || {};
+    this.el.querySelectorAll('h3[data-s]').forEach((h) => h.classList.toggle('oc-folded', !!folded[h.dataset.s]));
+    this.el.querySelectorAll('[data-sec]').forEach((d) => { d.style.display = folded[d.dataset.sec] ? 'none' : ''; });
+  },
+
+  // The car's name field shows the game's name for the car when empty.
+  showCar(model) {
+    const hint = model ? `${model} (the game's name)` : "the game's name for it";
+    if (this.f.carName && this.f.carName.placeholder !== hint) this.f.carName.placeholder = hint;
   },
 
   showKeys() {
@@ -213,7 +247,8 @@ OC.panel = {
         + `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
       const live = OC.logger.current && OC.logger.current.id === entry.id;
       const label = document.createElement('span');
-      label.textContent = `${entry.player.padEnd(8).slice(0, 8)} ${when} ${entry.kind}${live ? ' ● REC' : ''}`;
+      label.textContent = `${entry.player.padEnd(8).slice(0, 8)} ${when} ${entry.kind}${entry.car ? ' · ' + entry.car : ''}${live ? ' ● REC' : ''}`;
+      if (entry.car) label.title = entry.car;
       const save = document.createElement('button');
       save.textContent = 'Export';
       save.title = 'Download the log (readable by the Python tools)';

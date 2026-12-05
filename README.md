@@ -74,12 +74,19 @@ nothing else to install):
   full screen). The small button in its top-right corner shows or hides the
   panel.
 - **Panel**: settings, drawn in the page too; drag it by its title bar. The
-  add-on's toolbar button shows or hides it.
+  add-on's toolbar button shows or hides it. Click a part's title to fold
+  or unfold it (remembered).
   - *Chime*: armed or not, start and stop speeds, volume, test, sound (the
     default kin-kon, or any audio file of yours);
   - *Dashboard*: shown or not, size, opacity, night dimming, decimals of
-    the nitrous stock, lock, IMPACT lamp mode;
-  - *Logs*: automatic logging of each race, start/stop by hand, the list of
+    the nitrous stock, lock, IMPACT lamp mode, **Reset positions** (the
+    dashboard and the panel back in their first place, when one is off the
+    screen);
+  - *Logs*: automatic logging of each race, the **car** (the game's name
+    for it by default; type your own, `AE86` for instance), how many of
+    your logs to keep, start/stop by hand, **Analyse last run** (your
+    latest run against your best one on the same course, in one click),
+    the list of
     logs with **Export** (a file the Python tools read, to keep or to send
     to a friend) and delete, **Export all** (every log in one zip file,
     which the Python tools read as it is), and **Import** of another
@@ -91,8 +98,9 @@ nothing else to install):
 - The browser plays sound only after a click or a key press in the page:
   pressing Play is enough. Before that, the OVERSPEED lamp still works.
 - Logs are kept in the browser's storage for the add-on (the 20 most recent
-  of yours, plus the ones you import); export the ones you want to keep as
-  files.
+  of yours by default, plus the ones you import); export the ones you want
+  to keep as files. A log in which the car never reached 20 km/h (menus,
+  parked) is deleted when it stops.
 - **Analysis page** (*Analyse runs…* in the panel), no Python needed: tick
   two runs or more (yours, imported ones, or log files opened from the
   disk) and compare them. They are sorted by course, same road and same
@@ -103,11 +111,17 @@ nothing else to install):
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity
   of each sector. The same report as `tools/compare_logs.py --html`.
+  Circuit races are compared **lap by lap**, without lap 1 by default (it
+  starts from the grid and loses seconds there; *lap 1 too* keeps it).
 - **Your courses and your progress** (on the analysis page): the first
   time your runs are compared on a course, its line is saved under *Your
-  courses* as "course 1", "course 2"... (click the name to rename it). From
+  courses* as "course 1", "course 2"... (click the name to rename it).
+  **Each car has its own courses**, so its own history and records: an
+  AE86 and a 240SX on the same road are two courses. Courses saved before
+  the cars (1.1) have no car: type it in their car field (that also moves
+  a course to another car, merged with its course of the same road). From
   then on it is recognised in every analysis, and your runs on it go into
-  its history, once each: always timed on the same stretch of road, so the
+  its history, once each (each lap of a circuit race): always timed on the same stretch of road, so the
   days compare (runs not covering the whole course are not added; other
   players' logs never are). **History** shows every run session after
   session (a session is a day), your record, each session's best sectors
@@ -115,7 +129,9 @@ nothing else to install):
   varies between your runs). **Export library** / **Import library…**:
   the same format as `tools/courses.json` of the Python tools, to move
   your courses between browsers or to the tools and back (imported
-  courses are merged with yours: same road and direction, same runs).
+  courses are merged with yours: same car, road and direction, same runs).
+  Pick a car first to export only its courses (`courses-<car>.json`, for
+  `--courses` of the Python tools) or to import a file into it.
 
 ### The dashboard
 
@@ -172,10 +188,13 @@ Tab-separated, one line per sample, the columns named in the header:
 # overspeed_companion speed log (source: U2Revived game feed)
 # settings: activate_kmh=216 deactivate_kmh=212
 # time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state
+# car: AE86
 2026-11-30 13:26:33.598	218.6		219.0	219.00	2.00	3.00	circuit	1	51.204	7012	4	1.00	0.00	world,driving,race
 2026-11-30 13:26:33.614	219.8	ALARM ON
 ```
 
+- `# car:` the car, written once the game reports it (the name typed in the
+  panel, or the game's); older logs have none.
 - `kmh`: game speed; `distance_m`: metres driven; `x y z`: car position in
   the world (metres, z up); `race`: event kind (`none`, `circuit`,
   `sprint`...), `lap` and `lap_time`; `state`: the game's state flags, plus `airborne`
@@ -192,8 +211,9 @@ A log takes about **2 KB per second** of play recorded (at most 20 lines per
 second, about 120 bytes each), i.e. about **8 MB per hour**. Nothing is
 written while logging is off or while the game sends nothing.
 
-- Only your 20 most recent logs are kept; older ones are **deleted** when a
-  new log starts. Export the runs you want to keep.
+- Only your 20 most recent logs are kept (set in the panel, 5 to 500);
+  older ones are **deleted** when a new log starts. Export the runs you
+  want to keep.
 - Automatic race logs stop at the finish (a 3-minute race: about 400 KB).
 - Not limited: a log started by hand and never stopped keeps growing as
   long as you play; imported logs are kept until you delete them; the

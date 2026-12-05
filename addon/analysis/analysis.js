@@ -5,9 +5,14 @@
 (function () {
   const api = globalThis.browser ?? globalThis.chrome;
   const $ = (id) => document.getElementById(id);
-  const entries = [];   // { key, label, when, kind, player, own, file, lines, load() }
-  let library = [];     // your courses (engine.js), stored under 'courses'
+  const entries = [];   // { key, label, when, kind, player, own, file, car, lines, load() }
+  let library = [];     // your courses (engine.js), stored under 'courses', each with its car
   let shown = null;     // the course whose history is shown
+  let carShown = null;  // the car whose courses are listed (null: every car)
+
+  // Remembered on this page only (per viewer conveniences).
+  const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } };
+  const recall = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
@@ -41,7 +46,7 @@
       entries.push({
         key: `s${e.id}`, label: `${e.player || 'Me'} ${shortDate(when)}`, when, kind: e.kind || '',
         player: e.player || 'Me', own: e.own !== false && (e.player || 'Me') === 'Me', file: e.name,
-        lines: e.lines || 0, load: () => storedText(e),
+        car: e.car || '', lines: e.lines || 0, start: e.start, load: () => storedText(e),
       });
     }
   }
@@ -54,7 +59,7 @@
       const when = m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : new Date(file.lastModified);
       entries.unshift({
         key: `f${file.name}${file.size}`, label: `${player} ${shortDate(when)}`, when, kind: 'file: ' + file.name,
-        player, own: !name.includes('__'), file: file.name, lines: null, load: () => file.text(), checked: true,
+        player, own: !name.includes('__'), file: file.name, car: '', lines: null, load: () => file.text(), checked: true,
       });
     }
     showList();
@@ -74,7 +79,7 @@
       box.checked = checked.has(e.key) || e.checked === true;
       e.checked = undefined;
       list.append(el('label', {}, box, el('span', {}, longDate(e.when)), el('span', {}, e.player),
-        el('span', { class: 'dim' }, e.kind), el('span', { class: 'dim' },
+        el('span', {}, e.car || ''), el('span', { class: 'dim' }, e.kind), el('span', { class: 'dim' },
           e.lines === null ? '' : `${Math.round(e.lines / 20 / 60 * 10) / 10} min`)));
     }
   }
@@ -89,7 +94,7 @@
       const sources = [];
       for (const e of picked) sources.push({ label: e.label, text: await e.load(), own: e.own, file: e.file });
       const before = JSON.stringify(library);
-      const { courses, notes } = OCEngine.analyse(sources, { library });
+      const { courses, notes } = OCEngine.analyse(sources, { library, laps: $('laps').value });
       if (JSON.stringify(library) !== before) await saveLibrary();
       showLibrary();
       $('notes').replaceChildren(...notes.map((n) => el('li', {}, n)));
@@ -110,7 +115,8 @@
     const open = (k) => {
       [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
       OCReport.render($('report'), courses[k]);
-      showHistory(library.find((c) => c.name === courses[k].courseName) || null, false);
+      showHistory(library.find((c) => c.name === courses[k].courseName
+        && OCEngine.carOf(c) === courses[k].courseCar) || null, false);
     };
     if (courses.length > 1) {
       courses.forEach((c, k) => {
@@ -140,23 +146,41 @@
     if (course && scroll) $('history').scrollIntoView({ behavior: 'smooth' });
   }
 
+  const carLabel = (car) => car || 'no car';
+
+  function showCars() {
+    const cars = [...new Set(library.map(OCEngine.carOf))].sort();
+    if (carShown !== null && !cars.includes(carShown)) carShown = null;
+    const pick = $('carFilter');
+    pick.replaceChildren(el('option', { value: '\u0000' }, 'every car'),
+      ...cars.map((c) => el('option', { value: c }, carLabel(c))));
+    pick.value = carShown === null ? '\u0000' : carShown;
+  }
+
   function showLibrary() {
+    showCars();
     const box = $('courses');
     box.replaceChildren();
-    if (!library.length) {
+    const listed = library.filter((c) => carShown === null || OCEngine.carOf(c) === carShown);
+    if (!listed.length) {
       box.append(el('div', { class: 'dim' }, 'No course yet: compare a few of your runs, the course they share is '
         + 'saved here.'));
       return;
     }
+    if (library.some((c) => !OCEngine.carOf(c)) && library.some((c) => OCEngine.carOf(c))) {
+      box.append(el('div', { class: 'dim' }, 'Courses with no car are from before the cars: type their car in their '
+        + 'car field (merged with that car\'s course of the same road, if it has one).'));
+    }
     const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-    for (const course of library) {
+    for (const course of listed) {
+      const sameCar = (c) => c !== course && OCEngine.carOf(c) === OCEngine.carOf(course);
       const name = el('input', { type: 'text', maxlength: '60', title: 'Click to rename' });
       name.value = course.name;
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
       name.addEventListener('change', async () => {
         const wanted = name.value.trim();
-        if (!wanted || library.some((c) => c !== course && c.name.toLowerCase() === wanted.toLowerCase())) {
-          $('libStatus').textContent = wanted ? `There is already a course named "${wanted}".` : 'A course needs a name.';
+        if (!wanted || library.some((c) => sameCar(c) && c.name.toLowerCase() === wanted.toLowerCase())) {
+          $('libStatus').textContent = wanted ? `This car already has a course named "${wanted}".` : 'A course needs a name.';
           name.value = course.name;
           return;
         }
@@ -164,6 +188,23 @@
         await saveLibrary();
         $('libStatus').textContent = `Renamed "${wanted}".`;
         if (shown === course) OCHistory.render($('history'), course);
+      });
+      // Its car: change it to move the course (and its history) to another car.
+      const car = el('input', { type: 'text', maxlength: '40', placeholder: 'no car',
+        title: 'The car of this course: change it to move the course and its history to another car' });
+      car.value = OCEngine.carOf(course);
+      car.addEventListener('keydown', (e) => { if (e.key === 'Enter') car.blur(); });
+      car.addEventListener('change', async () => {
+        const wanted = car.value.replace(/[\t\n\r]/g, ' ').trim();
+        if (wanted === OCEngine.carOf(course)) return;
+        // Moved as an import: merged into that car's course of the same road, if any.
+        library.splice(library.indexOf(course), 1);
+        const moved = Object.assign({}, course, { car: wanted });
+        if (!wanted) delete moved.car;
+        const result = OCEngine.mergeCourse(library, moved, wanted);
+        await saveLibrary();
+        $('libStatus').textContent = `"${course.name}" moved to ${carLabel(wanted)}: ${result}.`;
+        if (shown === course) showHistory(null); else showLibrary();
       });
       const days = OCEngine.sessions(course).length;
       const record = course.runs.length ? fmt(Math.min(...course.runs.map((r) => r.time))) : '—';
@@ -181,7 +222,7 @@
         $('libStatus').textContent = `Deleted "${course.name}" and its history.`;
         if (shown === course) showHistory(null); else showLibrary();
       });
-      const row = el('div', { class: `course${shown === course ? ' on' : ''}` }, name,
+      const row = el('div', { class: `course${shown === course ? ' on' : ''}` }, name, car,
         el('span', {}, `${(course.length_m / 1000).toFixed(2)} km`),
         el('span', {}, `${course.runs.length} runs`), el('span', {}, `${days} session${days === 1 ? '' : 's'}`),
         el('span', {}, `record ${record}`), el('span', { class: 'acts' }, history, del));
@@ -189,9 +230,13 @@
     }
   }
 
+  // The courses of the car picked (or all of them): one car per file is what
+  // the Python tools expect (--courses courses-<car>.json).
   function exportLibrary() {
-    const blob = new Blob([JSON.stringify({ version: 1, courses: library }, null, 1)], { type: 'application/json' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: 'courses.json' });
+    const listed = library.filter((c) => carShown === null || OCEngine.carOf(c) === carShown);
+    const blob = new Blob([JSON.stringify({ version: 1, courses: listed }, null, 1)], { type: 'application/json' });
+    const slug = carShown ? '-' + carShown.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '';
+    const a = el('a', { href: URL.createObjectURL(blob), download: `courses${slug}.json` });
     document.body.append(a);
     a.click();
     a.remove();
@@ -205,7 +250,7 @@
       const valid = incoming.filter((c) => c && typeof c.name === 'string' && Array.isArray(c.path)
         && c.path.length > 1 && Array.isArray(c.runs) && typeof c.length_m === 'number');
       if (!valid.length) throw new Error('no course in this file');
-      const results = valid.map((c) => `${c.name}: ${OCEngine.mergeCourse(library, c)}`);
+      const results = valid.map((c) => `${c.name}: ${OCEngine.mergeCourse(library, c, carShown || '')}`);
       await saveLibrary();
       showLibrary();
       $('libStatus').textContent = `Imported. ${results.join('; ')}.`;
@@ -219,6 +264,13 @@
   $('files').addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', () => { addFiles([...$('fileInput').files]); $('fileInput').value = ''; });
   $('compare').addEventListener('click', compare);
+  $('laps').value = recall('laps') === 'all' ? 'all' : 'flying';
+  $('laps').addEventListener('change', () => remember('laps', $('laps').value));
+  $('carFilter').addEventListener('change', () => {
+    const v = $('carFilter').value;
+    carShown = v === '\u0000' ? null : v;
+    showLibrary();
+  });
   $('exportLib').addEventListener('click', exportLibrary);
   $('importLib').addEventListener('click', () => $('libInput').click());
   $('libInput').addEventListener('change', () => {
@@ -227,6 +279,48 @@
     if (file) importLibrary(file);
   });
 
-  loadStored().then(showList).catch((e) => { $('status').textContent = `Could not read the runs: ${e.message}`; });
-  loadLibrary().then(showLibrary).catch((e) => { $('libStatus').textContent = `Could not read your courses: ${e.message}`; });
+  // "Analyse last run" (panel): your latest run against your best one on the
+  // same course (or, on a course not stored yet, your run before it there).
+  async function lastRun() {
+    const own = entries.filter((e) => e.own);
+    if (!own.length) { $('status').textContent = 'No run of yours stored yet.'; return; }
+    const latest = own[0];
+    const text = await latest.load();
+    const source = { label: latest.label, text, own: true, file: latest.file };
+    const course = OCEngine.courseOf(library, source, $('laps').value);
+    let other = null;
+    if (course) {
+      const ranked = [...course.runs].sort((a, b) => a.time - b.time);
+      for (const r of ranked) {
+        other = own.find((e) => e !== latest && e.file === r.file);
+        if (other) break;
+      }
+    }
+    // Not stored yet: your latest run before it on the same road.
+    for (const e of own.slice(1, 40)) {
+      if (other) break;
+      if (e.car !== latest.car) continue;
+      $('status').textContent = `Looking for your runs on this course… (${e.label})`;
+      await new Promise((r) => setTimeout(r, 0));
+      if (OCEngine.sameRoad(source, { label: e.label, text: await e.load(), own: true, file: e.file }, $('laps').value)) other = e;
+    }
+    const pick = new Set([latest.key].concat(other ? [other.key] : []));
+    $('list').querySelectorAll('input').forEach((i) => { i.checked = pick.has(i.value); });
+    if (!other) {
+      $('status').textContent = 'Your latest run is alone on its course: nothing to compare it with yet.';
+      return;
+    }
+    if (course) carShown = OCEngine.carOf(course);
+    await compare();
+  }
+
+  Promise.all([
+    loadStored().then(showList).catch((e) => { $('status').textContent = `Could not read the runs: ${e.message}`; }),
+    loadLibrary().then(showLibrary).catch((e) => { $('libStatus').textContent = `Could not read your courses: ${e.message}`; }),
+  ]).then(() => {
+    if (location.hash === '#last') {
+      history.replaceState(null, '', location.pathname);
+      lastRun().catch((e) => { $('status').textContent = `Could not open your last run: ${e.message}`; });
+    }
+  });
 })();

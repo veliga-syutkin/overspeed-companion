@@ -23,6 +23,7 @@
   function parseLog(text) {
     const settings = {};
     const rows = [], events = [];
+    let car = '';
     let columns = ['time', 'raw_ocr', 'smoothed_kmh', 'event'];
     for (const raw of text.split('\n')) {
       const line = raw.replace(/\r$/, '');
@@ -30,6 +31,7 @@
         for (const m of line.matchAll(/(\w+)=([\d.]+)/g)) settings[m[1]] = Number(m[2]);
       }
       if (line.startsWith('# time\t')) columns = line.slice(2).split('\t');
+      if (!car && line.startsWith('# car: ')) car = line.slice(7).trim();
       if (!line || line.startsWith('#')) continue;
       const values = line.split('\t');
       if (values.length < 2) continue;
@@ -43,14 +45,24 @@
       const kmh = num('kmh') ?? num('smoothed_kmh');
       if (kmh === null || Number.isNaN(kmh)) continue;
       rows.push({ t, kmh, dist: num('distance_m'), x: num('x'), y: num('y'), z: num('z'),
-        thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear') });
+        thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear'), lap: num('lap') });
     }
-    return { settings, rows, events };
+    return { settings, rows, events, car };
   }
 
-  // One run, from the first reading at or above startKmh to the last one.
+  // The laps of a race lapped two times or more ([] otherwise).
+  function lapsOf(parsed) {
+    const laps = new Set(parsed.rows.map((r) => r.lap).filter((l) => l !== null && l >= 1));
+    return laps.size >= 2 ? [...laps].sort((a, b) => a - b) : [];
+  }
+
+  // One run, from the first reading at or above startKmh to the last one
+  // (of source.lap only, when given). source.parsed: parseLog's result.
   function makeRun(source, label, startKmh = 20) {
-    const { settings, rows } = parseLog(source.text);
+    const parsed = source.parsed || parseLog(source.text);
+    const settings = parsed.settings;
+    const rows = source.lap === undefined || source.lap === null
+      ? parsed.rows : parsed.rows.filter((r) => r.lap === source.lap);
     const moving = rows.map((r, i) => (r.kmh >= startKmh ? i : -1)).filter((i) => i >= 0);
     if (!moving.length) throw new Error(`${label}: never at ${startKmh} km/h or more`);
     const kept = rows.slice(moving[0], moving[moving.length - 1] + 1);
@@ -62,7 +74,7 @@
     for (const k of ['z', 'thr', 'brk', 'gear']) flags[k] = kept.every((r) => r[k] !== null && !Number.isNaN(r[k]));
     const has = (k) => flags[k];
     return {
-      label, source, settings, date: new Date(t0 * 1000),
+      label, source, settings, date: new Date(t0 * 1000), car: String(source.car || parsed.car || ''),
       t: kept.map((r) => r.t - t0), v: kept.map((r) => r.kmh),
       odo: kept.map((r) => r.dist - d0),
       pts: kept.map((r) => (has('z') ? [r.x, r.y, r.z] : [r.x, r.y])),
@@ -368,9 +380,13 @@
     return { pts: g.d.map((_, i) => (g.z ? [g.x[i], g.y[i], g.z[i]] : [g.x[i], g.y[i]])), odo: g.d };
   }
 
-  // The stored course this line drives (same road, same direction, most of it), or null.
-  function recognise(library, line) {
+  const carOf = (course) => String(course.car || '');
+
+  // The stored course of this car that this line drives (same road, same
+  // direction, most of it), or null.
+  function recognise(library, line, car = '') {
     for (const course of library) {
+      if (carOf(course) !== car) continue;
       const stored = courseLine(course);
       const [onRoad, forwards] = courseMatch(line, stored);
       const [covered, back] = courseMatch(stored, line);
@@ -379,7 +395,7 @@
     return null;
   }
 
-  function addCourse(library, line, date) {
+  function addCourse(library, line, date, car = '') {
     const L = line.odo[line.odo.length - 1];
     const path = [];
     for (let d = 0; d < L; d += POINT_STEP) {
@@ -387,8 +403,9 @@
     }
     path.push(line.pts[line.pts.length - 1].map((v) => Number(v.toFixed(2))));
     let number = 1;
-    while (library.some((c) => c.name.toLowerCase() === `course ${number}`)) number++;
+    while (library.some((c) => carOf(c) === car && c.name.toLowerCase() === `course ${number}`)) number++;
     const course = { name: `course ${number}`, created: stamp(date, false), length_m: Number(L.toFixed(1)), path, runs: [] };
+    if (car) course.car = car;
     library.push(course);
     return course;
   }
@@ -419,13 +436,14 @@
     const known = new Set(course.runs.map((r) => `${r.file}|${r.lap ?? null}|${r.date}`));
     let added = 0, partial = 0;
     for (const run of runs) {
-      if (!run.source.own) continue;
+      if (!run.source.own || run.car !== carOf(course)) continue;
       const date = stamp(run.date);
-      const key = `${run.source.file}|null|${date}`;
+      const lap = run.source.lap ?? null;
+      const key = `${run.source.file}|${lap}|${date}`;
       if (known.has(key)) continue;
       const result = runOnCourse(run, course);
       if (!result) { partial++; continue; }
-      course.runs.push({ file: run.source.file, lap: null, date, time: Number(result[0].toFixed(3)), sectors: result[1] });
+      course.runs.push({ file: run.source.file, lap, date, time: Number(result[0].toFixed(3)), sectors: result[1] });
       known.add(key);
       added++;
     }
@@ -462,16 +480,25 @@
   }
 
   // A course of another library (courses.json of the Python tools, or an
-  // export) merged into this one: same road, same direction -> runs merged.
-  function mergeCourse(library, incoming) {
-    const mine = recognise(library, courseLine(incoming));
+  // export) merged into this one: same car, same road, same direction ->
+  // runs merged. The course's own car wins over `car`.
+  function mergeCourse(library, incoming, car = '') {
+    car = String(incoming.car || car || '');
+    const mine = recognise(library, courseLine(incoming), car);
     if (!mine) {
       const course = JSON.parse(JSON.stringify(incoming));
+      if (car) course.car = car; else delete course.car;
       let name = course.name, n = 2;
-      while (library.some((c) => c.name.toLowerCase() === name.toLowerCase())) name = `${course.name} (${n++})`;
+      while (library.some((c) => carOf(c) === car && c.name.toLowerCase() === name.toLowerCase())) name = `${course.name} (${n++})`;
       course.name = name;
       library.push(course);
       return name === incoming.name ? 'added' : `added as ${name}`;
+    }
+    // Keep the player's name for it over an automatic one.
+    const auto = (n) => /^course \d+$/i.test(n);
+    if (auto(mine.name) && !auto(incoming.name)
+      && !library.some((c) => c !== mine && carOf(c) === car && c.name.toLowerCase() === incoming.name.toLowerCase())) {
+      mine.name = incoming.name;
     }
     const known = new Set(mine.runs.map((r) => `${r.file}|${r.lap ?? null}|${r.date}`));
     for (const r of incoming.runs) {
@@ -493,12 +520,57 @@
 
   // ---- the whole analysis -----------------------------------------------------
 
-  // sources: [{ label, text }]. Returns { courses: [report data], notes: [text] }.
+  // Each lapped race cut into its laps (options.laps: 'whole', 'all', or
+  // 'flying': without lap 1, which starts from the grid).
+  function expandLaps(sources, laps, notes) {
+    const out = [];
+    for (const s of sources) {
+      const parsed = s.parsed || parseLog(s.text);
+      const numbers = laps === 'whole' ? [] : lapsOf(parsed);
+      if (!numbers.length) { out.push(Object.assign({}, s, { parsed })); continue; }
+      const kept = laps === 'flying' ? numbers.filter((n) => n !== 1) : numbers;
+      if (kept.length < numbers.length) notes.push(`${s.label}: lap 1 left out (standing start).`);
+      for (const n of kept) out.push(Object.assign({}, s, { parsed, lap: n, label: `${s.label} lap ${n}` }));
+    }
+    return out;
+  }
+
+  // The runs of a log (one per lap of a lapped race), unusable ones left out.
+  function runsOf(source, laps) {
+    const out = [];
+    for (const s of expandLaps([source], laps, [])) {
+      try { out.push(makeRun(s, s.label)); } catch (e) { /* not a run */ }
+    }
+    return out;
+  }
+
+  // The stored course this log drives: its car's, else one with no car
+  // (saved before the cars); or null.
+  function courseOf(library, source, laps = 'flying') {
+    for (const run of runsOf(source, laps)) {
+      const course = recognise(library, run, run.car) || (run.car ? recognise(library, run, '') : null);
+      if (course) return course;
+    }
+    return null;
+  }
+
+  // Do these two logs drive the same road in the same direction?
+  function sameRoad(a, b, laps = 'flying') {
+    const ra = runsOf(a, laps), rb = runsOf(b, laps);
+    return ra.some((x) => rb.some((y) => {
+      const [onRoad, forwards] = courseMatch(x, y);
+      const [covered, back] = courseMatch(y, x);
+      return onRoad >= 0.8 && forwards >= 0.8 && covered >= 0.7 && back >= 0.8;
+    }));
+  }
+
+  // sources: [{ label, text, own, file, car }]. options: { library, laps }.
+  // Returns { courses: [report data], notes: [text] }.
   function analyse(sources, options = {}) {
     const minCover = options.minCover ?? 0.6;
     const notes = [];
     const runs = [];
-    for (const s of sources) {
+    for (const s of expandLaps(sources, options.laps || 'flying', notes)) {
       try { runs.push(makeRun(s, s.label, options.startKmh ?? 20)); } catch (e) { notes.push(`Left out: ${e.message}.`); }
     }
     const courses = [];
@@ -520,25 +592,39 @@
         notes.push(`${name}: fewer than two runs share this road, nothing to compare.`);
         return;
       }
+      // Your courses: one per car you drove here.
       let course = null;
       const library = options.library;
-      if (library && res.kept.some((k) => k.run.source.own)) {
+      const own = res.kept.filter((k) => k.run.source.own);
+      if (library && own.length) {
         const bestK = res.kept.reduce((a, b) => (b.grid.time < a.grid.time ? b : a));
+        const bestOwn = own.reduce((a, b) => (b.grid.time < a.grid.time ? b : a));
         const line = gridLine(bestK.grid);
-        course = recognise(library, line);
-        if (!course) {
-          course = addCourse(library, line, bestK.run.date);
-          notes.push(`${name}: new course, saved as "${course.name}" (rename it under Your courses).`);
-        }
-        const [added, partial] = record(course, res.kept.map((k) => k.run));
-        if (added) {
-          notes.push(`${course.name}: ${added} new run${added > 1 ? 's' : ''} in its history`
-            + `${partial ? `, ${partial} not covering all of it` : ''}, ${course.runs.length} in all.`);
+        for (const car of [...new Set(own.map((k) => k.run.car))]) {
+          const carName = car || 'no car';
+          let mine = recognise(library, line, car);
+          // A course saved before the cars (no car) is not taken over: its
+          // runs may be of another car. The player gives it its car.
+          if (!mine && car && recognise(library, line, '')) {
+            notes.push(`${name}: you have this course with no car under Your courses; if its runs are ${car}'s, `
+              + `type ${car} in its car field (a new course is started for ${car} meanwhile).`);
+          }
+          if (!mine) {
+            mine = addCourse(library, line, bestK.run.date, car);
+            notes.push(`${name}: new course (${carName}), saved as "${mine.name}" (rename it under Your courses).`);
+          }
+          const [added, partial] = record(mine, own.map((k) => k.run));
+          if (added) {
+            notes.push(`${mine.name} (${carName}): ${added} new run${added > 1 ? 's' : ''} in its history`
+              + `${partial ? `, ${partial} not covering all of it` : ''}, ${mine.runs.length} in all.`);
+          }
+          if (car === bestOwn.run.car) course = mine;
         }
       }
       const data = report(res.kept, course ? course.name : name, group[0].settings.activate_kmh);
       if (course) {
         data.courseName = course.name;
+        data.courseCar = carOf(course);
         if (course.runs.length) data.record = Math.min(...course.runs.map((r) => r.time));
       }
       courses.push(data);
@@ -591,7 +677,7 @@
     };
   }
 
-  const api = { parseLog, analyse, sessions, regularity, sectorSpread, ideal, mergeCourse, SECTORS };
+  const api = { parseLog, analyse, courseOf, sameRoad, sessions, regularity, sectorSpread, ideal, mergeCourse, carOf, SECTORS };
   if (typeof window !== 'undefined') window.OCEngine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

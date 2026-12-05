@@ -173,6 +173,7 @@
   OC.refresh = () => {
     OC.dash.render(OC.dashData());
     OC.panel.status(feedText(), speedText(), OC.logger.active);
+    if (OC.panel.el && OC.settings.panelOpen) OC.panel.showCar(feedOk() && st.car && st.car.car ? st.car.carModel : null);
   };
 
   // --------------------------------------------------------------- hotkeys
@@ -266,10 +267,15 @@
     .oc-x { background: none; border: none; color: #aaaabd; font-size: 18px; cursor: pointer; }
     .oc-body { padding: 4px 12px 12px; }
     h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9b7bff; }
+    h3[data-s] { cursor: pointer; user-select: none; }
+    h3[data-s]::before { content: '▾ '; }
+    h3.oc-folded::before { content: '▸ '; }
+
     .oc-row { display: block; margin: 4px 0; }
     .oc-status { color: #aaaabd; }
     input[type=number] { width: 52px; }
     input[type=text] { width: 110px; }
+    input[type=text].oc-wide { width: 190px; }
     input[type=number], input[type=text], select { background: #2b2b36; color: #eeeef5; border: 1px solid #393946;
       border-radius: 3px; padding: 1px 4px; font: inherit; }
     input[type=range] { width: 220px; vertical-align: middle; }
@@ -279,7 +285,7 @@
     button:disabled { opacity: .5; cursor: default; }
     .oc-logs { max-height: 150px; overflow: auto; font: 12px/1.6 "DejaVu Sans Mono", Consolas, monospace; }
     .oc-log { display: flex; gap: 6px; align-items: center; white-space: pre; }
-    .oc-log span { flex: 1; }
+    .oc-log span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
     .oc-log button { padding: 0 6px; font-size: 11px; }
     .oc-note { color: #aaaabd; font-size: 12px; }
     .oc-keys button { min-width: 90px; }

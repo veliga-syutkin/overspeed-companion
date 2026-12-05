@@ -2,14 +2,17 @@
 // tools/map_log.py) read the exported files.
 //
 // Storage (extension storage, this browser only):
-//   logs:index        [{ id, name, player, kind, start, lines, own }]
+//   logs:index        [{ id, name, player, kind, start, lines, own, car }]
 //   log:<id>:<n>      text chunks of about 200 KB
 // Only the `logKeep` most recent own logs are kept; imported logs (other
-// players) are kept until deleted.
+// players) are kept until deleted. A log that never reached 20 km/h (menus,
+// parked) is deleted when it stops: there is nothing in it to analyse.
+// The car is written in a comment line, "# car: <name>", once known.
 'use strict';
 
 OC.HEADER = '# time\tkmh\tevent\tdistance_m\tx\ty\tz\trace\tlap\tlap_time\trpm\tgear\tthrottle\tbrake\tstate\n';
 const CHUNK = 200000;
+const MOVING_KMH = 20;      // a log that never reaches this speed is empty
 
 OC.logger = {
   current: null,        // { id, meta, chunk, text, auto } while logging
@@ -36,7 +39,7 @@ OC.logger = {
     const text = '# overspeed_companion speed log (source: U2Revived game feed)\n'
       + `# settings: activate_kmh=${OC.settings.activateKmh} deactivate_kmh=${OC.settings.deactivateKmh}\n`
       + OC.HEADER;
-    this.current = { id, meta, chunk: 0, text, auto: false };
+    this.current = { id, meta, chunk: 0, text, auto: false, maxKmh: 0 };
     const index = await this.index();
     index.push(meta);
     await this.saveIndex(index);
@@ -45,12 +48,20 @@ OC.logger = {
     OC.refresh();
   },
 
+  // Resolves to true when the log was deleted as empty.
   async stop() {
-    if (!this.current) return;
+    if (!this.current) return false;
     clearInterval(this.flushTimer);
     await this.flush();
+    const done = this.current;
     this.current = null;
+    const empty = done.maxKmh < MOVING_KMH;
+    if (empty) {
+      await this.remove(done.id);
+      if (OC.panel.f.logNote) OC.panel.f.logNote.textContent = `Log deleted: the car never reached ${MOVING_KMH} km/h.`;
+    }
     OC.refresh();
+    return empty;
   },
 
   async flush() {
@@ -65,6 +76,7 @@ OC.logger = {
     const entry = index.find((e) => e.id === cur.id);
     if (entry) {
       entry.lines = cur.meta.lines;
+      if (cur.meta.car) entry.car = cur.meta.car;
       entry.chunks = cur.chunk + 1;
       await this.saveIndex(index);
     }
@@ -78,8 +90,14 @@ OC.logger = {
 
   // One line per game frame, at most logHz per second.
   sample(m, wall) {
-    if (!this.current || wall - this.lastLine < 1000 / Math.max(1, OC.settings.logHz)) return;
+    const cur = this.current;
+    if (!cur || wall - this.lastLine < 1000 / Math.max(1, OC.settings.logHz)) return;
     this.lastLine = wall;
+    if (!cur.meta.car && m.car) {
+      const car = OC.carName(m.carModel);
+      if (car) { cur.meta.car = car; cur.text += `# car: ${car}\n`; }
+    }
+    cur.maxKmh = Math.max(cur.maxKmh, 3.6 * (m.speed || 0));
     const race = m.race || {};
     const pos = (m.pos || []).concat([0, 0, 0]);
     const state = Object.entries(m.state || {}).filter(([, v]) => v).map(([k]) => k);
@@ -167,6 +185,7 @@ OC.logger = {
     const base = file.name.includes('__') ? file.name.split('__').slice(1).join('__') : file.name;
     const kind = (/_\d\d-\d\d-\d\d_([a-z]+)\.log$/.exec(base) || [])[1] || 'free run';
     const first = /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)/m.exec(text);
+    const car = (/^# car: (.+)$/m.exec(text) || [])[1];
     const id = `${Date.now()}`;
     const chunks = [];
     for (let i = 0; i < text.length; i += CHUNK) chunks.push(text.slice(i, i + CHUNK));
@@ -175,7 +194,7 @@ OC.logger = {
     await OC.api.storage.local.set(store);
     const index = await this.index();
     index.push({
-      id, name: base, player, kind, own: false, chunks: chunks.length,
+      id, name: base, player, kind, own: false, chunks: chunks.length, car: car ? car.trim() : undefined,
       start: first ? new Date(first[1].replace(' ', 'T')).getTime() : Date.now(),
       lines: text.split('\n').length,
     });

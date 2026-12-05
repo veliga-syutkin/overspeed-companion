@@ -32,6 +32,9 @@ OC.DEFAULTS = {
   autoLog: true,             // each race, start to finish
   logKeep: 20,               // own logs kept (oldest deleted)
   logHz: 20,                 // lines per second at most
+  carName: '',               // the car's name in the logs; empty = the game's model name
+  // Panel sections folded
+  folded: { chime: false, dash: false, logs: false, keys: true },
   // Hotkeys (KeyboardEvent.code). The game sees them too: keys it does not use.
   keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete' },
 };
@@ -43,6 +46,7 @@ OC.loadSettings = async function () {
   const stored = (await OC.api.storage.local.get('settings')).settings || {};
   Object.assign(OC.settings, stored);
   OC.settings.keys = Object.assign({}, OC.DEFAULTS.keys, stored.keys || {});
+  OC.settings.folded = Object.assign({}, OC.DEFAULTS.folded, stored.folded || {});
 };
 
 let saveTimer = null;
@@ -81,4 +85,11 @@ OC.stamp = function (date) {
   const p = (n, w = 2) => String(n).padStart(w, '0');
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())} `
     + `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}.${p(date.getMilliseconds(), 3)}`;
+};
+
+// The car's name written in the logs: the player's name for it, or the
+// game's model name, or '' while unknown.
+OC.carName = function (model) {
+  const own = String(OC.settings.carName || '').trim();
+  return (own || String(model || '').trim()).replace(/[\t\n\r]/g, ' ').slice(0, 40);
 };

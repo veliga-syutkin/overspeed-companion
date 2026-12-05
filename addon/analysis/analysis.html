@@ -22,6 +22,9 @@
     <button id="none">Select none</button>
     <button id="files">Open log files…</button>
     <input type="file" id="fileInput" accept=".log,text/plain" multiple hidden>
+    <label class="opt">Circuit races <select id="laps">
+      <option value="flying">lap by lap, without lap 1</option>
+      <option value="all">lap by lap, lap 1 too</option></select></label>
     <button id="compare" class="primary">Compare the selected runs</button>
     <span id="status"></span>
   </div>
@@ -30,14 +33,17 @@
 <section class="pick">
   <div class="bar">
     <h2>Your courses</h2>
+    <label class="opt">Car <select id="carFilter"></select></label>
     <button id="exportLib">Export library</button>
     <button id="importLib">Import library…</button>
     <input type="file" id="libInput" accept=".json,application/json" hidden>
     <span id="libStatus"></span>
   </div>
   <p class="dim">Each course you compare your runs on is kept here (same road, same direction), with the history
-    of your runs on it: always timed on the same stretch of road, so the days compare. The library has the format
-    of <code>courses.json</code> of the Python tools: export it to use it there, or import theirs.</p>
+    of your runs on it: always timed on the same stretch of road, so the days compare. Each car has its own
+    courses (the car is in your logs: the game's name for it, or yours, set in the panel). The library has the
+    format of <code>courses.json</code> of the Python tools: export a car's courses to use them there, or import
+    theirs (into the car picked here).</p>
   <div id="courses"></div>
 </section>
 <nav id="tabs"></nav>
