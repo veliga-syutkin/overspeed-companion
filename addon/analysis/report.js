@@ -29,6 +29,7 @@
     .ocr .run { display: grid; grid-template-columns: 18px 12px 1fr auto auto; gap: 6px; align-items: center;
       padding: 3px 6px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
     .ocr .run:hover { background: #20202a; }
+    .ocr .run .gl { color: var(--dim); font-size: 11px; }
     .ocr .run.focus { border-color: var(--accent); background: #1f1a33; }
     .ocr .sw { width: 12px; height: 12px; border-radius: 3px; }
     .ocr .run .t { text-align: right; }
@@ -169,7 +170,10 @@
       const gap = el('span', { class: 'g' }, run.best ? 'best' : signed(run.time - best.time));
       const row = el('div', { class: 'run', title: 'click: detail this run against the best one' },
         check, el('span', { class: 'sw', style: `background:${run.colour}` }),
-        el('span', {}, run.label + (run.best ? ' ★' : '')), el('span', { class: 't' }, fmt(run.time)), gap);
+        el('span', {}, run.label + (run.best ? ' ★' : ''),
+          run.gameLap ? el('span', { class: 'gl', title: "the game's own time of this lap, line to line" },
+            ` game ${fmt(run.gameLap)}`) : null),
+        el('span', { class: 't' }, fmt(run.time)), gap);
       row.addEventListener('click', () => {
         if (run.best) return;
         state.focus = i;
@@ -201,6 +205,10 @@
     const speedCanvas = el('canvas');
     const gapCanvas = el('canvas');
     const pedalCanvas = el('canvas');
+    const steerCanvas = el('canvas');
+    const slipCanvas = el('canvas');
+    const hasSteer = runs.some((r) => r.steer);
+    const hasSlip = runs.some((r) => r.slip);
     const cornersBox = el('div');
     const sectorsBox = el('div', { class: 'scroll' });
     page.append(el('div', { class: 'stack' },
@@ -209,7 +217,14 @@
           + (runs.some((r) => r.marks && r.marks.length) ? ' Flags (and diamonds on the map): the moments you marked '
           + 'with the mark hotkey.' : ''))),
       el('div', { class: 'card' }, el('h2', {}, 'Time gap to the best run (going up: losing time)'), gapCanvas),
-      el('div', { class: 'card' }, el('h2', {}, 'Pedals: best run (top) and the detailed run (bottom)'), pedalCanvas),
+      el('div', { class: 'card' }, el('h2', {}, runs.some((r) => r.hb) ? 'Pedals, handbrake and nitrous: best run (top) and the detailed run (bottom)'
+        : 'Pedals: best run (top) and the detailed run (bottom)'), pedalCanvas),
+      hasSteer && el('div', { class: 'card' }, el('h2', {}, 'Steering (up: right)'), steerCanvas,
+        el('div', { class: 'note' }, 'The steering asked for, full left to full right: best run (white halo) and the '
+          + 'detailed run. Several waves in one corner: corrections.')),
+      hasSlip && el('div', { class: 'card' }, el('h2', {}, 'Slip angle (°, up: sliding to the left)'), slipCanvas,
+        el('div', { class: 'note' }, 'How far the car travels sideways from where it points: near 0, it grips; a few '
+          + 'degrees, it works its tyres; much more, it drifts.')),
       el('div', { class: 'card' }, cornersBox),
       data.sectors && el('div', { class: 'card' }, el('h2', {}, 'Sector times'), sectorsBox),
     ), tip);
@@ -278,6 +293,16 @@
       mark(0, 'start', '#3ddc84');
       mark(L, 'finish', '#ff6b6b');
       (data.corners || []).forEach((c) => { if (c.number) mark(c.apex, c.name, '#9b7bff'); });
+      // Off the road (two wheels or more): orange dots.
+      for (const r of runs) {
+        if (!state.visible.has(r.id) || !r.off) continue;
+        ctx.fillStyle = '#ff9f1c';
+        for (let i = 0; i < r.off.length; i += 2) {
+          if (r.off[i] < 0.5) continue;
+          const [px, py] = toScreen(r.x[i], r.y[i], width, height);
+          ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+        }
+      }
       for (const r of runs) {
         if (!state.visible.has(r.id)) continue;
         for (const m of r.marks || []) {
@@ -454,26 +479,60 @@
     }
 
     function drawPedals() {
-      const { ctx, width, height } = setupCanvas(pedalCanvas, 120);
+      const rows = [['thr', '#2ca02c', 'throttle'], ['brk', '#d62728', 'brake']];
+      if (runs.some((r) => r.hb)) rows.push(['hb', '#ff9f1c', 'handbrake'], ['nos', '#3ee6d0', 'nitrous']);
+      const rowH = rows.length > 2 ? 11 : 18, block = rows.length * (rowH + 3);
+      const { ctx, width, height } = setupCanvas(pedalCanvas, 2 * block + 50);
       const { X } = axes(ctx, width, height, 0, 1, '', () => '', false);
       const focus = runs[state.focus];
-      const lanes = [[best, 10], [focus, 62]];
-      ctx.font = '11px system-ui, sans-serif';
+      const lanes = [[best, 10], [focus, 10 + block + 12]];
+      ctx.font = '10px system-ui, sans-serif';
       for (const [run, y] of lanes) {
         if (!run.thr) continue;
-        inZoom(run, (i) => {
-          if (i + 1 >= run.d.length) return;
-          const x0 = X(run.d[i]), w = Math.max(1, X(run.d[i + 1]) - x0);
-          if (run.thr[i] >= 0.5) { ctx.fillStyle = '#2ca02c'; ctx.fillRect(x0, y, w, 18); }
-          if (run.brk[i] >= 0.5) { ctx.fillStyle = '#d62728'; ctx.fillRect(x0, y + 21, w, 18); }
+        rows.forEach(([key, colour, name], k) => {
+          const vals = run[key], yy = y + k * (rowH + 3);
+          ctx.fillStyle = '#9a9aae';
+          ctx.fillText(name, 4, yy + rowH - 2);
+          if (!vals) return;
+          ctx.fillStyle = colour;
+          inZoom(run, (i) => {
+            if (i + 1 >= run.d.length || vals[i] < 0.5) return;
+            const x0 = X(run.d[i]);
+            ctx.fillRect(x0, yy, Math.max(1, X(run.d[i + 1]) - x0), rowH);
+          });
         });
         ctx.fillStyle = run.colour;
-        ctx.fillRect(PAD.l - 10, y, 6, 39);
+        ctx.fillRect(PAD.l - 10, y, 6, block - 3);
       }
       if (!best.thr) {
         ctx.fillStyle = '#9a9aae'; ctx.fillText('no pedal data in these logs', width / 2 - 60, height / 2);
       }
       hoverLine(ctx, X, height);
+    }
+
+    // A signed value along the road, best run and detailed run.
+    function drawSigned(canvas, key, lo, hi, unit, format) {
+      const { ctx, width, height } = setupCanvas(canvas, 160);
+      const { X, Y } = axes(ctx, width, height, lo, hi, unit, format, false);
+      ctx.strokeStyle = '#4a4a58'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PAD.l, Y(0)); ctx.lineTo(width - PAD.r, Y(0)); ctx.stroke();
+      const { focus, showFocus, showBest } = shown();
+      if (showBest && best[key]) lineOf(ctx, best, X, Y, best[key], 2, 1, '#ffffff88');
+      if (showFocus && !focus.best && focus[key]) lineOf(ctx, focus, X, Y, focus[key], 1.6, 1, '#000000');
+      hoverLine(ctx, X, height);
+    }
+    function drawSteer() {
+      if (hasSteer) drawSigned(steerCanvas, 'steer', -1.05, 1.05, '',
+        (v) => (Math.abs(v) < 1e-9 ? '0' : `${v > 0 ? 'R' : 'L'} ${Math.abs(v).toFixed(1)}`));
+    }
+    function drawSlip() {
+      if (!hasSlip) return;
+      let top = 5;
+      for (const r of [best, runs[state.focus]]) {
+        if (r.slip) inZoom(r, (i) => { top = Math.max(top, Math.abs(r.slip[i])); });
+      }
+      top = Math.min(90, top * 1.1);
+      drawSigned(slipCanvas, 'slip', -top, top, '°', (v) => v.toFixed(0));
     }
 
     // Hover, tooltip, drag to zoom.
@@ -484,7 +543,7 @@
       const f = (clientX - rect.left - PAD.l) / (rect.width - PAD.l - PAD.r);
       return Math.min(d1, Math.max(d0, d0 + f * (d1 - d0)));
     }
-    for (const canvas of [speedCanvas, gapCanvas, pedalCanvas]) {
+    for (const canvas of [speedCanvas, gapCanvas, pedalCanvas, steerCanvas, slipCanvas]) {
       canvas.addEventListener('mousemove', (e) => {
         state.hoverD = chartD(canvas, e.clientX);
         if (selecting && canvas === speedCanvas) {
@@ -529,7 +588,7 @@
       tip.style.top = Math.min(y, window.innerHeight - tip.offsetHeight - 8) + 'px';
     }
 
-    function drawAlong() { drawSpeed(); drawGap(); drawPedals(); }
+    function drawAlong() { drawSpeed(); drawGap(); drawPedals(); drawSteer(); drawSlip(); }
 
     // ---- ghosts -------------------------------------------------------------
 
@@ -579,8 +638,16 @@
         return;
       }
       const bestRows = data.cornerRuns[best.id];
+      const extra = rows.some((w) => w.slipMax !== null && w.slipMax !== undefined);
       const head = el('tr', {}, ...['corner', 'km', 'best: braking', 'entry', 'apex', 'exit', `${focus.label}: braking`,
-        'entry', 'apex', 'exit', 'apex line', 'time lost'].map((h) => el('th', {}, h)));
+        'entry', 'apex', 'exit', 'apex line'].concat(extra ? ['slip, best → this', 'handbrake'] : [], ['time lost'])
+        .map((h) => el('th', {}, h)));
+      const extraCells = (b, r) => {
+        if (!extra) return [];
+        const yn = (v) => (v === null || v === undefined ? '—' : v ? 'yes' : 'no');
+        const deg = (v) => (v === null || v === undefined ? '—' : `${v.toFixed(0)}°`);
+        return [el('td', {}, `${deg(b.slipMax)} → ${deg(r.slipMax)}`), el('td', {}, `${yn(b.handbrake)} → ${yn(r.handbrake)}`)];
+      };
       const body = data.corners.map((c, k) => {
         const b = bestRows[k], r = rows[k];
         const lost = r.time - b.time;
@@ -589,7 +656,7 @@
           return el('tr', {}, el('td', {}, 'Start'), el('td', {}, `0–${(c.end / 1000).toFixed(2)}`), el('td'),
             el('td', {}, b.entry.toFixed(0)), el('td'), el('td', {}, b.exit.toFixed(0)), el('td'),
             el('td', {}, signed(r.entry - b.entry, 0)), el('td'), el('td', {}, signed(r.exit - b.exit, 0)), el('td'),
-            el('td', { class: tone }, signed(lost)));
+            ...(extra ? [el('td'), el('td')] : []), el('td', { class: tone }, signed(lost)));
         }
         const brakeText = (w, ref) => {
           if (w.kind === 'flat') return 'flat out';
@@ -608,7 +675,7 @@
         el('td', {}, b.entry.toFixed(0)), el('td', {}, b.apex.toFixed(0)), el('td', {}, b.exit.toFixed(0)),
         el('td', {}, brakeText(r, b)), el('td', {}, signed(r.entry - b.entry, 0)),
         el('td', {}, signed(r.apex - b.apex, 0)), el('td', {}, signed(r.exit - b.exit, 0)), el('td', {}, line),
-        el('td', { class: tone }, signed(lost)));
+        ...extraCells(b, r), el('td', { class: tone }, signed(lost)));
       });
       const total = rows.reduce((s, r, k) => s + r.time - bestRows[k].time, 0);
       const costly = data.corners.map((c, k) => ({ c, lost: rows[k].time - bestRows[k].time }))
@@ -618,7 +685,7 @@
         costly.length ? el('ul', { class: 'advice' }, ...costly.map((x) =>
           el('li', {}, `${x.c.name}${x.c.number ? ' (' + x.c.label + ')' : ''}: ${signed(x.lost)} s`))) : null,
         el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body,
-          el('tr', {}, el('td', { colspan: 11 }, 'all corners'), el('td', {}, signed(total)))))),
+          el('tr', {}, el('td', { colspan: extra ? 13 : 11 }, 'all corners'), el('td', {}, signed(total)))))),
         el('div', { class: 'note' }, 'Click a corner to zoom on it, in the charts and on the map.'),
       );
     }

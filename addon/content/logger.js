@@ -10,7 +10,13 @@
 // The car is written in a comment line, "# car: <name>", once known.
 'use strict';
 
-OC.HEADER = '# time\tkmh\tevent\tdistance_m\tx\ty\tz\trace\tlap\tlap_time\trpm\tgear\tthrottle\tbrake\tstate\n';
+// Columns are read by name (here and in the Python tools): new ones go at the end.
+OC.HEADER = '# time\tkmh\tevent\tdistance_m\tx\ty\tz\trace\tlap\tlap_time\trpm\tgear\tthrottle\tbrake\tstate'
+  + '\thandbrake\tsteer\tnitrous\tnitrous_on\tslip_deg\taccel_long\taccel_lat\twheelspin\tlock\tposition\twet\n';
+
+// Grounds that are off the road (two wheels or more on them: "offroad" in the
+// state column; one wheel is a cut corner).
+const OFFROAD = new Set(['GRASS', 'DIRT', 'GRAVEL', 'DEEP_WATER', 'PLANT']);
 const CHUNK = 200000;
 const MOVING_KMH = 20;      // a log that never reaches this speed is empty
 
@@ -39,7 +45,7 @@ OC.logger = {
     const text = '# overspeed_companion speed log (source: U2Revived game feed)\n'
       + `# settings: activate_kmh=${OC.settings.activateKmh} deactivate_kmh=${OC.settings.deactivateKmh}\n`
       + OC.HEADER;
-    this.current = { id, meta, chunk: 0, text, auto: false, maxKmh: 0 };
+    this.current = { id, meta, chunk: 0, text, auto: false, maxKmh: 0, lastLap: null, laps: 0 };
     this.marks = 0;
     const index = await this.index();
     index.push(meta);
@@ -92,23 +98,53 @@ OC.logger = {
   // One line per game frame, at most logHz per second.
   sample(m, wall) {
     const cur = this.current;
-    if (!cur || wall - this.lastLine < 1000 / Math.max(1, OC.settings.logHz)) return;
+    if (!cur) return;
+    this.lapEvents(m, wall);
+    // A few ms of slack: the game's frames do not come exactly on time.
+    if (wall - this.lastLine < 1000 / OC.clamp(Number(OC.settings.logHz) || 20, 1, 60) - 4) return;
     this.lastLine = wall;
     if (!cur.meta.car && m.car) {
       const car = OC.carName(m.carModel);
-      if (car) { cur.meta.car = car; cur.text += `# car: ${car}\n`; }
+      if (car) {
+        cur.meta.car = car;
+        cur.text += `# car: ${car}\n` + (m.carKey ? `# car_key: ${m.carKey}\n` : '');
+      }
     }
     cur.maxKmh = Math.max(cur.maxKmh, 3.6 * (m.speed || 0));
     const race = m.race || {};
     const pos = (m.pos || []).concat([0, 0, 0]);
     const state = Object.entries(m.state || {}).filter(([, v]) => v).map(([k]) => k);
     if (m.airborne) state.push('airborne');
-    const f = (v, digits = 2) => Number(v || 0).toFixed(digits);
+    const wheels = m.wheels || {};
+    const ground = wheels.ground || [], surface = wheels.surface || [];
+    if (surface.filter((s, k) => ground[k] !== false && OFFROAD.has(s)).length >= 2) state.push('offroad');
+    const f = (v, digits = 2) => (Number(v) || 0).toFixed(digits);
+    // Slip angle: the car's travel against where it points (positive: sliding to the left).
+    const vl = m.velLocal || [0, 0, 0];
+    const slip = (m.speed || 0) > 3 ? Math.atan2(Number(vl[1]) || 0, Math.abs(Number(vl[0]) || 0)) * 180 / Math.PI : 0;
+    const acc = m.accel || [0, 0, 0];
+    const sl = wheels.slipLong || [0, 0, 0, 0];
+    const mean = (a, b) => ((Number(a) || 0) + (Number(b) || 0)) / 2;
     this.write([
       f(3.6 * (m.speed || 0), 1), '', f(m.distance, 1), f(pos[0]), f(pos[1]), f(pos[2]),
       race.kind || '', String(race.lap || 0), f(race.lapTime, 3),
       f(m.rpm, 0), String(m.gear ?? ''), f(m.throttle), f(m.brake), state.join(','),
+      f(m.handbrake), f(m.steer), f(m.nitrous, 3), m.nitrousOn ? '1' : '0', f(slip, 1),
+      f(acc[0], 1), f(acc[1], 1), f(Math.max(0, mean(sl[2], sl[3])), 1), f(Math.max(0, -mean(sl[0], sl[1])), 1),
+      String(race.position || 0), f(m.wet),
     ], wall);
+  },
+
+  // The game's own lap times (LAP <n> <s>), every one, whatever the line rate.
+  lapEvents(m, wall) {
+    const cur = this.current, race = m.race || {};
+    const last = Number(race.lastLap) || 0;
+    if (cur.lastLap === null) { cur.lastLap = last; return; }   // the previous race's, if any
+    if (last > 0 && last !== cur.lastLap) {
+      cur.laps += 1;
+      this.write(['', `LAP ${cur.laps} ${last.toFixed(3)}${race.bestLap ? ` best=${Number(race.bestLap).toFixed(3)}` : ''}`], wall);
+    }
+    cur.lastLap = last;
   },
 
   event(text, kmh) {

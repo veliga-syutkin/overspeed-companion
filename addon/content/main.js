@@ -87,7 +87,13 @@
       }
       st.lastImpacts = ev.impacts;
     }
-    if (typeof ev.landings === 'number') st.lastLandings = ev.landings;
+    if (typeof ev.landings === 'number') {
+      if (st.lastLandings !== null && ev.landings > st.lastLandings) {
+        OC.logger.event(`LANDING air=${(Number(ev.landingAir) || 0).toFixed(2)} down=${(Number(ev.landingSpeed) || 0).toFixed(1)}`,
+          3.6 * (m.speed || 0));
+      }
+      st.lastLandings = ev.landings;
+    }
   }
 
   // ------------------------------------------------------- automatic logging

@@ -116,6 +116,10 @@ nothing else to install):
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity
   of each sector. The same report as `tools/compare_logs.py --html`.
+  With logs of 2.0 and later, also the **handbrake** and the **nitrous**
+  along the road, the **steering** and the **slip angle** curves, each
+  corner's most slip and handbrake use, the game's own lap times, and a
+  note for runs on a wet road or leaving the road (orange dots on the map).
   Circuit races are compared **lap by lap**, without lap 1 by default (it
   starts from the grid and loses seconds there; *lap 1 too* keeps it).
 - **Your courses and your progress** (on the analysis page): the first
@@ -192,19 +196,33 @@ Tab-separated, one line per sample, the columns named in the header:
 ```
 # overspeed_companion speed log (source: U2Revived game feed)
 # settings: activate_kmh=216 deactivate_kmh=212
-# time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state
+# time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state	handbrake	steer	nitrous	nitrous_on	slip_deg	accel_long	accel_lat	wheelspin	lock	position	wet
 # car: AE86
-2026-11-30 13:26:33.598	218.6		219.0	219.00	2.00	3.00	circuit	1	51.204	7012	4	1.00	0.00	world,driving,race
+# car_key: 2654435769
+2026-11-30 13:26:33.598	218.6		219.0	219.00	2.00	3.00	circuit	1	51.204	7012	4	1.00	0.00	world,driving,race	0.00	-0.12	1.400	0	2.1	3.4	-6.2	0.3	0.0	1	0.00
 2026-11-30 13:26:33.614	219.8	ALARM ON
 ```
 
 - `# car:` the car, written once the game reports it (the name typed in the
   panel, or the game's); older logs have none.
+- `# car_key:` the game's number for this car of yours (two cars of one
+  model, tuned differently, have two numbers).
 - `kmh`: game speed; `distance_m`: metres driven; `x y z`: car position in
   the world (metres, z up); `race`: event kind (`none`, `circuit`,
   `sprint`...), `lap` and `lap_time`; `state`: the game's state flags, plus `airborne`
-  when no wheel touches the ground.
-- Events: `MARK <n>` (the mark hotkey), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
+  when no wheel touches the ground and `offroad` when two wheels or more are
+  on grass, dirt, gravel or water.
+- Since 2.0: `handbrake` (0..1); `steer`, the steering asked for (−1 full
+  left to 1 full right); `nitrous` (bottles left) and `nitrous_on`; `slip_deg`, the slip angle
+  (how far the car travels sideways from where it points, positive sliding
+  to the left); `accel_long` and `accel_lat`, m/s² in the car's axes
+  (forward, left); `wheelspin`, the rear wheels' spin over the ground and
+  `lock`, the front wheels' locking, m/s; `position` in the race; `wet`, the
+  road's wetness (0 dry to 1). Older logs do not have them: the tools read
+  the columns by name, so both work.
+- Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
+  line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
+  `MARK <n>` (the mark hotkey), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
 
 The logs hold no account or profile data: times, speeds, positions, pedals
@@ -212,8 +230,9 @@ and game state only.
 
 ## Storage space
 
-A log takes about **2 KB per second** of play recorded (at most 20 lines per
-second, about 120 bytes each), i.e. about **8 MB per hour**. Nothing is
+A log takes about **3.5 KB per second** of play recorded (20 lines per
+second by default, about 180 bytes each), i.e. about **13 MB per hour**
+(30 lines per second: 19 MB, 60: 38 MB; set in the panel). Nothing is
 written while logging is off or while the game sends nothing.
 
 - Only your 20 most recent logs are kept (set in the panel, 5 to 500);

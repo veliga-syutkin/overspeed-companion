@@ -45,7 +45,10 @@
       const kmh = num('kmh') ?? num('smoothed_kmh');
       if (kmh === null || Number.isNaN(kmh)) continue;
       rows.push({ t, kmh, dist: num('distance_m'), x: num('x'), y: num('y'), z: num('z'),
-        thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear'), lap: num('lap') });
+        thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear'), lap: num('lap'),
+        // 2.0 logs: handbrake, steering, nitrous, slip angle, wetness, off the road.
+        hb: num('handbrake'), steer: num('steer'), nos: num('nitrous_on'), slip: num('slip_deg'), wet: num('wet'),
+        off: r.state === undefined ? null : (/\boffroad\b/.test(r.state) ? 1 : 0) });
     }
     return { settings, rows, events, car };
   }
@@ -71,8 +74,18 @@
     }
     const t0 = kept[0].t, d0 = kept[0].dist, t1 = kept[kept.length - 1].t;
     const flags = {};
-    for (const k of ['z', 'thr', 'brk', 'gear']) flags[k] = kept.every((r) => r[k] !== null && !Number.isNaN(r[k]));
+    for (const k of ['z', 'thr', 'brk', 'gear', 'hb', 'steer', 'nos', 'slip', 'wet']) {
+      flags[k] = kept.every((r) => r[k] !== null && r[k] !== undefined && !Number.isNaN(r[k]));
+    }
+    flags.off = flags.hb;     // the offroad flag exists since the same version
     const has = (k) => flags[k];
+    const col = (k) => (has(k) ? kept.map((r) => r[k]) : null);
+    // The game's own time of this lap (LAP <n> <s> events), when cut to a lap.
+    let gameLap = null;
+    if (source.lap !== undefined && source.lap !== null) {
+      const ev = parsed.events.find(([, text]) => new RegExp(`^LAP ${source.lap} `).test(text));
+      if (ev) gameLap = Number(ev[1].split(' ')[2]);
+    }
     return {
       label, source, settings, date: new Date(t0 * 1000), car: String(source.car || parsed.car || ''),
       // The moments marked with the "mark" hotkey, s from the start.
@@ -83,6 +96,8 @@
       thr: has('thr') ? kept.map((r) => r.thr) : null,
       brk: has('brk') ? kept.map((r) => r.brk) : null,
       gear: has('gear') ? kept.map((r) => r.gear) : null,
+      hb: col('hb'), steer: col('steer'), nos: col('nos'), slip: col('slip'), wet: col('wet'), off: col('off'),
+      gameLap,
     };
   }
 
@@ -218,6 +233,7 @@
     const t = col(run.t), v = col(run.v), x = col(run.pts.map((p) => p[0])), y = col(run.pts.map((p) => p[1]));
     const z = run.pts[0].length > 2 ? col(run.pts.map((p) => p[2])) : null;
     const thr = col(run.thr), brk = col(run.brk);
+    const hb = col(run.hb), steer = col(run.steer), nos = col(run.nos), slip = col(run.slip), off = col(run.off);
     const L = d1 - d0;
     const count = Math.floor(L / STEP) + 1;
     const grid = Array.from({ length: count }, (_, k) => k * STEP);
@@ -230,6 +246,7 @@
       .filter((a) => !Number.isNaN(a) && a >= d0 && a <= d1).map((a) => a - d0);
     return {
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
+      hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off),
       time: gt[gt.length - 1] - t0, marks,
     };
   }
@@ -338,8 +355,13 @@
       }
     }
     const exitD = Math.min(g.d[apexI] + EXIT_M, g.d[e]);
+    // Through the corner (braking to exit): the most slip angle, the handbrake.
+    let slipMax = null, handbrake = null;
+    const last = Math.min(e, Math.round(exitD / STEP));
+    if (g.slip) { slipMax = 0; for (let i = at; i <= last; i++) slipMax = Math.max(slipMax, Math.abs(g.slip[i])); }
+    if (g.hb) { handbrake = false; for (let i = at; i <= last; i++) if (g.hb[i] >= 0.5) handbrake = true; }
     return { ...out, kind, brake: g.d[at], entry: g.v[at], apex: g.v[apexI], apexAt: g.d[apexI],
-      exit: interp(g.d.slice(s, e + 1), g.v.slice(s, e + 1), exitD) };
+      exit: interp(g.d.slice(s, e + 1), g.v.slice(s, e + 1), exitD), slipMax, handbrake };
   }
 
   // Metres to the left of the best line at grid index i.
@@ -525,6 +547,29 @@
 
   // ---- the whole analysis -----------------------------------------------------
 
+  // Wet runs among dry ones, and the places a run left the road.
+  function conditionNotes(name, kept, notes) {
+    const wetness = kept.map((k) => (k.run.wet ? k.run.wet.reduce((a, b) => a + b, 0) / k.run.wet.length : null));
+    const wet = kept.filter((_, i) => wetness[i] !== null && wetness[i] >= 0.3);
+    const dry = kept.filter((_, i) => wetness[i] !== null && wetness[i] < 0.1);
+    if (wet.length && dry.length) {
+      notes.push(`${name}: on a wet road: ${wet.map((k) => k.run.label).join(', ')}; their times do not compare `
+        + 'with the dry runs.');
+    }
+    for (const k of kept) {
+      const off = k.grid.off;
+      if (!off) continue;
+      const places = [];
+      for (let i = 0; i < off.length; i++) {
+        if (off[i] >= 0.5 && (i === 0 || off[i - 1] < 0.5)) places.push((k.grid.d[i] / 1000).toFixed(2));
+      }
+      if (places.length) {
+        notes.push(`${name}: ${k.run.label} off the road at km ${places.slice(0, 8).join(', ')}`
+          + `${places.length > 8 ? '…' : ''}.`);
+      }
+    }
+  }
+
   // Each lapped race cut into its laps (options.laps: 'whole', 'all', or
   // 'flying': without lap 1, which starts from the grid).
   function expandLaps(sources, laps, notes) {
@@ -597,6 +642,7 @@
         notes.push(`${name}: fewer than two runs share this road, nothing to compare.`);
         return;
       }
+      conditionNotes(name, res.kept, notes);
       // Your courses: one per car you drove here.
       let course = null;
       const library = options.library;
@@ -655,6 +701,8 @@
         d: round(g.d, 1), t: round(g.t, 3), v: round(g.v, 1), x: round(g.x, 2), y: round(g.y, 2),
         gap: round(g.t.map((t, i) => t - best.t[i]), 3), thr: round(g.thr, 2), brk: round(g.brk, 2),
         marks: round(g.marks, 1),
+        hb: round(g.hb, 2), steer: round(g.steer, 2), nos: round(g.nos, 1), slip: round(g.slip, 1), off: round(g.off, 1),
+        gameLap: k.run.gameLap ?? null,
       });
       cornerRuns[id] = corners.map((c, ci) => {
         const w = cornerRun(g, c);
@@ -663,7 +711,9 @@
           const i = Math.round(bestWays[ci].apexAt / STEP);
           inside = offset(g, best, Math.min(i, g.d.length - 1)) * (c.turn > 0 ? 1 : -1);
         }
-        return { kind: w.kind, brake: w.brake, entry: w.entry, apex: w.apex, exit: w.exit, time: w.time, inside };
+        return { kind: w.kind, brake: w.brake, entry: w.entry, apex: w.apex, exit: w.exit, time: w.time, inside,
+          slipMax: w.slipMax === null || w.slipMax === undefined ? null : Number(w.slipMax.toFixed(1)),
+          handbrake: w.handbrake ?? null };
       });
       const ts = bounds.map((b) => interp(g.d, g.t, b));
       times[id] = ts.slice(1).map((t, s) => Number((t - ts[s]).toFixed(3)));

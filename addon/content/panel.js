@@ -46,7 +46,9 @@ OC.panel = {
         <label class="oc-row"><input type="checkbox" data-f="autoLog"> Log each race (start to finish)</label>
         <div class="oc-row">Car <input type="text" maxlength="40" data-f="carName" class="oc-wide"
           title="The car's name in your logs; your courses and their history are kept per car. Empty: the game's name for it."></div>
-        <div class="oc-row">Keep my last <input type="number" min="5" max="500" data-f="logKeep"> logs</div>
+        <div class="oc-row">Keep my last <input type="number" min="5" max="500" data-f="logKeep"> logs,
+          <select data-f="logHz" title="More lines place the braking points closer (a line every 3.5 m at 250 km/h at 20 per second), for bigger logs">
+          <option value="20">20</option><option value="30">30</option><option value="60">60</option></select> lines per second</div>
         <div class="oc-row"><button data-f="logButton">Start logging</button>
           <button data-f="lastButton" title="Your latest run against your best one on the same course">Analyse last run</button>
           <button data-f="analyseButton">Analyse runs…</button>
@@ -117,6 +119,7 @@ OC.panel = {
       if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: Math.max(0, Math.round((s().activateKmh - step()) * 10) / 10) });
       this.fill();
     });
+    f.logHz.onchange = () => OC.set({ logHz: [20, 30, 60].includes(Number(f.logHz.value)) ? Number(f.logHz.value) : 20 });
     f.units.onchange = () => OC.set({ units: f.units.value === 'mph' ? 'mph' : 'kmh' });
     f.volume.oninput = () => OC.set({ volume: Number(f.volume.value) });
     f.test.onclick = () => OC.chime.test();
@@ -183,6 +186,7 @@ OC.panel = {
     }
     f.unitA.textContent = f.unitB.textContent = OC.unitLabel();
     f.units.value = OC.mph() ? 'mph' : 'kmh';
+    f.logHz.value = String([20, 30, 60].includes(Number(s.logHz)) ? Number(s.logHz) : 20);
     for (const k of ['dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
     }

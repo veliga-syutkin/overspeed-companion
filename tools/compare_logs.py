@@ -38,7 +38,12 @@ GAP_S = 3.0      # no reading for longer than this = gap in the data
 GAP_M = 150.0    # same, in distance mode
 COLOURS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17becf"]
 NUMERIC = ("kmh", "smoothed_kmh", "distance_m", "x", "y", "z", "lap", "lap_time",
-           "rpm", "gear", "throttle", "brake")
+           "rpm", "gear", "throttle", "brake",
+           # add-on 2.0
+           "handbrake", "steer", "nitrous", "nitrous_on", "slip_deg", "accel_long", "accel_lat",
+           "wheelspin", "lock", "position", "wet")
+# Driving data kept along the run when every reading has it.
+EXTRA = ("throttle", "brake", "rpm", "gear", "handbrake", "steer", "nitrous_on", "slip_deg", "wet", "offroad")
 
 
 def read_table(path):
@@ -81,6 +86,8 @@ def read_table(path):
                     row[key] = float(raw[key])
                 except (KeyError, ValueError):
                     pass
+            if "handbrake" in row:     # add-on 2.0: two wheels or more off the road
+                row["offroad"] = 1.0 if "offroad" in row["state"].split(",") else 0.0
             if "kmh" not in row and "smoothed_kmh" in row:
                 row["kmh"] = row["smoothed_kmh"]
             if "kmh" in row:
@@ -135,6 +142,13 @@ class SpeedLog:
         if duration:
             rows = [r for r in rows if r["t"] - rows[0]["t"] <= duration]
         self.lap = lap
+        # The game's own time of this lap (LAP <n> <s> events of add-on 2.0).
+        self.game_lap = None
+        if lap is not None:
+            for _, e in events:
+                m = re.match(rf"LAP {lap:g} ([\d.]+)", e)
+                if m:
+                    self.game_lap = float(m.group(1))
 
         t0, t_end = rows[0]["t"], rows[-1]["t"]
         self.times = [r["t"] - t0 for r in rows]
@@ -156,8 +170,7 @@ class SpeedLog:
             self.xyz = None
         self.odometer = list(self.distances) if self.distances else None
         # Driving inputs, when the log has them (game-feed logs).
-        self.extra = {key: [r[key] for r in rows] for key in ("throttle", "brake", "rpm", "gear")
-                      if all(key in r for r in rows)}
+        self.extra = {key: [r[key] for r in rows] for key in EXTRA if all(key in r for r in rows)}
         self.events = [(t - t0, e) for t, e in events if t0 <= t <= t_end]
         self.impacts = []
         for t, e in self.events:

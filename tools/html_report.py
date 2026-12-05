@@ -53,6 +53,13 @@ def build(logs, best, threshold, sectors, title, record=None, focus=None):
         if "throttle" in log.extra and "brake" in log.extra:
             run["thr"] = r(driving_detail.resample(log, "throttle", ds), 2)
             run["brk"] = r(driving_detail.resample(log, "brake", ds), 2)
+        # Add-on 2.0 logs: handbrake, nitrous, steering, slip angle, off the road.
+        for key, name, digits in (("handbrake", "hb", 2), ("nitrous_on", "nos", 1), ("steer", "steer", 2),
+                                  ("slip_deg", "slip", 1), ("offroad", "off", 1)):
+            if key in log.extra:
+                run[name] = r(driving_detail.resample(log, key, ds), digits)
+        if getattr(log, "game_lap", None):
+            run["gameLap"] = log.game_lap
         runs.append(run)
         rows = []
         for c in corners:
