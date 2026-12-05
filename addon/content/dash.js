@@ -136,9 +136,9 @@ OC.DASH = (() => {
       text(g, label, x + 4.5, 123, C.label, 6);
     });
 
-    // Speed (amber while the chime rings) and gear.
+    // Speed (turquoise while the chime rings) and gear.
     const speed = feed ? String(Math.min(999, d.speed)).padStart(3, ' ') : '   ';
-    const speedColour = L(d.ringing ? C.amber : C.green);
+    const speedColour = L(d.ringing ? C.nos : C.green);
     for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour);
     text(g, d.unit || 'km/h', 226, 125, C.label, 7, 'right');
     // Gear in amber, so it does not blend in with the speed next to it.
