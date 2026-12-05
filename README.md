@@ -151,8 +151,10 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   1000, red from its red line. Both come from the game, so the scale
   changes with the car (0–10 when unknown).
 - **THR / BRK**: throttle and brake pedals.
-- **Speed** in km/h or mph, **turquoise while the chime rings**; **gear** in amber (`n`
-  neutral, `r` reverse).
+- **Speed** in km/h or mph, in its **overspeed colour while the chime rings**; **gear** (`n`
+  neutral, `r` reverse). *Colours* setting: speed (green), overspeed
+  (turquoise: the speed while the chime rings and the `OVERSPEED` lamp) and
+  gear (amber), each red, amber, green or turquoise.
 - **N₂O**: nitrous left, in bottles; the gauge is full at 2 bottles. The
   number shows 1 decimal by default, up to 3 (*Nitrous stock* setting:
   1.0, 1.00 or 1.000).

@@ -22,6 +22,9 @@ OC.DEFAULTS = {
   nightDim: 30,              // percent, 0 = off
   nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3
   units: 'kmh',              // speeds shown in 'kmh' or 'mph' (stored in km/h)
+  // Dashboard colours: 'red', 'amber', 'green' or 'turquoise'. overspeed = the
+  // speed while the chime rings, and the OVERSPEED lamp.
+  colors: { speed: 'green', overspeed: 'turquoise', gear: 'amber' },
   dashLocked: false,
   dashPos: null,             // [x, y] in pixels from the top-left corner
   panelPos: null,
@@ -54,6 +57,7 @@ OC.loadSettings = async function () {
     }
   }
   OC.settings.folded = Object.assign({}, OC.DEFAULTS.folded, stored.folded || {});
+  OC.settings.colors = Object.assign({}, OC.DEFAULTS.colors, stored.colors || {});
 };
 
 let saveTimer = null;

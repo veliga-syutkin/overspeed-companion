@@ -138,6 +138,7 @@
       feed, message: !m ? 'NO GAME FEED' : (!feed ? 'NO CAR' : ''),
       speed: feed ? Math.round(OC.toUnit(3.6 * n(m.speed))) : 0, unit: OC.mph() ? 'MPH' : 'km/h',
       mark: now < st.markUntil,
+      colors: OC.settings.colors,
       rpm: feed ? Math.round(n(m.rpm) / 10) * 10 : 0,
       rpmMax: feed ? n(m.rpmMax) : 0, redline: feed ? n(m.rpmRedline) : 0,
       gear: feed ? n(m.gear) : 0,

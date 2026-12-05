@@ -63,10 +63,19 @@ OC.DASH = (() => {
     }
   }
 
+  // The colours the player can pick for the speed, the overspeed and the gear:
+  // [lit, unlit segment].
+  const PALETTE = {
+    red: [C.red, C.redGhost], amber: [C.amber, C.amberGhost],
+    green: [C.green, C.ghost], turquoise: [C.nos, C.nosGhost],
+  };
+  const pick = (name, fallback) => PALETTE[name] || PALETTE[fallback];
+
   function lamp(g, x, w, label, colour, armed) {
     let bg, fg;
     if (colour) [bg, fg] = [colour, '#000000'];
-    else [bg, fg] = armed ? C.lampArmed : C.lampOff;
+    else if (armed) [bg, fg] = typeof armed === 'string' ? [dim(armed, 0.24), dim(armed, 0.54)] : C.lampArmed;
+    else [bg, fg] = C.lampOff;
     g.fillStyle = bg;
     g.fillRect(x, 134, w, 16);
     text(g, label, x + w / 2, 142.5, fg, 7);
@@ -136,18 +145,22 @@ OC.DASH = (() => {
       text(g, label, x + 4.5, 123, C.label, 6);
     });
 
-    // Speed (turquoise while the chime rings) and gear.
+    // Speed (its overspeed colour while the chime rings) and gear, in the
+    // player's colours.
+    const colors = d.colors || {};
+    const [speedLit, speedGhost] = pick(colors.speed, 'green');
+    const [overLit, overGhost] = pick(colors.overspeed, 'turquoise');
+    const [gearLit, gearGhost] = pick(colors.gear, 'amber');
     const speed = feed ? String(Math.min(999, d.speed)).padStart(3, ' ') : '   ';
-    const speedColour = L(d.ringing ? C.nos : C.green);
-    for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour);
+    const speedColour = L(d.ringing ? overLit : speedLit);
+    for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour, d.ringing ? overGhost : speedGhost);
     text(g, d.unit || 'km/h', 226, 125, C.label, 7, 'right');
-    // Gear in amber, so it does not blend in with the speed next to it.
-    g.strokeStyle = '#3a2c0c';
+    g.strokeStyle = dim(gearLit, 0.23);
     g.lineWidth = 1;
     g.strokeRect(248.5, 54.5, 44, 72);
     const gear = feed ? ({ '-1': 'r', 0: 'n' }[d.gear] ?? String(d.gear).slice(-1)) : ' ';
-    digit(g, gear, 256, 62, 28, 46, 6, L(C.amber), C.amberGhost);
-    text(g, 'GEAR', 270, 118, '#7a6224', 6);
+    digit(g, gear, 256, 62, 28, 46, 6, L(gearLit), gearGhost);
+    text(g, 'GEAR', 270, 118, dim(gearLit, 0.48), 6);
 
     // Turn signals either side of the speed (both: hazards). Not in the feed yet.
     poly(g, [52, 68, 60, 60, 60, 64, 68, 64, 68, 72, 60, 72, 60, 76], feed && d.signalLeft ? L(C.green) : C.ghost);
@@ -172,7 +185,7 @@ OC.DASH = (() => {
     text(g, 'BOOST', 378.5, 123, C.label, 6);
 
     // Warning lamps.
-    lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(C.amber) : null, d.armed);
+    lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
     lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(C.nos) : null);
     lamp(g, 172, 70, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
     lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);

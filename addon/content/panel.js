@@ -33,6 +33,9 @@ OC.panel = {
           Night dim <input type="number" min="0" max="80" data-f="nightDim"> %</div>
         <div class="oc-row">Speed in <select data-f="units"><option value="kmh">km/h</option>
           <option value="mph">mph</option></select></div>
+        <div class="oc-row">Colours: speed <select data-f="colSpeed"><option value="green">green</option><option value="amber">amber</option><option value="red">red</option><option value="turquoise">turquoise</option></select>
+          overspeed <select data-f="colOverspeed" title="The speed while the chime rings, and the OVERSPEED lamp"><option value="green">green</option><option value="amber">amber</option><option value="red">red</option><option value="turquoise">turquoise</option></select>
+          gear <select data-f="colGear"><option value="green">green</option><option value="amber">amber</option><option value="red">red</option><option value="turquoise">turquoise</option></select></div>
         <div class="oc-row">Nitrous stock <select data-f="nosDecimals">
           <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option></select></div>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> Lock its position</label>
@@ -121,6 +124,9 @@ OC.panel = {
     });
     f.logHz.onchange = () => OC.set({ logHz: [20, 30, 60].includes(Number(f.logHz.value)) ? Number(f.logHz.value) : 20 });
     f.units.onchange = () => OC.set({ units: f.units.value === 'mph' ? 'mph' : 'kmh' });
+    for (const [field, part] of [['colSpeed', 'speed'], ['colOverspeed', 'overspeed'], ['colGear', 'gear']]) {
+      f[field].onchange = () => OC.set({ colors: Object.assign({}, s().colors, { [part]: f[field].value }) });
+    }
     f.volume.oninput = () => OC.set({ volume: Number(f.volume.value) });
     f.test.onclick = () => OC.chime.test();
     f.chooseSound.onclick = () => f.soundFile.click();
@@ -186,6 +192,9 @@ OC.panel = {
     }
     f.unitA.textContent = f.unitB.textContent = OC.unitLabel();
     f.units.value = OC.mph() ? 'mph' : 'kmh';
+    f.colSpeed.value = s.colors.speed;
+    f.colOverspeed.value = s.colors.overspeed;
+    f.colGear.value = s.colors.gear;
     f.logHz.value = String([20, 30, 60].includes(Number(s.logHz)) ? Number(s.logHz) : 20);
     for (const k of ['dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
