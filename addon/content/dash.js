@@ -109,7 +109,7 @@ OC.DASH = (() => {
     const speed = feed ? String(Math.min(999, d.speed)).padStart(3, ' ') : '   ';
     const speedColour = L(d.ringing ? C.amber : C.green);
     for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour);
-    text(g, 'km/h', 226, 125, C.label, 7, 'right');
+    text(g, d.unit || 'km/h', 226, 125, C.label, 7, 'right');
     g.strokeStyle = '#173020';
     g.lineWidth = 1;
     g.strokeRect(248.5, 54.5, 44, 72);
@@ -146,7 +146,8 @@ OC.DASH = (() => {
     lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);
     lamp(g, 324, 66, d.lights === 2 ? 'HIGH BEAM' : 'LIGHTS',
       feed ? { 1: L(C.green), 2: L(C.highBeam) }[d.lights] : null);
-    if (d.rec) text(g, '● REC', 398, 142.5, C.red, 8, 'left');
+    if (d.mark) text(g, '▲ MARK', 398, 142.5, L(C.amber), 8, 'left');
+    else if (d.rec) text(g, '● REC', 398, 142.5, C.red, 8, 'left');
     if (d.message) text(g, d.message, 170, 88, C.red, 14);
 
     // Panel button, top right.

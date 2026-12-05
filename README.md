@@ -78,8 +78,9 @@ nothing else to install):
   or unfold it (remembered).
   - *Chime*: armed or not, start and stop speeds, volume, test, sound (the
     default kin-kon, or any audio file of yours);
-  - *Dashboard*: shown or not, size, opacity, night dimming, decimals of
-    the nitrous stock, lock, IMPACT lamp mode, **Reset positions** (the
+  - *Dashboard*: shown or not, size, opacity, night dimming, speed in
+    **km/h or mph** (the dashboard, the panel, the chime speeds and the
+    analysis page; distances stay in metres), decimals of the nitrous stock, lock, IMPACT lamp mode, **Reset positions** (the
     dashboard and the panel back in their first place, when one is off the
     screen);
   - *Logs*: automatic logging of each race, the **car** (the game's name
@@ -89,11 +90,15 @@ nothing else to install):
     the list of
     logs with **Export** (a file the Python tools read, to keep or to send
     to a friend) and delete, **Export all** (every log in one zip file,
-    which the Python tools read as it is), and **Import** of another
-    player's log; **Analyse runs…** opens the analysis page (below);
+    which the Python tools read as it is), and **Import** of other
+    players' logs: several log files at once, or a friend's *Export all*
+    zip file. Type their name first; a file named `<player>__speed_….log`
+    keeps its player's name, and logs already imported are skipped; **Analyse runs…** opens the analysis page (below);
   - *Hotkeys*: click a key, press the new one.
 - **Hotkeys** (default): Page Up chime on/off, Page Down logging on/off,
-  Pause test sound, Delete next view (dashboard → panel → both). Ignored
+  Pause test sound, Delete next view (dashboard → panel → both), Scroll
+  Lock **mark this moment** (while logging: ▲ MARK on the dashboard, and a
+  flag at that place in the analysis, to find a moment to look at again). Ignored
   while you type in a text field (the game's chat, for instance).
 - The browser plays sound only after a click or a key press in the page:
   pressing Play is enough. Before that, the OVERSPEED lamp still works.
@@ -199,7 +204,7 @@ Tab-separated, one line per sample, the columns named in the header:
   the world (metres, z up); `race`: event kind (`none`, `circuit`,
   `sprint`...), `lap` and `lap_time`; `state`: the game's state flags, plus `airborne`
   when no wheel touches the ground.
-- Events: `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
+- Events: `MARK <n>` (the mark hotkey), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
 
 The logs hold no account or profile data: times, speeds, positions, pedals

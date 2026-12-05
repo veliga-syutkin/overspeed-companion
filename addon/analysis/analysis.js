@@ -95,6 +95,7 @@
       for (const e of picked) sources.push({ label: e.label, text: await e.load(), own: e.own, file: e.file });
       const before = JSON.stringify(library);
       const { courses, notes } = OCEngine.analyse(sources, { library, laps: $('laps').value });
+      if (await inMph()) courses.forEach(toMph);
       if (JSON.stringify(library) !== before) await saveLibrary();
       showLibrary();
       $('notes').replaceChildren(...notes.map((n) => el('li', {}, n)));
@@ -126,6 +127,21 @@
       });
     }
     if (courses.length) open(0); else { $('report').replaceChildren(); showHistory(null); }
+  }
+
+  // Speeds in mph when the player picked mph in the panel (distances stay in metres).
+  async function inMph() {
+    const settings = (await api.storage.local.get('settings')).settings || {};
+    return settings.units === 'mph';
+  }
+  function toMph(data) {
+    const k = 1 / 1.609344, r = (v) => Math.round(v * k * 10) / 10;
+    data.speedUnit = 'mph';
+    if (data.threshold) data.threshold = r(data.threshold);
+    data.runs.forEach((run) => { run.v = run.v.map(r); });
+    for (const rows of Object.values(data.cornerRuns || {})) {
+      rows.forEach((w) => { for (const f of ['entry', 'apex', 'exit']) if (typeof w[f] === 'number') w[f] = r(w[f]); });
+    }
   }
 
   // ---- your courses ---------------------------------------------------------

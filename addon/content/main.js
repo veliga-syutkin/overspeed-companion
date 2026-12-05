@@ -10,7 +10,7 @@
     lastImpacts: null, lastLandings: null,
     airUntil: 0, heights: [],          // to recognise landings
     impactUntil: 0,
-    inRace: false, autoLogging: false,
+    inRace: false, autoLogging: false, markUntil: 0,
     ready: false,
   };
   const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
@@ -130,7 +130,8 @@
     const blink = Math.floor(now / 357) % 2 === 0;           // about 1.4 flashes per second
     return {
       feed, message: !m ? 'NO GAME FEED' : (!feed ? 'NO CAR' : ''),
-      speed: feed ? Math.round(3.6 * n(m.speed)) : 0,
+      speed: feed ? Math.round(OC.toUnit(3.6 * n(m.speed))) : 0, unit: OC.mph() ? 'MPH' : 'km/h',
+      mark: now < st.markUntil,
       rpm: feed ? Math.round(n(m.rpm) / 10) * 10 : 0,
       rpmMax: feed ? n(m.rpmMax) : 0, redline: feed ? n(m.rpmRedline) : 0,
       gear: feed ? n(m.gear) : 0,
@@ -167,7 +168,7 @@
     if (!feedOk() || !st.car.car) return 'Speed: — km/h';
     const m = st.car;
     const gear = { '-1': 'R', 0: 'N' }[m.gear] ?? m.gear;
-    return `Speed: ${Math.round(3.6 * (m.speed || 0))} km/h   gear ${gear}, ${Math.round(m.rpm || 0)} rpm`;
+    return `Speed: ${Math.round(OC.toUnit(3.6 * (m.speed || 0)))} ${OC.unitLabel()}   gear ${gear}, ${Math.round(m.rpm || 0)} rpm`;
   }
 
   OC.refresh = () => {
@@ -175,6 +176,17 @@
     OC.panel.status(feedText(), speedText(), OC.logger.active);
     if (OC.panel.el && OC.settings.panelOpen) OC.panel.showCar(feedOk() && st.car && st.car.car ? st.car.carModel : null);
   };
+
+  // ------------------------------------------------------------ marking
+  // The mark hotkey: a MARK line in the log, shown as a flag in the analysis.
+  function markMoment() {
+    const panelNote = (text) => { if (OC.panel.f.logNote) OC.panel.f.logNote.textContent = text; };
+    if (!OC.logger.active) { panelNote('Nothing marked: no log is being recorded.'); return; }
+    OC.logger.marks = (OC.logger.marks || 0) + 1;
+    OC.logger.event(`MARK ${OC.logger.marks}`, st.car ? 3.6 * (st.car.speed || 0) : null);
+    st.markUntil = performance.now() + 900;
+    panelNote(`Moment marked (${OC.logger.marks} in this log).`);
+  }
 
   // --------------------------------------------------------------- hotkeys
   const VIEWS = [[true, false], [false, true], [true, true]];  // [dashboard, panel]
@@ -196,6 +208,7 @@
     else if (e.code === keys.logging) OC.toggleLogging();
     else if (e.code === keys.test) OC.chime.test();
     else if (e.code === keys.view) nextView();
+    else if (e.code === keys.mark) markMoment();
   }, true);
   window.addEventListener('pointerdown', () => OC.chime.unlock(), true);
 

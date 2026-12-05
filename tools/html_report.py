@@ -46,6 +46,9 @@ def build(logs, best, threshold, sectors, title, record=None, focus=None):
             "d": r(ds, 1), "t": r(t, 3), "v": r(driving_detail.resample(log, "speed", ds), 1),
             "x": r(driving_detail.resample(log, "x", ds), 2), "y": r(driving_detail.resample(log, "y", ds), 2),
             "gap": r(t - best_t, 3),
+            # Moments marked with the add-on's mark hotkey (MARK lines).
+            "marks": r([np.interp(tm, log.times, log.distances) for tm, e in log.events
+                        if e.startswith("MARK") and log.distances], 1),
         }
         if "throttle" in log.extra and "brake" in log.extra:
             run["thr"] = r(driving_detail.resample(log, "throttle", ds), 2)

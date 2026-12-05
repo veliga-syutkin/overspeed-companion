@@ -205,7 +205,9 @@
     const sectorsBox = el('div', { class: 'scroll' });
     page.append(el('div', { class: 'stack' },
       el('div', { class: 'card' }, el('h2', {}, 'Speed along the road'), speedCanvas,
-        el('div', { class: 'note' }, 'Drag to zoom on a stretch, double-click to see it all.')),
+        el('div', { class: 'note' }, 'Drag to zoom on a stretch, double-click to see it all.'
+          + (runs.some((r) => r.marks && r.marks.length) ? ' Flags (and diamonds on the map): the moments you marked '
+          + 'with the mark hotkey.' : ''))),
       el('div', { class: 'card' }, el('h2', {}, 'Time gap to the best run (going up: losing time)'), gapCanvas),
       el('div', { class: 'card' }, el('h2', {}, 'Pedals: best run (top) and the detailed run (bottom)'), pedalCanvas),
       el('div', { class: 'card' }, cornersBox),
@@ -276,6 +278,15 @@
       mark(0, 'start', '#3ddc84');
       mark(L, 'finish', '#ff6b6b');
       (data.corners || []).forEach((c) => { if (c.number) mark(c.apex, c.name, '#9b7bff'); });
+      for (const r of runs) {
+        if (!state.visible.has(r.id)) continue;
+        for (const m of r.marks || []) {
+          const [px, py] = toScreen(interp(r.d, r.x, m), interp(r.d, r.y, m), width, height);
+          ctx.fillStyle = r.colour; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(px, py - 9); ctx.lineTo(px + 6, py); ctx.lineTo(px, py + 9); ctx.lineTo(px - 6, py);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
 
       // Hovered place.
       if (state.hoverD !== null) {
@@ -399,7 +410,7 @@
     function drawSpeed() {
       const { ctx, width, height } = setupCanvas(speedCanvas, 300);
       const top = Math.max(...runs.map((r) => Math.max(...r.v))) * 1.08;
-      const { X, Y } = axes(ctx, width, height, 0, top, 'km/h');
+      const { X, Y } = axes(ctx, width, height, 0, top, data.speedUnit || 'km/h');
       if (data.threshold) {
         ctx.strokeStyle = '#ff6b6b88'; ctx.setLineDash([6, 4]);
         ctx.beginPath(); ctx.moveTo(PAD.l, Y(data.threshold)); ctx.lineTo(width - PAD.r, Y(data.threshold));
@@ -409,6 +420,18 @@
       others.forEach((r) => lineOf(ctx, r, X, Y, r.v, 1, 0.45));
       if (showBest) lineOf(ctx, best, X, Y, best.v, 2.4, 1, '#ffffff88');
       if (showFocus && !focus.best) lineOf(ctx, focus, X, Y, focus.v, 1.8, 1, '#000000');
+      // Moments marked with the hotkey: a flag in the run's colour.
+      for (const r of runs) {
+        if (!state.visible.has(r.id)) continue;
+        for (const m of r.marks || []) {
+          if (m < state.zoom[0] || m > state.zoom[1]) continue;
+          const px = X(m), py = Y(interp(r.d, r.v, m));
+          ctx.strokeStyle = r.colour; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 22); ctx.stroke();
+          ctx.fillStyle = r.colour;
+          ctx.beginPath(); ctx.moveTo(px, py - 22); ctx.lineTo(px + 10, py - 18); ctx.lineTo(px, py - 14); ctx.fill();
+        }
+      }
       hoverLine(ctx, X, height);
       if (selecting) {
         ctx.fillStyle = '#9b7bff33';
@@ -496,7 +519,7 @@
       const list = runs.filter((r) => state.visible.has(r.id));
       for (const r of list) {
         const v = interp(r.d, r.v, d), g = interp(r.d, r.gap, d);
-        lines.push({ r, text: `${r.label.padEnd(16)} ${v.toFixed(0).padStart(3)} km/h  ${r.best ? ' best' : signed(g)}` });
+        lines.push({ r, text: `${r.label.padEnd(16)} ${v.toFixed(0).padStart(3)} ${data.speedUnit || 'km/h'}  ${r.best ? ' best' : signed(g)}` });
       }
       tip.replaceChildren(...lines.map((l) => typeof l === 'string' ? el('div', {}, l)
         : el('div', { style: `color:${l.r.colour}` }, l.text)));

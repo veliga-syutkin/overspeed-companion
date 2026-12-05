@@ -69,12 +69,14 @@
     if (kept.some((r) => r.dist === null || r.x === null)) {
       throw new Error(`${label}: no positions (an old log?)`);
     }
-    const t0 = kept[0].t, d0 = kept[0].dist;
+    const t0 = kept[0].t, d0 = kept[0].dist, t1 = kept[kept.length - 1].t;
     const flags = {};
     for (const k of ['z', 'thr', 'brk', 'gear']) flags[k] = kept.every((r) => r[k] !== null && !Number.isNaN(r[k]));
     const has = (k) => flags[k];
     return {
       label, source, settings, date: new Date(t0 * 1000), car: String(source.car || parsed.car || ''),
+      // The moments marked with the "mark" hotkey, s from the start.
+      marks: parsed.events.filter(([t, text]) => /^MARK\b/.test(text) && t >= t0 && t <= t1).map(([t]) => t - t0),
       t: kept.map((r) => r.t - t0), v: kept.map((r) => r.kmh),
       odo: kept.map((r) => r.dist - d0),
       pts: kept.map((r) => (has('z') ? [r.x, r.y, r.z] : [r.x, r.y])),
@@ -223,9 +225,12 @@
     const at = (arr) => (arr ? grid.map((g) => interp(ds, arr, d0 + g)) : null);
     const gt = at(t);
     const t0 = gt[0];
+    // Marked moments, where they are along the stretch.
+    const marks = (run.marks || []).map((tm) => aligned[Math.max(0, Math.min(aligned.length - 1, bisect(run.t, tm)))])
+      .filter((a) => !Number.isNaN(a) && a >= d0 && a <= d1).map((a) => a - d0);
     return {
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
-      time: gt[gt.length - 1] - t0,
+      time: gt[gt.length - 1] - t0, marks,
     };
   }
 
@@ -649,6 +654,7 @@
         colour: plasma(0.3 + 0.65 * idx / Math.max(1, kept.length - 1)),
         d: round(g.d, 1), t: round(g.t, 3), v: round(g.v, 1), x: round(g.x, 2), y: round(g.y, 2),
         gap: round(g.t.map((t, i) => t - best.t[i]), 3), thr: round(g.thr, 2), brk: round(g.brk, 2),
+        marks: round(g.marks, 1),
       });
       cornerRuns[id] = corners.map((c, ci) => {
         const w = cornerRun(g, c);

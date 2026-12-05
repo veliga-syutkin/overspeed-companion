@@ -40,6 +40,7 @@ OC.logger = {
       + `# settings: activate_kmh=${OC.settings.activateKmh} deactivate_kmh=${OC.settings.deactivateKmh}\n`
       + OC.HEADER;
     this.current = { id, meta, chunk: 0, text, auto: false, maxKmh: 0 };
+    this.marks = 0;
     const index = await this.index();
     index.push(meta);
     await this.saveIndex(index);
@@ -178,15 +179,48 @@ OC.logger = {
     return files.length;
   },
 
-  // Another player's log, kept under their name.
-  async importLog(file, player) {
-    const text = await file.text();
+  // Other players' logs: .log files and zip files of logs (an Export all of
+  // theirs). A file named <player>__speed_….log keeps that player's name;
+  // the others are kept under `player`. Logs already here are skipped.
+  // Returns { imported, skipped, unnamed, bad }.
+  async importFiles(files, player) {
+    const items = [];
+    let bad = 0;
+    for (const file of files) {
+      if (/\.zip$/i.test(file.name)) {
+        try {
+          for (const z of await OC.unzip(await file.arrayBuffer())) {
+            if (/\.log$/i.test(z.name)) items.push({ name: z.name.split('/').pop(), text: () => new TextDecoder().decode(z.data) });
+          }
+        } catch (e) { bad++; }
+      } else {
+        items.push({ name: file.name, text: () => file.text() });
+      }
+    }
+    const result = { imported: 0, skipped: 0, unnamed: 0, bad };
+    const index = await this.index();
+    const have = new Set(index.map((e) => `${e.player}|${e.name}`));
+    for (const item of items) {
+      const named = item.name.includes('__');
+      const who = named ? item.name.split('__')[0].replace(/[^\w -]/g, '').trim().slice(0, 20) : player;
+      const base = named ? item.name.split('__').slice(1).join('__') : item.name;
+      if (!who) { result.unnamed++; continue; }
+      if (have.has(`${who}|${base}`)) { result.skipped++; continue; }
+      try {
+        await this.importText(base, await item.text(), who);
+        have.add(`${who}|${base}`);
+        result.imported++;
+      } catch (e) { result.bad++; }
+    }
+    return result;
+  },
+
+  async importText(base, text, player) {
     if (!/^# time\t/m.test(text)) throw new Error('not a speed log');
-    const base = file.name.includes('__') ? file.name.split('__').slice(1).join('__') : file.name;
     const kind = (/_\d\d-\d\d-\d\d_([a-z]+)\.log$/.exec(base) || [])[1] || 'free run';
     const first = /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)/m.exec(text);
     const car = (/^# car: (.+)$/m.exec(text) || [])[1];
-    const id = `${Date.now()}`;
+    const id = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
     const chunks = [];
     for (let i = 0; i < text.length; i += CHUNK) chunks.push(text.slice(i, i + CHUNK));
     const store = {};
@@ -200,6 +234,39 @@ OC.logger = {
     });
     await this.saveIndex(index);
   },
+};
+
+// The files of a zip file: [{ name, data: Uint8Array }]. Stored or deflated
+// entries (any zip tool's), read from the central directory.
+OC.unzip = async function (buffer) {
+  const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) throw new Error('not a zip file');
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  const out = [];
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(at, true) !== 0x02014b50) throw new Error('damaged zip file');
+    const method = view.getUint16(at + 10, true), size = view.getUint32(at + 20, true);
+    const nameLen = view.getUint16(at + 28, true), extraLen = view.getUint16(at + 30, true);
+    const commentLen = view.getUint16(at + 32, true), local = view.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    at += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith('/')) continue;
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const raw = bytes.subarray(start, start + size);
+    let data;
+    if (method === 0) data = raw.slice();
+    else if (method === 8) {
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else continue;
+    out.push({ name, data });
+  }
+  return out;
 };
 
 // A zip file of [{ name, data: Uint8Array, date }], stored (no compression).

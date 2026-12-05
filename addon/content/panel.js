@@ -17,8 +17,8 @@ OC.panel = {
 
         <h3 data-s="chime">Chime</h3><div class="oc-sec" data-sec="chime">
         <label class="oc-row"><input type="checkbox" data-f="armed"> Chime armed</label>
-        <div class="oc-row">Starts at <input type="number" min="1" max="500" data-f="activateKmh"> km/h,
-          stops at <input type="number" min="0" max="499" data-f="deactivateKmh"> km/h</div>
+        <div class="oc-row">Starts at <input type="number" min="1" max="500" data-f="activateKmh"> <span data-f="unitA"></span>,
+          stops at <input type="number" min="0" max="499" data-f="deactivateKmh"> <span data-f="unitB"></span></div>
         <div class="oc-row">Volume <input type="range" min="0" max="1" step="0.01" data-f="volume"></div>
         <div class="oc-row"><button data-f="test">Test sound</button>
           <span data-f="soundName"></span>
@@ -31,6 +31,8 @@ OC.panel = {
         <div class="oc-row">Size <input type="number" min="25" max="400" data-f="dashScale"> %
           Opacity <input type="number" min="20" max="100" data-f="dashOpacity"> %
           Night dim <input type="number" min="0" max="80" data-f="nightDim"> %</div>
+        <div class="oc-row">Speed in <select data-f="units"><option value="kmh">km/h</option>
+          <option value="mph">mph</option></select></div>
         <div class="oc-row">Nitrous stock <select data-f="nosDecimals">
           <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option></select></div>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> Lock its position</label>
@@ -49,9 +51,10 @@ OC.panel = {
           <button data-f="lastButton" title="Your latest run against your best one on the same course">Analyse last run</button>
           <button data-f="analyseButton">Analyse runs…</button>
           <button data-f="exportAllButton">Export all</button></div>
-        <div class="oc-row">Another player's log: <input type="text" placeholder="their name" maxlength="20"
-          data-f="importName"> <button data-f="importButton">Import…</button>
-          <input type="file" accept=".log,text/plain" data-f="importFile" hidden></div>
+        <div class="oc-row">Another player's logs: <input type="text" placeholder="their name" maxlength="20"
+          data-f="importName"> <button data-f="importButton"
+          title="Log files, or their Export all zip file; several at once">Import…</button>
+          <input type="file" accept=".log,.zip,text/plain,application/zip" multiple data-f="importFile" hidden></div>
         <div class="oc-note" data-f="logNote"></div>
         <div class="oc-logs" data-f="logs"></div>
         </div>
@@ -85,8 +88,17 @@ OC.panel = {
         OC.set({ [key]: v });
       };
     };
-    number('activateKmh', 1, 500);
-    number('deactivateKmh', 0, 499);
+    // Chime speeds: typed in the unit shown, kept in km/h.
+    const speed = (key, lo, hi) => {
+      f[key].onchange = () => {
+        const typed = Number(f[key].value);
+        const kmh = Number.isFinite(typed) && f[key].value !== '' ? (OC.mph() ? typed * OC.MPH : typed) : s()[key];
+        OC.set({ [key]: OC.clamp(Math.round(kmh * 10) / 10, lo, hi) });
+      };
+    };
+    speed('activateKmh', 1, 800);
+    speed('deactivateKmh', 0, 799);
+    const step = () => (OC.mph() ? OC.MPH : 1);
     number('dashScale', 25, 400);
     number('dashOpacity', 20, 100);
     number('nightDim', 0, 80);
@@ -98,13 +110,14 @@ OC.panel = {
     };
     f.resetPlaces.onclick = () => OC.set({ dashPos: null, panelPos: null });
     f.activateKmh.addEventListener('change', () => {
-      if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: s().activateKmh - 1 });
+      if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: Math.max(0, Math.round((s().activateKmh - step()) * 10) / 10) });
       this.fill();
     });
     f.deactivateKmh.addEventListener('change', () => {
-      if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: s().activateKmh - 1 });
+      if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: Math.max(0, Math.round((s().activateKmh - step()) * 10) / 10) });
       this.fill();
     });
+    f.units.onchange = () => OC.set({ units: f.units.value === 'mph' ? 'mph' : 'kmh' });
     f.volume.oninput = () => OC.set({ volume: Number(f.volume.value) });
     f.test.onclick = () => OC.chime.test();
     f.chooseSound.onclick = () => f.soundFile.click();
@@ -136,26 +149,24 @@ OC.panel = {
       const n = await OC.logger.exportAll();
       f.logNote.textContent = n ? `${n} log${n > 1 ? 's' : ''} exported in one zip file.` : 'No log to export yet.';
     };
-    f.importButton.onclick = () => {
-      if (!this.playerName()) {
-        f.logNote.textContent = "Type the player's name first (shown in the analyses).";
-        f.importName.focus();
-        return;
-      }
-      f.importFile.click();
-    };
+    f.importButton.onclick = () => f.importFile.click();
     f.importFile.onchange = async () => {
-      const file = f.importFile.files[0];
+      const files = [...f.importFile.files];
       f.importFile.value = '';
-      if (!file) return;
-      try {
-        await OC.logger.importLog(file, this.playerName());
-        f.logNote.textContent = `Imported as ${this.playerName()}.`;
-        f.importName.value = '';
-        this.showLogs();
-      } catch (e) {
-        f.logNote.textContent = `Not imported: ${e.message}.`;
-      }
+      if (!files.length) return;
+      f.logNote.textContent = 'Importing…';
+      const name = this.playerName();
+      const r = await OC.logger.importFiles(files, name);
+      const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+      const parts = [];
+      if (r.imported) parts.push(`${plural(r.imported, 'log')} imported${name ? ` (as ${name} unless named in the file)` : ''}`);
+      if (r.skipped) parts.push(`${plural(r.skipped, 'log')} already here`);
+      if (r.unnamed) parts.push(`${plural(r.unnamed, 'log')} need the player's name: type it, then import again`);
+      if (r.bad) parts.push(`${plural(r.bad, 'file')} not read (not a speed log or a zip of logs)`);
+      f.logNote.textContent = parts.length ? parts.join('; ') + '.' : 'No log in these files.';
+      if (r.unnamed) f.importName.focus();
+      else if (r.imported) f.importName.value = '';
+      this.showLogs();
     };
   },
 
@@ -167,7 +178,12 @@ OC.panel = {
   fill() {
     const f = this.f, s = OC.settings;
     f.armed.checked = s.armed;
-    for (const k of ['activateKmh', 'deactivateKmh', 'dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
+    for (const k of ['activateKmh', 'deactivateKmh']) {
+      if (this.el.getRootNode().activeElement !== f[k]) f[k].value = Math.round(OC.toUnit(s[k]));
+    }
+    f.unitA.textContent = f.unitB.textContent = OC.unitLabel();
+    f.units.value = OC.mph() ? 'mph' : 'kmh';
+    for (const k of ['dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
     }
     f.volume.value = s.volume;
@@ -196,6 +212,7 @@ OC.panel = {
 
   showKeys() {
     const names = { chime: 'Chime on/off', logging: 'Logging on/off', test: 'Test sound',
+      mark: 'Mark this moment in the log (a flag in the analysis)',
       view: 'Next view (dashboard / panel / both)' };
     const box = this.f.keys;
     box.replaceChildren();

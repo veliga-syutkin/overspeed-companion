@@ -21,6 +21,7 @@ OC.DEFAULTS = {
   dashOpacity: 95,           // percent
   nightDim: 30,              // percent, 0 = off
   nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3
+  units: 'kmh',              // speeds shown in 'kmh' or 'mph' (stored in km/h)
   dashLocked: false,
   dashPos: null,             // [x, y] in pixels from the top-left corner
   panelPos: null,
@@ -36,7 +37,7 @@ OC.DEFAULTS = {
   // Panel sections folded
   folded: { chime: false, dash: false, logs: false, keys: true },
   // Hotkeys (KeyboardEvent.code). The game sees them too: keys it does not use.
-  keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete' },
+  keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock' },
 };
 
 OC.settings = JSON.parse(JSON.stringify(OC.DEFAULTS));
@@ -46,6 +47,12 @@ OC.loadSettings = async function () {
   const stored = (await OC.api.storage.local.get('settings')).settings || {};
   Object.assign(OC.settings, stored);
   OC.settings.keys = Object.assign({}, OC.DEFAULTS.keys, stored.keys || {});
+  // A key new in this version, already taken by the player: left unset.
+  for (const [action, code] of Object.entries(OC.DEFAULTS.keys)) {
+    if (!(stored.keys || {})[action] && Object.entries(stored.keys || {}).some(([a, k]) => a !== action && k === code)) {
+      OC.settings.keys[action] = '';
+    }
+  }
   OC.settings.folded = Object.assign({}, OC.DEFAULTS.folded, stored.folded || {});
 };
 
@@ -80,6 +87,12 @@ OC.isReservedKey = function (code) {
 OC.FREE_KEYS = 'Page Up, Page Down, Pause, Delete, Scroll Lock';
 
 OC.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+OC.MPH = 1.609344;           // km per mile
+OC.mph = () => OC.settings.units === 'mph';
+OC.unitLabel = () => (OC.mph() ? 'mph' : 'km/h');
+// A speed in km/h, in the unit shown.
+OC.toUnit = (kmh) => (OC.mph() ? kmh / OC.MPH : kmh);
 
 OC.stamp = function (date) {
   const p = (n, w = 2) => String(n).padStart(w, '0');
