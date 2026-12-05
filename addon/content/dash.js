@@ -72,6 +72,37 @@ OC.DASH = (() => {
     text(g, label, x + w / 2, 142.5, fg, 7);
   }
 
+  // A warning lamp with a pictogram instead of a label: icon(g, cx, cy, fg).
+  function iconLamp(g, x, w, icon, colour) {
+    const [bg, fg] = colour ? [colour, '#000000'] : C.lampOff;
+    g.fillStyle = bg;
+    g.fillRect(x, 134, w, 16);
+    icon(g, x + w / 2, 142, fg);
+  }
+
+  // The usual headlamp tell-tales: a lamp (flat side left, light coming out
+  // of it) with its beams, slanted down for the dipped beam, straight for the
+  // main beam.
+  function headlamp(high) {
+    return (g, cx, cy, fg) => {
+      g.strokeStyle = fg;
+      g.fillStyle = fg;
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(cx, cy - 5);
+      g.bezierCurveTo(cx + 8, cy - 5, cx + 8, cy + 5, cx, cy + 5);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      for (let i = -1; i <= 1; i++) {
+        const y = cy + i * 3.8;
+        g.moveTo(cx - 2, y);
+        g.lineTo(cx - 9, high ? y : y + 2.5);
+      }
+      g.stroke();
+    };
+  }
+
   // d: see OC.dashData() in main.js
   function draw(g, d) {
     const L = (c) => dim(c, d.brightness);
@@ -144,8 +175,9 @@ OC.DASH = (() => {
     lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(C.nos) : null);
     lamp(g, 172, 70, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
     lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);
-    lamp(g, 324, 66, d.lights === 2 ? 'HIGH BEAM' : 'LIGHTS',
-      feed ? { 1: L(C.green), 2: L(C.highBeam) }[d.lights] : null);
+    // Headlights: dipped beam (green) and main beam (blue). Not in the feed yet.
+    iconLamp(g, 324, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
+    iconLamp(g, 358, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
     if (d.mark) text(g, '▲ MARK', 398, 142.5, L(C.amber), 8, 'left');
     else if (d.rec) text(g, '● REC', 398, 142.5, C.red, 8, 'left');
     if (d.message) text(g, d.message, 170, 88, C.red, 14);
