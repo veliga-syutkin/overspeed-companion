@@ -11,7 +11,7 @@ OC.DASH = (() => {
     green: '#6dff8e', ghost: '#0b170e', label: '#3e6b49',
     nos: '#6ff5cf', nosGhost: '#0b1715',
     red: '#ff4a3d', redGhost: '#2a1414',
-    amber: '#ffb000', highBeam: '#3d7bff',
+    amber: '#ffb000', amberGhost: '#1c1505', highBeam: '#3d7bff',
     lampArmed: ['#3d2c0c', '#8a6a1a'], lampOff: ['#15151a', '#34343e'],
   };
   const SEGMENTS = {
@@ -56,10 +56,10 @@ OC.DASH = (() => {
     g.fillText(s, x, y);
   }
 
-  function digit(g, ch, x, y, w, h, t, colour) {
+  function digit(g, ch, x, y, w, h, t, colour, ghost = C.ghost) {
     const lit = SEGMENTS[ch] || '';
     for (const [name, pts] of Object.entries(segmentPolys(x, y, w, h, t))) {
-      poly(g, pts, lit.includes(name) ? colour : C.ghost);
+      poly(g, pts, lit.includes(name) ? colour : ghost);
     }
   }
 
@@ -141,12 +141,13 @@ OC.DASH = (() => {
     const speedColour = L(d.ringing ? C.amber : C.green);
     for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour);
     text(g, d.unit || 'km/h', 226, 125, C.label, 7, 'right');
-    g.strokeStyle = '#173020';
+    // Gear in amber, so it does not blend in with the speed next to it.
+    g.strokeStyle = '#3a2c0c';
     g.lineWidth = 1;
     g.strokeRect(248.5, 54.5, 44, 72);
     const gear = feed ? ({ '-1': 'r', 0: 'n' }[d.gear] ?? String(d.gear).slice(-1)) : ' ';
-    digit(g, gear, 256, 62, 28, 46, 6, L(C.green));
-    text(g, 'GEAR', 270, 118, C.label, 6);
+    digit(g, gear, 256, 62, 28, 46, 6, L(C.amber), C.amberGhost);
+    text(g, 'GEAR', 270, 118, '#7a6224', 6);
 
     // Turn signals either side of the speed (both: hazards). Not in the feed yet.
     poly(g, [52, 68, 60, 60, 60, 64, 68, 64, 68, 72, 60, 72, 60, 76], feed && d.signalLeft ? L(C.green) : C.ghost);
