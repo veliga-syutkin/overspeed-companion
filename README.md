@@ -100,7 +100,8 @@ nothing else to install):
     keeps its player's name, and logs already imported are skipped; **Analyse runs…** opens the analysis page (below);
   - *Hotkeys*: click a key, press the new one.
 - **Hotkeys** (default): Page Up chime on/off, Page Down logging on/off,
-  Pause test sound, Delete next view (dashboard → panel → both), Scroll
+  Pause test sound, Delete next view (dashboard → panel → both →
+  nothing, to hide everything while you set up the car's look), Scroll
   Lock **mark this moment** (while logging: ▲ MARK on the dashboard, and a
   flag at that place in the analysis, to find a moment to look at again). Ignored
   while you type in a text field (the game's chat, for instance).

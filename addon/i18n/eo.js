@@ -59,7 +59,7 @@ OC.I18N.eo = {
   "Chime on/off": "Sonsignalo jes/ne",
   "Logging on/off": "Protokolado jes/ne",
   "Mark this moment in the log (a flag in the analysis)": "Marki ĉi tiun momenton en la protokolo (flago en la analizo)",
-  "Next view (dashboard / panel / both)": "Sekva vido (instrumentpanelo / panelo / ambaŭ)",
+  "Next view (dashboard / panel / both / none)": "Sekva vido (instrumentpanelo / panelo / ambaŭ / nenio)",
   "press a key…": "premu klavon…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} estas uzata de la ludo aŭ de la retumilo. Liberaj klavoj: {keys}.",
   "{key} is already used here.": "{key} jam estas uzata ĉi tie.",

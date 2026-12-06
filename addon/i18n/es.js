@@ -59,7 +59,7 @@ OC.I18N.es = {
   "Chime on/off": "Aviso sonoro sí/no",
   "Logging on/off": "Registro sí/no",
   "Mark this moment in the log (a flag in the analysis)": "Marcar este momento en el registro (una bandera en el análisis)",
-  "Next view (dashboard / panel / both)": "Vista siguiente (tablero / panel / ambos)",
+  "Next view (dashboard / panel / both / none)": "Vista siguiente (tablero / panel / ambos / nada)",
   "press a key…": "pulsa una tecla…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} la usa el juego o el navegador. Teclas libres: {keys}.",
   "{key} is already used here.": "{key} ya se usa aquí.",

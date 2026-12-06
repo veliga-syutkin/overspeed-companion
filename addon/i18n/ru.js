@@ -59,7 +59,7 @@ OC.I18N.ru = {
   "Chime on/off": "Сигнал вкл/выкл",
   "Logging on/off": "Запись вкл/выкл",
   "Mark this moment in the log (a flag in the analysis)": "Отметить этот момент в логе (флажок в разборе)",
-  "Next view (dashboard / panel / both)": "Следующий вид (приборы / панель / оба)",
+  "Next view (dashboard / panel / both / none)": "Следующий вид (приборы / панель / оба / ничего)",
   "press a key…": "нажми клавишу…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} занята игрой или браузером. Свободные клавиши: {keys}.",
   "{key} is already used here.": "{key} уже используется здесь.",

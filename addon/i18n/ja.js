@@ -59,7 +59,7 @@ OC.I18N.ja = {
   "Chime on/off": "チャイム オン／オフ",
   "Logging on/off": "記録 オン／オフ",
   "Mark this moment in the log (a flag in the analysis)": "この瞬間をログに印す（分析で旗として表示）",
-  "Next view (dashboard / panel / both)": "表示切替（メーター／パネル／両方）",
+  "Next view (dashboard / panel / both / none)": "表示切替（メーター／パネル／両方／非表示）",
   "press a key…": "キーを押してください…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} はゲームかブラウザが使っています。空いているキー：{keys}。",
   "{key} is already used here.": "{key} はすでにここで使われています。",

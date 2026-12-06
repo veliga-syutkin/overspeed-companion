@@ -59,7 +59,7 @@ OC.I18N.fr = {
   "Chime on/off": "Carillon oui/non",
   "Logging on/off": "Log oui/non",
   "Mark this moment in the log (a flag in the analysis)": "Marquer cet instant dans le log (un drapeau dans l'analyse)",
-  "Next view (dashboard / panel / both)": "Vue suivante (tableau de bord / panneau / les deux)",
+  "Next view (dashboard / panel / both / none)": "Vue suivante (tableau de bord / panneau / les deux / rien)",
   "press a key…": "appuie sur une touche…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} est utilisée par le jeu ou le navigateur. Touches libres : {keys}.",
   "{key} is already used here.": "{key} est déjà utilisée ici.",

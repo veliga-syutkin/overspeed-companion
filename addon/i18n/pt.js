@@ -59,7 +59,7 @@ OC.I18N.pt = {
   "Chime on/off": "Aviso sonoro liga/desliga",
   "Logging on/off": "Gravação liga/desliga",
   "Mark this moment in the log (a flag in the analysis)": "Marcar este momento no log (uma bandeira na análise)",
-  "Next view (dashboard / panel / both)": "Próxima visão (painel de instrumentos / painel / ambos)",
+  "Next view (dashboard / panel / both / none)": "Próxima visão (painel de instrumentos / painel / ambos / nada)",
   "press a key…": "aperte uma tecla…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} é usada pelo jogo ou pelo navegador. Teclas livres: {keys}.",
   "{key} is already used here.": "{key} já é usada aqui.",

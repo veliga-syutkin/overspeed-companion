@@ -234,7 +234,7 @@ OC.panel = {
   showKeys() {
     const names = { chime: OC.t('Chime on/off'), logging: OC.t('Logging on/off'), test: OC.t('Test sound'),
       mark: OC.t('Mark this moment in the log (a flag in the analysis)'),
-      view: OC.t('Next view (dashboard / panel / both)') };
+      view: OC.t('Next view (dashboard / panel / both / none)') };
     const box = this.f.keys;
     box.replaceChildren();
     for (const [action, title] of Object.entries(names)) {

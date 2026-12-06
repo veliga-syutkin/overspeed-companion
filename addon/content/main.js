@@ -201,7 +201,7 @@
   }
 
   // --------------------------------------------------------------- hotkeys
-  const VIEWS = [[true, false], [false, true], [true, true]];  // [dashboard, panel]
+  const VIEWS = [[true, false], [false, true], [true, true], [false, false]];  // [dashboard, panel]
   function nextView() {
     const now = [OC.settings.dashVisible, OC.settings.panelOpen];
     const i = VIEWS.findIndex((v) => v[0] === now[0] && v[1] === now[1]);
