@@ -162,7 +162,7 @@ OC.DASH = (() => {
     digit(g, gear, 256, 62, 28, 46, 6, L(gearLit), gearGhost);
     text(g, 'GEAR', 270, 118, dim(gearLit, 0.48), 6);
 
-    // Turn signals either side of the speed (both: hazards). Not in the feed yet.
+    // Turn signals either side of the speed (both: hazards).
     poly(g, [52, 68, 60, 60, 60, 64, 68, 64, 68, 72, 60, 72, 60, 76], feed && d.signalLeft ? L(C.green) : C.ghost);
     poly(g, [242, 68, 234, 60, 234, 64, 226, 64, 226, 72, 234, 72, 234, 76], feed && d.signalRight ? L(C.green) : C.ghost);
 
@@ -176,7 +176,7 @@ OC.DASH = (() => {
     }
     if (feed) text(g, d.nitrous.toFixed(d.nosDecimals || 1), 332, 104, L(C.nos), 9);
 
-    // Turbo boost (not in the feed yet).
+    // Turbo boost (dark without a turbo).
     const seg = 58 / 10;
     for (let i = 0; i < 10; i++) {
       g.fillStyle = feed && d.boost >= 0 && d.boost * 10 > i + 0.25 ? L(C.green) : C.ghost;
@@ -189,7 +189,7 @@ OC.DASH = (() => {
     lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(C.nos) : null);
     lamp(g, 172, 70, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
     lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);
-    // Headlights: dipped beam (green) and main beam (blue). Not in the feed yet.
+    // Headlights: dipped beam (green) and main beam (blue).
     iconLamp(g, 324, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
     iconLamp(g, 358, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
     if (d.mark) text(g, '▲ MARK', 398, 142.5, L(C.amber), 8, 'left');

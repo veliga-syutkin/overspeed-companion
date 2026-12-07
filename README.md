@@ -179,10 +179,10 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
     was in the air less than 0.5 s before, or coming down faster than
     4 m/s) and bumps (a push 30° or more off the horizontal). Only hits from
     the front, back or sides count.
-- **Waiting for the feed** (asked for in `FEED_REQUEST.md`, unlit until
-  U2Revived sends them): turn signal arrows either side of the speed
-  (both for the hazards), `LIGHTS` lamp (green: headlights, blue
-  `HIGH BEAM`), turbo `BOOST` gauge.
+- Turn signal arrows either side of the speed (both for the hazards),
+  blinking in step with the car's own; headlamp tell-tales (green:
+  dipped beam, blue: high beam); turbo `BOOST` gauge (dark without a
+  turbo). They need a U2Revived from December 2026 or later.
 - `● REC` while logging; *NO GAME FEED* / *NO CAR* when the game sends
   nothing to show.
 - At night the lit segments dim by *Night dim*, like a real dashboard with
@@ -230,7 +230,7 @@ Tab-separated, one line per sample, the columns named in the header:
   the columns by name, so both work.
 - Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
-  `MARK <n>` (the mark hotkey), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
+  `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles>` (a nitrous shot set burning), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
 
 The logs hold no account or profile data: times, speeds, positions, pedals

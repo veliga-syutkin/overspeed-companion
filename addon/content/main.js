@@ -7,7 +7,7 @@
   const st = {
     car: null, carSeen: -1e9,          // last car message, performance.now() it arrived
     view: null, viewSeen: -1e9,        // time of day (view feed)
-    lastImpacts: null, lastLandings: null,
+    lastImpacts: null, lastLandings: null, lastResets: null, lastNitrousStarts: null,
     airUntil: 0, heights: [],          // to recognise landings
     impactUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
@@ -94,6 +94,16 @@
       }
       st.lastLandings = ev.landings;
     }
+    // Resets to the road (key or game) and nitrous shots, for the analysis.
+    const nos = `nitrous=${(Number(m.nitrous) || 0).toFixed(3)}`;
+    if (typeof ev.resets === 'number') {
+      if (st.lastResets !== null && ev.resets > st.lastResets) OC.logger.event(`RESET ${nos}`, 3.6 * (m.speed || 0));
+      st.lastResets = ev.resets;
+    }
+    if (typeof ev.nitrousStarts === 'number') {
+      if (st.lastNitrousStarts !== null && ev.nitrousStarts > st.lastNitrousStarts) OC.logger.event(`NITROUS ${nos}`, 3.6 * (m.speed || 0));
+      st.lastNitrousStarts = ev.nitrousStarts;
+    }
   }
 
   // ------------------------------------------------------- automatic logging
@@ -133,7 +143,8 @@
     const n = (v) => Number(v) || 0;
     const now = performance.now();
     const signals = (m && m.signals) || {};
-    const blink = Math.floor(now / 357) % 2 === 0;           // about 1.4 flashes per second
+    // In step with the car's own lamps (signals.lit); older games: our own blink.
+    const blink = typeof signals.lit === 'boolean' ? signals.lit : Math.floor(now / 333) % 2 === 0;
     return {
       feed, message: !m ? 'NO GAME FEED' : (!feed ? 'NO CAR' : ''),
       speed: feed ? Math.round(OC.toUnit(3.6 * n(m.speed))) : 0, unit: OC.mph() ? 'MPH' : 'km/h',
@@ -151,11 +162,10 @@
       impact: now < st.impactUntil,
       ringing: OC.chime.ringing, armed: OC.settings.armed, rec: OC.logger.active,
       brightness: brightness(),
-      // Not in the feed yet (asked for): turn signals, headlights, turbo.
       signalLeft: !!(signals.left || signals.hazards) && blink,
       signalRight: !!(signals.right || signals.hazards) && blink,
       lights: feed ? n(m.lights) : 0,
-      boost: feed && typeof m.boost === 'number' ? Math.round(m.boost * 100) / 100 : -1,
+      boost: feed && m.turbo && typeof m.boost === 'number' ? Math.round(m.boost * 100) / 100 : -1,
     };
   };
 
