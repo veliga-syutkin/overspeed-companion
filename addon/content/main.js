@@ -104,15 +104,16 @@
       if (reset) OC.logger.event(`RESET ${nos}`, 3.6 * (m.speed || 0));
       st.lastResets = ev.resets;
     }
-    // Nitrous earned: the stock going up while not burning, summed until it
-    // has stood still for 0.7 s (a 500-point refill, or a slow trickle), then
-    // logged once. 1 bottle = 1500 of the game's points. A reset's refill is
-    // the RESET line's, not counted here.
+    // Nitrous earned: the game pays it in points, one award at a time (+234
+    // for a drift, +500 for a run of near misses...). Each award is logged on
+    // its own once the stock has stood still for 0.25 s (in case the game
+    // fills it over a few frames). 1 bottle = 1500 points. A reset's refill
+    // is the RESET line's, not counted here.
     if (!m.car) st.nosPrev = null;
     else {
       const up = st.nosPrev === null ? 0 : left - st.nosPrev;
       if (up > 0.0005 && !m.nitrousOn && !reset) { st.nosGain += up; st.nosGainAt = now; }
-      if (st.nosGain > 0 && now - st.nosGainAt > 700) {
+      if (st.nosGain > 0 && now - st.nosGainAt > 250) {
         OC.logger.event(`NITROUS GAIN +${st.nosGain.toFixed(3)} (${Math.round(st.nosGain * 1500)} pts) ${nos}`, 3.6 * (m.speed || 0));
         st.nosGain = 0;
       }
