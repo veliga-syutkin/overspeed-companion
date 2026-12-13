@@ -160,6 +160,7 @@ OC.I18N.ja = {
   "brake": "ブレーキ",
   "handbrake": "サイドブレーキ",
   "nitrous": "ニトロ",
+  "wheelspin": "ホイールスピン",
   "no pedal data in these logs": "これらのログにペダルのデータはありません",
   "R": "右",
   "L": "左",

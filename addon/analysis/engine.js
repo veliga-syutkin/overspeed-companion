@@ -48,6 +48,8 @@
       if (r.event) { events.push([t, r.event]); continue; }
       // Nitrous burning: the game's power level (1, 1.4 or 1.7, by the bottles
       // left), 0 when not burning.
+      // Wheelspin by the SLIP lamp's rule (OC.spinning in common.js): 1 or 0.
+      const spinning = (spin, kmh) => (spin === null ? null : spin >= Math.max(1.5, 0.15 * kmh / 3.6) ? 1 : 0);
       const nosLevel = (on, left) => (on === null ? null : !on ? 0 : left > 1.7 ? 1.7 : left > 1.4 ? 1.4 : 1);
       const num = (k) => (r[k] === undefined || r[k] === '' ? null : Number(r[k]));
       const kmh = num('kmh') ?? num('smoothed_kmh');
@@ -56,6 +58,7 @@
         thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear'), lap: num('lap'),
         // 2.0 logs: handbrake, steering, nitrous, slip angle, wetness, off the road.
         hb: num('handbrake'), steer: num('steer'), nos: nosLevel(num('nitrous_on'), num('nitrous')), slip: num('slip_deg'), wet: num('wet'),
+        spin: kmh === null || Number.isNaN(kmh) ? null : spinning(num('wheelspin'), kmh),
         off: r.state === undefined ? null : (/\boffroad\b/.test(r.state) ? 1 : 0) });
     }
     return { settings, rows, events, car };
@@ -82,7 +85,7 @@
     }
     const t0 = kept[0].t, d0 = kept[0].dist, t1 = kept[kept.length - 1].t;
     const flags = {};
-    for (const k of ['z', 'thr', 'brk', 'gear', 'hb', 'steer', 'nos', 'slip', 'wet']) {
+    for (const k of ['z', 'thr', 'brk', 'gear', 'hb', 'steer', 'nos', 'slip', 'wet', 'spin']) {
       flags[k] = kept.every((r) => r[k] !== null && r[k] !== undefined && !Number.isNaN(r[k]));
     }
     flags.off = flags.hb;     // the offroad flag exists since the same version
@@ -105,6 +108,7 @@
       brk: has('brk') ? kept.map((r) => r.brk) : null,
       gear: has('gear') ? kept.map((r) => r.gear) : null,
       hb: col('hb'), steer: col('steer'), nos: col('nos'), slip: col('slip'), wet: col('wet'), off: col('off'),
+      spin: col('spin'),
       gameLap,
     };
   }
@@ -242,6 +246,7 @@
     const z = run.pts[0].length > 2 ? col(run.pts.map((p) => p[2])) : null;
     const thr = col(run.thr), brk = col(run.brk);
     const hb = col(run.hb), steer = col(run.steer), nos = col(run.nos), slip = col(run.slip), off = col(run.off);
+    const spin = col(run.spin);
     const L = d1 - d0;
     const count = Math.floor(L / STEP) + 1;
     const grid = Array.from({ length: count }, (_, k) => k * STEP);
@@ -254,7 +259,7 @@
       .filter((a) => !Number.isNaN(a) && a >= d0 && a <= d1).map((a) => a - d0);
     return {
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
-      hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off),
+      hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off), spin: at(spin),
       time: gt[gt.length - 1] - t0, marks,
     };
   }
@@ -707,6 +712,7 @@
         gap: round(g.t.map((t, i) => t - best.t[i]), 3), thr: round(g.thr, 2), brk: round(g.brk, 2),
         marks: round(g.marks, 1),
         hb: round(g.hb, 2), steer: round(g.steer, 2), nos: round(g.nos, 1), slip: round(g.slip, 1), off: round(g.off, 1),
+        spin: round(g.spin, 1),
         gameLap: k.run.gameLap ?? null,
       });
       cornerRuns[id] = corners.map((c, ci) => {

@@ -160,6 +160,7 @@ OC.I18N.ru = {
   "brake": "тормоз",
   "handbrake": "ручник",
   "nitrous": "нитро",
+  "wheelspin": "пробуксовка",
   "no pedal data in these logs": "в этих логах нет данных о педалях",
   "R": "П",
   "L": "Л",

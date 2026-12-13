@@ -487,6 +487,7 @@
     function drawPedals() {
       const rows = [['thr', '#2ca02c', t('throttle')], ['brk', '#d62728', t('brake')]];
       if (runs.some((r) => r.hb)) rows.push(['hb', '#ff9f1c', t('handbrake')], ['nos', '#3ee6d0', t('nitrous')]);
+      if (runs.some((r) => r.spin)) rows.push(['spin', '#f5e663', t('wheelspin')]);
       const rowH = rows.length > 2 ? 11 : 18, block = rows.length * (rowH + 3);
       const { ctx, width, height } = setupCanvas(pedalCanvas, 2 * block + 50);
       const { X } = axes(ctx, width, height, 0, 1, '', () => '', false);

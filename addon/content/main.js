@@ -10,7 +10,7 @@
     lastImpacts: null, lastLandings: null, lastResets: null, lastNitrousStarts: null,
     nosPrev: null, nosGain: 0, nosGainAt: 0,
     airUntil: 0, heights: [],          // to recognise landings
-    impactUntil: 0,
+    impactUntil: 0, spinUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
     ready: false,
   };
@@ -25,6 +25,7 @@
     const m = e.data;
     if (m.nfsu2 === 'feed-ready') st.ready = true;
     else if (m.nfsu2 === 'car') onCar(m);
+    else if (m.nfsu2 === 'car-info') OC.rearShare = typeof m.rearShare === 'number' ? m.rearShare : 1;
     else if (m.nfsu2 === 'view') { st.view = m; st.viewSeen = performance.now(); }
   });
 
@@ -43,6 +44,7 @@
     OC.logger.sample(m, Date.now());
     const kmh = 3.6 * (m.speed || 0);
     updateImpacts(m, now);
+    if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
     autoLog(m);
     // Only while the player drives: no chime in menus, pause, replays...
     const driving = m.car && (m.state || {}).driving;
@@ -178,7 +180,7 @@
       nitrous: feed ? Math.round(n(m.nitrous) * 1000) / 1000 : 0, nosCap: NOS_FULL,
       nosDecimals: OC.clamp(Math.round(Number(OC.settings.nosDecimals) || 1), 1, 3),
       nitrousOn: feed && !!m.nitrousOn,
-      impact: now < st.impactUntil,
+      impact: now < st.impactUntil, spin: now < st.spinUntil,
       ringing: OC.chime.ringing, armed: OC.settings.armed, rec: OC.logger.active,
       brightness: brightness(),
       signalLeft: !!(signals.left || signals.hazards) && blink,

@@ -93,6 +93,31 @@ OC.FREE_KEYS = 'Page Up, Page Down, Pause, Delete, Scroll Lock';
 
 OC.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+// Wheelspin and locking, m/s, from the game's slipLong (the tyre's speed over
+// the ground's, along the wheel: positive spinning, negative locked). Sliding
+// sideways is slipLat's, so a drift or a slide is not wheelspin. Wheelspin:
+// the driven wheel spinning most (by car-info's rearShare; rear-wheel drive
+// until known); locking: the wheel locked most. Wheels in the air don't count.
+OC.wheelSlip = (m, rearShare = 1) => {
+  const w = (m && m.wheels) || {}, sl = w.slipLong || [], ground = w.ground || [];
+  const driven = [rearShare < 0.8, rearShare < 0.8, rearShare > 0.2, rearShare > 0.2];
+  let spin = 0, lock = 0;
+  for (let k = 0; k < 4; k++) {
+    if (ground[k] === false) continue;
+    const v = Number(sl[k]) || 0;
+    if (driven[k]) spin = Math.max(spin, v);
+    lock = Math.max(lock, -v);
+  }
+  return { spin, lock };
+};
+// The SLIP lamp's rule (the analysis's too): a tyre grips best slipping a
+// little faster than the road, so wheelspin counts from 15 % of the car's
+// speed, and at least 1.5 m/s (a standing start, a burnout).
+OC.rearShare = 1;                    // from car-info; rear-wheel drive until known
+OC.SPIN_MIN = 1.5;
+OC.SPIN_RATIO = 0.15;
+OC.spinning = (spin, speed) => spin >= Math.max(OC.SPIN_MIN, OC.SPIN_RATIO * (speed || 0));
+
 OC.MPH = 1.609344;           // km per mile
 OC.mph = () => OC.settings.units === 'mph';
 OC.unitLabel = () => (OC.mph() ? 'mph' : 'km/h');

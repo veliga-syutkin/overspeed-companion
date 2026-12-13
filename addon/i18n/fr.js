@@ -160,6 +160,7 @@ OC.I18N.fr = {
   "brake": "frein",
   "handbrake": "frein à main",
   "nitrous": "nitro",
+  "wheelspin": "patinage",
   "no pedal data in these logs": "pas de données de pédales dans ces logs",
   "R": "D",
   "L": "G",

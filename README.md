@@ -122,7 +122,7 @@ nothing else to install):
   **sector times** with the best sectors put together and the regularity
   of each sector. The same report as `tools/compare_logs.py --html`.
   With logs of 2.0 and later, also the **handbrake** and the **nitrous**
-  along the road (coloured by the nitrous's power level), the **steering** and the **slip angle** curves, each
+  along the road (coloured by the nitrous's power level), the **wheelspin** (the lamp's rule), the **steering** and the **slip angle** curves, each
   corner's most slip and handbrake use, the game's own lap times, and a
   note for runs leaving the road (orange dots on the map).
   Circuit races are compared **lap by lap**, without lap 1 by default (it
@@ -171,6 +171,10 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   - `OVERSPEED`: dim = chime armed, lit = the chime rings;
   - `N₂O`: nitrous burning;
   - `P-BRAKE`: handbrake;
+  - wheelspin (amber, the traction control tell-tale: a car over two skid
+    marks): a driven wheel spins faster than the car goes, by 15 % of the
+    speed and at least 1.5 m/s. Sliding sideways (a drift) and locked
+    wheels don't light it;
   - `IMPACT` (lit 1.5 s, with a red frame), two modes chosen in the panel:
     - *hits*: real hits only, a change of velocity of at least 6 m/s (a
       wall hit at about 80 km/h); scraping along a barrier is ignored.
@@ -227,8 +231,10 @@ Tab-separated, one line per sample, the columns named in the header:
   left to 1 full right); `nitrous` (bottles left) and `nitrous_on`; `slip_deg`, the slip angle
   (how far the car travels sideways from where it points, positive sliding
   to the left); `accel_long` and `accel_lat`, m/s² in the car's axes
-  (forward, left); `wheelspin`, the rear wheels' spin over the ground and
-  `lock`, the front wheels' locking, m/s; `position` in the race; `wet`, the
+  (forward, left); `wheelspin`, the driven wheel spinning most (its tyre's speed over the
+  ground's, along the wheel: sliding sideways is not in it) and `lock`, the
+  wheel locked most, m/s (logs before 2.1: the mean of the rear wheels and
+  of the front wheels); `position` in the race; `wet`, the
   road's wetness (0 dry to 1; the game keeps the same grip wet or dry, for
   now). Older logs do not have them: the tools read
   the columns by name, so both work.

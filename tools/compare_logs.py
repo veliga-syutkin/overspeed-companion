@@ -43,7 +43,8 @@ NUMERIC = ("kmh", "smoothed_kmh", "distance_m", "x", "y", "z", "lap", "lap_time"
            "handbrake", "steer", "nitrous", "nitrous_on", "slip_deg", "accel_long", "accel_lat",
            "wheelspin", "lock", "position", "wet")
 # Driving data kept along the run when every reading has it.
-EXTRA = ("throttle", "brake", "rpm", "gear", "handbrake", "steer", "nitrous_on", "slip_deg", "wet", "offroad")
+EXTRA = ("throttle", "brake", "rpm", "gear", "handbrake", "steer", "nitrous_on", "slip_deg", "wet", "offroad",
+         "spinning")
 
 
 def read_table(path):
@@ -90,6 +91,8 @@ def read_table(path):
                 row["offroad"] = 1.0 if "offroad" in row["state"].split(",") else 0.0
             if "kmh" not in row and "smoothed_kmh" in row:
                 row["kmh"] = row["smoothed_kmh"]
+            if "wheelspin" in row and "kmh" in row:   # the add-on's SLIP lamp rule
+                row["spinning"] = 1.0 if row["wheelspin"] >= max(1.5, 0.15 * row["kmh"] / 3.6) else 0.0
             if "kmh" in row:
                 rows.append(row)
     return settings, rows, events, errors

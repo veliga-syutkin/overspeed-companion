@@ -112,6 +112,25 @@ OC.DASH = (() => {
     };
   }
 
+  // The traction control tell-tale: a car seen from behind over two skid
+  // marks.
+  function skidding(g, cx, cy, fg) {
+    g.fillStyle = fg;
+    g.strokeStyle = fg;
+    g.lineWidth = 1.2;
+    g.beginPath();                                  // roof and body
+    g.moveTo(cx - 4, cy - 6); g.lineTo(cx + 4, cy - 6); g.lineTo(cx + 6, cy - 3);
+    g.lineTo(cx + 7, cy - 3); g.lineTo(cx + 7, cy + 1); g.lineTo(cx - 7, cy + 1);
+    g.lineTo(cx - 7, cy - 3); g.lineTo(cx - 6, cy - 3); g.closePath();
+    g.fill();
+    g.beginPath();                                  // skid marks
+    for (const x of [cx - 4, cx + 4]) {
+      g.moveTo(x, cy + 2.5);
+      g.bezierCurveTo(x - 2.5, cy + 4, x + 2.5, cy + 5.5, x, cy + 7);
+    }
+    g.stroke();
+  }
+
   // d: see OC.dashData() in main.js
   function draw(g, d) {
     const L = (c) => dim(c, d.brightness);
@@ -194,13 +213,15 @@ OC.DASH = (() => {
     // Warning lamps.
     lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
     lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(nosLit) : null);
-    lamp(g, 172, 70, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
-    lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);
+    lamp(g, 172, 64, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
+    lamp(g, 240, 62, 'IMPACT', feed && d.impact ? L(C.red) : null);
+    // Wheelspin, like a traction control lamp (amber).
+    iconLamp(g, 306, 32, skidding, feed && d.spin ? L(C.amber) : null);
     // Headlights: dipped beam (green) and main beam (blue).
-    iconLamp(g, 324, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
-    iconLamp(g, 358, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
-    if (d.mark) text(g, '▲ MARK', 398, 142.5, L(C.amber), 8, 'left');
-    else if (d.rec) text(g, '● REC', 398, 142.5, C.red, 8, 'left');
+    iconLamp(g, 342, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
+    iconLamp(g, 376, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
+    if (d.mark) text(g, '▲ MARK', 412, 142.5, L(C.amber), 8, 'left');
+    else if (d.rec) text(g, '● REC', 412, 142.5, C.red, 8, 'left');
     if (d.message) text(g, d.message, 170, 88, C.red, 14);
 
     // Panel button, top right.

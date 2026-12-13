@@ -160,6 +160,7 @@ OC.I18N.eo = {
   "brake": "bremso",
   "handbrake": "mana bremso",
   "nitrous": "nitro",
+  "wheelspin": "radoglitado",
   "no pedal data in these logs": "neniuj pedalaj datumoj en ĉi tiuj protokoloj",
   "R": "D",
   "L": "M",
