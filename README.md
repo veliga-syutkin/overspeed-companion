@@ -210,6 +210,7 @@ Tab-separated, one line per sample, the columns named in the header:
 
 ```
 # overspeed_companion speed log (source: U2Revived game feed)
+# addon: 2.1.0 (6158bfd)
 # settings: activate_kmh=216 deactivate_kmh=212
 # time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state	handbrake	steer	nitrous	nitrous_on	slip_deg	accel_long	accel_lat	wheelspin	lock	position	wet
 # car: AE86
@@ -218,6 +219,8 @@ Tab-separated, one line per sample, the columns named in the header:
 2026-11-30 13:26:33.614	219.8	ALARM ON
 ```
 
+- `# addon:` the add-on's version that wrote the log, and the commit it was
+  built from when known (logs before 2.1 have none).
 - `# car:` the car, written once the game reports it (the name typed in the
   panel, or the game's); older logs have none.
 - `# car_key:` the game's number for this car of yours (two cars of one
