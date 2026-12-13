@@ -166,15 +166,22 @@ OC.DASH = (() => {
     poly(g, [52, 68, 60, 60, 60, 64, 68, 64, 68, 72, 60, 72, 60, 76], feed && d.signalLeft ? L(C.green) : C.ghost);
     poly(g, [242, 68, 234, 60, 234, 64, 226, 64, 226, 72, 234, 72, 234, 76], feed && d.signalRight ? L(C.green) : C.ghost);
 
-    // Nitrous: 2 rows of 10 (top row first), bottles left.
+    // Nitrous: 2 rows of 10 (top row first), bottles left, 0.1 bottle a
+    // square. The game's nitrous pushes harder with more than 1.4 bottles
+    // left (×1.4) and more than 1.7 (×1.7): squares 15-17 and 18-20 take
+    // those levels' colours, lit or not, so the steps always show.
     text(g, 'N₂O', 332, 60, C.label, 7);
     const cap = Math.max(d.nosCap, 0.1);
+    const tiers = [pick(colors.nos, 'turquoise'), pick(colors.nos14, 'amber'), pick(colors.nos17, 'red')];
+    const tierAt = (bottles) => (bottles > 1.7 ? 2 : bottles > 1.4 ? 1 : 0);
     for (let i = 0; i < 20; i++) {
       const on = feed && d.nitrous / cap * 20 > i + 0.25;
-      g.fillStyle = on ? L(C.nos) : C.nosGhost;
+      const [lit, ghost] = tiers[tierAt((i + 0.5) * cap / 20)];
+      g.fillStyle = on ? L(lit) : ghost;
       g.fillRect(305 + (i % 10) * 5.6, 76 + Math.floor(i / 10) * 9, 4, 7);
     }
-    if (feed) text(g, d.nitrous.toFixed(d.nosDecimals || 1), 332, 104, L(C.nos), 9);
+    const nosLit = tiers[tierAt(d.nitrous)][0];
+    if (feed) text(g, d.nitrous.toFixed(d.nosDecimals || 1), 332, 104, L(nosLit), 9);
 
     // Turbo boost (dark without a turbo).
     const seg = 58 / 10;
@@ -186,7 +193,7 @@ OC.DASH = (() => {
 
     // Warning lamps.
     lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
-    lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(C.nos) : null);
+    lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(nosLit) : null);
     lamp(g, 172, 70, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
     lamp(g, 248, 70, 'IMPACT', feed && d.impact ? L(C.red) : null);
     // Headlights: dipped beam (green) and main beam (blue).

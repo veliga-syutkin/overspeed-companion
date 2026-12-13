@@ -220,7 +220,9 @@
           + 'with the mark hotkey.') : ''))),
       el('div', { class: 'card' }, el('h2', {}, t('Time gap to the best run (going up: losing time)')), gapCanvas),
       el('div', { class: 'card' }, el('h2', {}, runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous: best run (top) and the detailed run (bottom)')
-        : t('Pedals: best run (top) and the detailed run (bottom)')), pedalCanvas),
+        : t('Pedals: best run (top) and the detailed run (bottom)')), pedalCanvas,
+        runs.some((r) => r.nos && r.nos.some((v) => v >= 1.2)) && el('div', { class: 'note' },
+          t('Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).'))),
       hasSteer && el('div', { class: 'card' }, el('h2', {}, t('Steering (up: right)')), steerCanvas,
         el('div', { class: 'note' }, t('The steering asked for, full left to full right: best run (white halo) and the '
           + 'detailed run. Several waves in one corner: corrections.'))),
@@ -480,6 +482,8 @@
       hoverLine(ctx, X, height);
     }
 
+    // Nitrous by the game's power level, in the dashboard's default colours.
+    const NOS_LEVELS = ['#3ee6d0', '#ffb000', '#ff4a3d'];
     function drawPedals() {
       const rows = [['thr', '#2ca02c', t('throttle')], ['brk', '#d62728', t('brake')]];
       if (runs.some((r) => r.hb)) rows.push(['hb', '#ff9f1c', t('handbrake')], ['nos', '#3ee6d0', t('nitrous')]);
@@ -504,6 +508,7 @@
           ctx.fillStyle = colour;
           inZoom(run, (i) => {
             if (i + 1 >= run.d.length || vals[i] < 0.5) return;
+            if (key === 'nos') ctx.fillStyle = NOS_LEVELS[vals[i] >= 1.6 ? 2 : vals[i] >= 1.2 ? 1 : 0];
             const x0 = X(run.d[i]);
             ctx.fillRect(x0, yy, Math.max(1, X(run.d[i + 1]) - x0), rowH);
           });

@@ -60,6 +60,8 @@ OC.I18N.ru = {
   "Logging on/off": "Запись вкл/выкл",
   "Mark this moment in the log (a flag in the analysis)": "Отметить этот момент в логе (флажок в разборе)",
   "Next view (dashboard / panel / both / none)": "Следующий вид (приборы / панель / оба / ничего)",
+  "The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)": "Нитро толкает сильнее, если осталось больше 1,4 баллона (×1,4) и больше 1,7 (×1,7)",
+  "Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).": "Нитро: бирюзовый ×1,0, янтарный ×1,4 (больше 1,4 баллона), красный ×1,7 (больше 1,7).",
   "press a key…": "нажми клавишу…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} занята игрой или браузером. Свободные клавиши: {keys}.",
   "{key} is already used here.": "{key} уже используется здесь.",

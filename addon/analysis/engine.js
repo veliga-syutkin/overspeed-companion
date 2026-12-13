@@ -46,13 +46,16 @@
       if (!m) continue;
       const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0).getTime() / 1000 + Number(m[6]);
       if (r.event) { events.push([t, r.event]); continue; }
+      // Nitrous burning: the game's power level (1, 1.4 or 1.7, by the bottles
+      // left), 0 when not burning.
+      const nosLevel = (on, left) => (on === null ? null : !on ? 0 : left > 1.7 ? 1.7 : left > 1.4 ? 1.4 : 1);
       const num = (k) => (r[k] === undefined || r[k] === '' ? null : Number(r[k]));
       const kmh = num('kmh') ?? num('smoothed_kmh');
       if (kmh === null || Number.isNaN(kmh)) continue;
       rows.push({ t, kmh, dist: num('distance_m'), x: num('x'), y: num('y'), z: num('z'),
         thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear'), lap: num('lap'),
         // 2.0 logs: handbrake, steering, nitrous, slip angle, wetness, off the road.
-        hb: num('handbrake'), steer: num('steer'), nos: num('nitrous_on'), slip: num('slip_deg'), wet: num('wet'),
+        hb: num('handbrake'), steer: num('steer'), nos: nosLevel(num('nitrous_on'), num('nitrous')), slip: num('slip_deg'), wet: num('wet'),
         off: r.state === undefined ? null : (/\boffroad\b/.test(r.state) ? 1 : 0) });
     }
     return { settings, rows, events, car };

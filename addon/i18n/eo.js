@@ -60,6 +60,8 @@ OC.I18N.eo = {
   "Logging on/off": "Protokolado jes/ne",
   "Mark this moment in the log (a flag in the analysis)": "Marki ĉi tiun momenton en la protokolo (flago en la analizo)",
   "Next view (dashboard / panel / both / none)": "Sekva vido (instrumentpanelo / panelo / ambaŭ / nenio)",
+  "The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)": "La nitro puŝas pli forte kun pli ol 1,4 boteloj (×1,4) kaj pli ol 1,7 (×1,7)",
+  "Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).": "Nitro: turkisa ×1,0, sukcena ×1,4 (pli ol 1,4 boteloj), ruĝa ×1,7 (pli ol 1,7).",
   "press a key…": "premu klavon…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} estas uzata de la ludo aŭ de la retumilo. Liberaj klavoj: {keys}.",
   "{key} is already used here.": "{key} jam estas uzata ĉi tie.",

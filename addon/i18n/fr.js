@@ -60,6 +60,8 @@ OC.I18N.fr = {
   "Logging on/off": "Log oui/non",
   "Mark this moment in the log (a flag in the analysis)": "Marquer cet instant dans le log (un drapeau dans l'analyse)",
   "Next view (dashboard / panel / both / none)": "Vue suivante (tableau de bord / panneau / les deux / rien)",
+  "The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)": "La nitro pousse plus fort au-delà de 1,4 bouteille (×1,4) et de 1,7 (×1,7)",
+  "Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).": "Nitro : turquoise ×1,0, ambre ×1,4 (plus de 1,4 bouteille), rouge ×1,7 (plus de 1,7).",
   "press a key…": "appuie sur une touche…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} est utilisée par le jeu ou le navigateur. Touches libres : {keys}.",
   "{key} is already used here.": "{key} est déjà utilisée ici.",

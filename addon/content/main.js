@@ -95,7 +95,8 @@
       st.lastLandings = ev.landings;
     }
     // Resets to the road (key or game) and nitrous shots, for the analysis.
-    const nos = `nitrous=${(Number(m.nitrous) || 0).toFixed(3)}`;
+    const left = Number(m.nitrous) || 0;
+    const nos = `nitrous=${left.toFixed(3)} x${left > 1.7 ? '1.7' : left > 1.4 ? '1.4' : '1.0'}`;
     if (typeof ev.resets === 'number') {
       if (st.lastResets !== null && ev.resets > st.lastResets) OC.logger.event(`RESET ${nos}`, 3.6 * (m.speed || 0));
       st.lastResets = ev.resets;

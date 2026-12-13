@@ -60,6 +60,8 @@ OC.I18N.ja = {
   "Logging on/off": "記録 オン／オフ",
   "Mark this moment in the log (a flag in the analysis)": "この瞬間をログに印す（分析で旗として表示）",
   "Next view (dashboard / panel / both / none)": "表示切替（メーター／パネル／両方／非表示）",
+  "The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)": "ニトロは残量 1.4 本超で ×1.4、1.7 本超で ×1.7 の力になります",
+  "Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).": "ニトロ：ターコイズ ×1.0、アンバー ×1.4（残量 1.4 本超）、赤 ×1.7（1.7 本超）。",
   "press a key…": "キーを押してください…",
   "{key} is used by the game or the browser. Free keys: {keys}.": "{key} はゲームかブラウザが使っています。空いているキー：{keys}。",
   "{key} is already used here.": "{key} はすでにここで使われています。",

@@ -122,7 +122,7 @@ nothing else to install):
   **sector times** with the best sectors put together and the regularity
   of each sector. The same report as `tools/compare_logs.py --html`.
   With logs of 2.0 and later, also the **handbrake** and the **nitrous**
-  along the road, the **steering** and the **slip angle** curves, each
+  along the road (coloured by the nitrous's power level), the **steering** and the **slip angle** curves, each
   corner's most slip and handbrake use, the game's own lap times, and a
   note for runs leaving the road (orange dots on the map).
   Circuit races are compared **lap by lap**, without lap 1 by default (it
@@ -160,7 +160,11 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   neutral, `r` reverse). *Colours* setting: speed (green), overspeed
   (turquoise: the speed while the chime rings and the `OVERSPEED` lamp) and
   gear (amber), each red, amber, green or turquoise.
-- **N₂O**: nitrous left, in bottles; the gauge is full at 2 bottles. The
+- **N₂O**: nitrous left, in bottles; the gauge is full at 2 bottles, 0.1
+  bottle a square. The game's nitrous pushes harder with more than 1.4
+  bottles left (×1.4) and more than 1.7 (×1.7): squares 15 to 17 are
+  amber and 18 to 20 red, and the number and the `N₂O` lamp take the
+  colour of the level you are at (*Colours* setting, *nitrous* row). The
   number shows 1 decimal by default, up to 3 (*Nitrous stock* setting:
   1.0, 1.00 or 1.000).
 - **Warning lamps**
@@ -230,7 +234,7 @@ Tab-separated, one line per sample, the columns named in the header:
   the columns by name, so both work.
 - Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
-  `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles>` (a nitrous shot set burning), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
+  `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles> x<level>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles> x<level>` (a nitrous shot set burning; the level, 1.0, 1.4 or 1.7, is the game's power by the bottles left), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
 
 The logs hold no account or profile data: times, speeds, positions, pedals
