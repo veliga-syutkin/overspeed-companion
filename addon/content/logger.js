@@ -43,6 +43,7 @@ OC.logger = {
     const name = `speed_${stamp}${kind ? '_' + kind.replace(/[^a-z0-9]/gi, '').toLowerCase() : ''}.log`;
     const meta = { id, name, player: 'Me', kind: kind || 'free run', start: now.getTime(), lines: 0, own: true };
     const text = '# overspeed_companion speed log (source: U2Revived game feed)\n'
+      + `# addon: ${OC.api.runtime.getManifest().version}${OC.BUILD ? ` (${OC.BUILD})` : ''}\n`
       + `# settings: activate_kmh=${OC.settings.activateKmh} deactivate_kmh=${OC.settings.deactivateKmh}\n`
       + OC.HEADER;
     this.current = { id, meta, chunk: 0, text, auto: false, maxKmh: 0, lastLap: null, laps: 0 };
