@@ -8,6 +8,7 @@
     car: null, carSeen: -1e9,          // last car message, performance.now() it arrived
     view: null, viewSeen: -1e9,        // time of day (view feed)
     lastImpacts: null, lastLandings: null, lastResets: null, lastNitrousStarts: null,
+    nosPrev: null, nosGain: 0, nosGainAt: 0,
     airUntil: 0, heights: [],          // to recognise landings
     impactUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
@@ -97,9 +98,25 @@
     // Resets to the road (key or game) and nitrous shots, for the analysis.
     const left = Number(m.nitrous) || 0;
     const nos = `nitrous=${left.toFixed(3)} x${left > 1.7 ? '1.7' : left > 1.4 ? '1.4' : '1.0'}`;
+    let reset = false;
     if (typeof ev.resets === 'number') {
-      if (st.lastResets !== null && ev.resets > st.lastResets) OC.logger.event(`RESET ${nos}`, 3.6 * (m.speed || 0));
+      reset = st.lastResets !== null && ev.resets > st.lastResets;
+      if (reset) OC.logger.event(`RESET ${nos}`, 3.6 * (m.speed || 0));
       st.lastResets = ev.resets;
+    }
+    // Nitrous earned: the stock going up while not burning, summed until it
+    // has stood still for 0.7 s (a 500-point refill, or a slow trickle), then
+    // logged once. 1 bottle = 1500 of the game's points. A reset's refill is
+    // the RESET line's, not counted here.
+    if (!m.car) st.nosPrev = null;
+    else {
+      const up = st.nosPrev === null ? 0 : left - st.nosPrev;
+      if (up > 0.0005 && !m.nitrousOn && !reset) { st.nosGain += up; st.nosGainAt = now; }
+      if (st.nosGain > 0 && now - st.nosGainAt > 700) {
+        OC.logger.event(`NITROUS GAIN +${st.nosGain.toFixed(3)} (${Math.round(st.nosGain * 1500)} pts) ${nos}`, 3.6 * (m.speed || 0));
+        st.nosGain = 0;
+      }
+      st.nosPrev = left;
     }
     if (typeof ev.nitrousStarts === 'number') {
       if (st.lastNitrousStarts !== null && ev.nitrousStarts > st.lastNitrousStarts) OC.logger.event(`NITROUS ${nos}`, 3.6 * (m.speed || 0));
