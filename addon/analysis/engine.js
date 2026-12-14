@@ -29,6 +29,15 @@
     const settings = {};
     const rows = [], events = [];
     let car = '';
+    // Logs from before 2.1.2 can hold the feed's nitrous glitch (about 752
+    // bottles too many while burning): same correction as content/main.js.
+    let nosOk = null, nosOff = null;
+    const fixNos = (v) => {
+      if (v === null || Number.isNaN(v)) return v;
+      if (v <= 2.01) { nosOk = v; nosOff = null; return v; }
+      if (nosOff === null) nosOff = nosOk === null ? v - 2 : v - nosOk;
+      return Math.max(0, Math.min(2, v - nosOff));
+    };
     let columns = ['time', 'raw_ocr', 'smoothed_kmh', 'event'];
     for (const raw of text.split('\n')) {
       const line = raw.replace(/\r$/, '');
@@ -57,7 +66,7 @@
       rows.push({ t, kmh, dist: num('distance_m'), x: num('x'), y: num('y'), z: num('z'),
         thr: num('throttle'), brk: num('brake'), rpm: num('rpm'), gear: num('gear'), lap: num('lap'),
         // 2.0 logs: handbrake, steering, nitrous, slip angle, wetness, off the road.
-        hb: num('handbrake'), steer: num('steer'), nos: nosLevel(num('nitrous_on'), num('nitrous')), slip: num('slip_deg'), wet: num('wet'),
+        hb: num('handbrake'), steer: num('steer'), nos: nosLevel(num('nitrous_on'), fixNos(num('nitrous'))), slip: num('slip_deg'), wet: num('wet'),
         spin: kmh === null || Number.isNaN(kmh) ? null : spinning(num('wheelspin'), kmh),
         off: r.state === undefined ? null : (/\boffroad\b/.test(r.state) ? 1 : 0) });
     }

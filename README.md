@@ -231,7 +231,7 @@ Tab-separated, one line per sample, the columns named in the header:
   when no wheel touches the ground and `offroad` when two wheels or more are
   on grass, dirt, gravel or water.
 - Since 2.0: `handbrake` (0..1); `steer`, the steering asked for (−1 full
-  left to 1 full right); `nitrous` (bottles left) and `nitrous_on`; `slip_deg`, the slip angle
+  left to 1 full right); `nitrous` (bottles left; the game's feed sometimes reads about 752 bottles too many while the nitrous burns, the add-on puts it right from 2.1.2 on, and the analysis does the same for older logs) and `nitrous_on`; `slip_deg`, the slip angle
   (how far the car travels sideways from where it points, positive sliding
   to the left); `accel_long` and `accel_lat`, m/s² in the car's axes
   (forward, left); `wheelspin`, the driven wheel spinning most (its tyre's speed over the

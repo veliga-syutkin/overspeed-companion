@@ -8,7 +8,7 @@
     car: null, carSeen: -1e9,          // last car message, performance.now() it arrived
     view: null, viewSeen: -1e9,        // time of day (view feed)
     lastImpacts: null, lastLandings: null, lastResets: null, lastNitrousStarts: null,
-    nosPrev: null, nosGain: 0, nosGainAt: 0,
+    nosPrev: null, nosGain: 0, nosGainAt: 0, nosOk: null, nosOff: null,
     airUntil: 0, heights: [],          // to recognise landings
     impactUntil: 0, spinUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
@@ -37,8 +37,21 @@
     setTimeout(turnOn, 2000);
   })();
 
+  // Seen 2026-12-14 (COROLLA): while the nitrous burns, the feed's `nitrous`
+  // sometimes reads about 752 bottles too many (753.204 for 1.017), then
+  // falls back when the burn stops. The excess holds still through a burn, so
+  // it is taken from the first wrong reading against the last right one.
+  function fixNitrous(m) {
+    const v = Number(m.nitrous);
+    if (!Number.isFinite(v)) return;
+    if (v <= NOS_FULL + 0.01) { st.nosOk = v; st.nosOff = null; return; }
+    if (st.nosOff === null) st.nosOff = st.nosOk === null ? v - NOS_FULL : v - st.nosOk;
+    m.nitrous = OC.clamp(v - st.nosOff, 0, NOS_FULL);
+  }
+
   function onCar(m) {
     const now = performance.now();
+    fixNitrous(m);
     st.car = m;
     st.carSeen = now;
     OC.logger.sample(m, Date.now());
