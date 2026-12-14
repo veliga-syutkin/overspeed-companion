@@ -24,6 +24,7 @@ OC.I18N.fr = {
   "The speed while the chime rings, and the OVERSPEED lamp": "La vitesse pendant que le carillon sonne, et le voyant OVERSPEED",
   "gear": "rapport",
   "Nitrous stock": "Réserve de nitro",
+  "points": "points",
   "Lock its position": "Verrouiller sa position",
   "IMPACT lamp": "Voyant IMPACT",
   "hits": "chocs",

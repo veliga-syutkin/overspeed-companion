@@ -189,18 +189,20 @@ OC.DASH = (() => {
     // square. The game's nitrous pushes harder with more than 1.4 bottles
     // left (×1.4) and more than 1.7 (×1.7): squares 15-17 and 18-20 take
     // those levels' colours, lit or not, so the steps always show.
-    text(g, 'N₂O', 332, 60, C.label, 7);
+    // No gauge at all without nitrous (car or race): d.nosNone.
     const cap = Math.max(d.nosCap, 0.1);
     const tiers = [pick(colors.nos, 'turquoise'), pick(colors.nos14, 'amber'), pick(colors.nos17, 'red')];
     const tierAt = (bottles) => (bottles > 1.7 ? 2 : bottles > 1.4 ? 1 : 0);
-    for (let i = 0; i < 20; i++) {
+    if (!d.nosNone) text(g, 'N₂O', 332, 60, C.label, 7);
+    for (let i = 0; i < 20 && !d.nosNone; i++) {
       const on = feed && d.nitrous / cap * 20 > i + 0.25;
       const [lit, ghost] = tiers[tierAt((i + 0.5) * cap / 20)];
       g.fillStyle = on ? L(lit) : ghost;
       g.fillRect(305 + (i % 10) * 5.6, 76 + Math.floor(i / 10) * 9, 4, 7);
     }
     const nosLit = tiers[tierAt(d.nitrous)][0];
-    if (feed) text(g, d.nitrous.toFixed(d.nosDecimals || 1), 332, 104, L(nosLit), 9);
+    const stock = d.nosPoints ? String(Math.round(d.nitrous * 1500)) : d.nitrous.toFixed(d.nosDecimals || 1);
+    if (feed && !d.nosNone) text(g, stock, 332, 104, L(nosLit), 9);
 
     // Turbo boost (dark without a turbo).
     const seg = 58 / 10;

@@ -24,6 +24,7 @@ OC.I18N.es = {
   "The speed while the chime rings, and the OVERSPEED lamp": "La velocidad mientras suena el aviso, y el testigo OVERSPEED",
   "gear": "marcha",
   "Nitrous stock": "Reserva de nitro",
+  "points": "puntos",
   "Lock its position": "Bloquear su posición",
   "IMPACT lamp": "Testigo IMPACT",
   "hits": "golpes",

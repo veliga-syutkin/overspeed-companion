@@ -9,6 +9,7 @@
     view: null, viewSeen: -1e9,        // time of day (view feed)
     lastImpacts: null, lastLandings: null, lastResets: null, lastNitrousStarts: null,
     nosPrev: null, nosGain: 0, nosGainAt: 0, nosOk: null, nosOff: null,
+    nosSeen: false, nosCarKey: null, // any nitrous yet with this car / in this race
     airUntil: 0, heights: [],          // to recognise landings
     impactUntil: 0, spinUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
@@ -25,7 +26,10 @@
     const m = e.data;
     if (m.nfsu2 === 'feed-ready') st.ready = true;
     else if (m.nfsu2 === 'car') onCar(m);
-    else if (m.nfsu2 === 'car-info') OC.rearShare = typeof m.rearShare === 'number' ? m.rearShare : 1;
+    else if (m.nfsu2 === 'car-info') {
+      OC.rearShare = typeof m.rearShare === 'number' ? m.rearShare : 1;
+      OC.nitrousMax = typeof m.nitrousMax === 'number' ? m.nitrousMax : null;
+    }
     else if (m.nfsu2 === 'view') { st.view = m; st.viewSeen = performance.now(); }
   });
 
@@ -52,6 +56,10 @@
   function onCar(m) {
     const now = performance.now();
     fixNitrous(m);
+    // No nitrous gauge for a car without nitrous, or in a race that gives
+    // none (the stock stays at 0 from the start): see dashData's nosNone.
+    if (m.carKey !== st.nosCarKey) { st.nosCarKey = m.carKey; st.nosSeen = false; }
+    if (Number(m.nitrous) > 0) st.nosSeen = true;
     st.car = m;
     st.carSeen = now;
     OC.logger.sample(m, Date.now());
@@ -147,6 +155,7 @@
     const state = m.state || {};
     const kind = String((m.race || {}).kind || 'none');
     const inRace = !!state.race && kind !== 'none' && kind !== 'dyno' && !state.finished;
+    if (inRace && !st.inRace) st.nosSeen = Number(m.nitrous) > 0;
     if (inRace && !st.inRace && !OC.logger.active && OC.settings.autoLog) {
       OC.logger.start(kind).then(() => { st.autoLogging = OC.logger.active; });
     } else if (!inRace && st.inRace && st.autoLogging) {
@@ -192,6 +201,8 @@
       handbrake: feed && n(m.handbrake) > 0.5,
       nitrous: feed ? Math.round(n(m.nitrous) * 1000) / 1000 : 0, nosCap: NOS_FULL,
       nosDecimals: OC.clamp(Math.round(Number(OC.settings.nosDecimals) || 1), 1, 3),
+      nosPoints: !!OC.settings.nosPoints,
+      nosNone: feed && (OC.nitrousMax === 0 || !st.nosSeen),
       nitrousOn: feed && !!m.nitrousOn,
       impact: now < st.impactUntil, spin: now < st.spinUntil,
       ringing: OC.chime.ringing, armed: OC.settings.armed, rec: OC.logger.active,

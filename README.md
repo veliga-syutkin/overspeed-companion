@@ -84,7 +84,7 @@ nothing else to install):
     default kin-kon, or any audio file of yours);
   - *Dashboard*: shown or not, size, opacity, night dimming, speed in
     **km/h or mph** (the dashboard, the panel, the chime speeds and the
-    analysis page; distances stay in metres), decimals of the nitrous stock, lock, IMPACT lamp mode, **Reset positions** (the
+    analysis page; distances stay in metres), nitrous stock in bottles (1 to 3 decimals) or points, lock, IMPACT lamp mode, **Reset positions** (the
     dashboard and the panel back in their first place, when one is off the
     screen);
   - *Logs*: automatic logging of each race, the **car** (the game's name
@@ -165,8 +165,10 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   bottles left (×1.4) and more than 1.7 (×1.7): squares 15 to 17 are
   amber and 18 to 20 red, and the number and the `N₂O` lamp take the
   colour of the level you are at (*Colours* setting, *nitrous* row). The
-  number shows 1 decimal by default, up to 3 (*Nitrous stock* setting:
-  1.0, 1.00 or 1.000).
+  number shows 1 decimal by default, up to 3, or the game's points
+  (*Nitrous stock* setting: 1.0, 1.00, 1.000 or points, 1 bottle = 1500).
+  No gauge when there is no nitrous: a car without it, or a race that gives
+  none (the stock stays at 0 from the start).
 - **Warning lamps**
   - `OVERSPEED`: dim = chime armed, lit = the chime rings;
   - `N₂O`: nitrous burning;

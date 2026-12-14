@@ -24,6 +24,7 @@ OC.I18N.eo = {
   "The speed while the chime rings, and the OVERSPEED lamp": "La rapido dum la sonsignalo sonas, kaj la lampo OVERSPEED",
   "gear": "rapidumo",
   "Nitrous stock": "Rezervo de nitro",
+  "points": "poentoj",
   "Lock its position": "Fiksi ĝian lokon",
   "IMPACT lamp": "Lampo IMPACT",
   "hits": "frapoj",

@@ -24,6 +24,7 @@ OC.I18N.ja = {
   "The speed while the chime rings, and the OVERSPEED lamp": "チャイムが鳴っている間の速度と OVERSPEED ランプ",
   "gear": "ギア",
   "Nitrous stock": "ニトロ残量の表示",
+  "points": "ポイント",
   "Lock its position": "位置を固定",
   "IMPACT lamp": "IMPACT ランプ",
   "hits": "衝突",

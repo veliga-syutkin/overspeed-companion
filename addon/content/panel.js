@@ -44,7 +44,7 @@ OC.panel = {
           ×1.4 <select data-f="colNos14">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ×1.7 <select data-f="colNos17">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
         <div class="oc-row">${h('Nitrous stock')} <select data-f="nosDecimals">
-          <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option></select></div>
+          <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option><option value="pts">1500 ${h('points')}</option></select></div>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
         <div class="oc-row">${h('IMPACT lamp')}
           <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> ${h('hits')}</label>
@@ -151,7 +151,8 @@ OC.panel = {
     f.defaultSound.onclick = () => { OC.set({ customSound: null }); this.fill(); };
     f.dashVisible.onchange = () => OC.set({ dashVisible: f.dashVisible.checked });
     f.dashLocked.onchange = () => OC.set({ dashLocked: f.dashLocked.checked });
-    f.nosDecimals.onchange = () => OC.set({ nosDecimals: Number(f.nosDecimals.value) });
+    f.nosDecimals.onchange = () => OC.set(f.nosDecimals.value === 'pts' ? { nosPoints: true }
+      : { nosPoints: false, nosDecimals: Number(f.nosDecimals.value) });
     f.impactNormal.onchange = () => OC.set({ impactMode: 'normal' });
     f.impactSensitive.onchange = () => OC.set({ impactMode: 'sensitive' });
     f.autoLog.onchange = () => OC.set({ autoLog: f.autoLog.checked });
@@ -217,7 +218,7 @@ OC.panel = {
     f.soundName.textContent = s.customSound ? s.customSound.name : OC.t('kin-kon (default)');
     f.dashVisible.checked = s.dashVisible;
     f.dashLocked.checked = s.dashLocked;
-    f.nosDecimals.value = String(s.nosDecimals);
+    f.nosDecimals.value = s.nosPoints ? 'pts' : String(s.nosDecimals);
     f.impactNormal.checked = s.impactMode !== 'sensitive';
     f.impactSensitive.checked = s.impactMode === 'sensitive';
     f.autoLog.checked = s.autoLog;

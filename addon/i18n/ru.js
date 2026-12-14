@@ -24,6 +24,7 @@ OC.I18N.ru = {
   "The speed while the chime rings, and the OVERSPEED lamp": "Скорость, пока звучит сигнал, и лампа OVERSPEED",
   "gear": "передача",
   "Nitrous stock": "Запас нитро",
+  "points": "очков",
   "Lock its position": "Закрепить положение",
   "IMPACT lamp": "Лампа IMPACT",
   "hits": "удары",

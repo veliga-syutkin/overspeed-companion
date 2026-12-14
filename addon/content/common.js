@@ -21,6 +21,7 @@ OC.DEFAULTS = {
   dashOpacity: 95,           // percent
   nightDim: 30,              // percent, 0 = off
   nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3
+  nosPoints: false,          // nitrous stock in game points (1 bottle = 1500) instead of bottles
   units: 'kmh',              // speeds shown in 'kmh' or 'mph' (stored in km/h)
   lang: 'auto',              // the panel and analysis language (OC.LANGS), 'auto' = the browser's
   // Dashboard colours: 'red', 'amber', 'green' or 'turquoise'. overspeed = the
@@ -113,6 +114,7 @@ OC.wheelSlip = (m, rearShare = 1) => {
 // The SLIP lamp's rule (the analysis's too): a tyre grips best slipping a
 // little faster than the road, so wheelspin counts from 15 % of the car's
 // speed, and at least 1.5 m/s (a standing start, a burnout).
+OC.nitrousMax = null;                // from car-info: 2 with nitrous fitted, 0 without
 OC.rearShare = 1;                    // from car-info; rear-wheel drive until known
 OC.SPIN_MIN = 1.5;
 OC.SPIN_RATIO = 0.15;
