@@ -33,8 +33,16 @@ OC.cup = (() => {
   const MAX_SLOPE = 1.5;
   const SUBSTEP = 0.002;   // s
   const MEDIAN = 5;        // frames
-  const SPLASH_FROM = 2;   // m/s, landings coming down faster than this splash
-  const SPLASH = 0.05;     // slope per m/s above SPLASH_FROM
+  // The game's gravity is about 30 m/s² (falling, accel reads -27 to -32 up).
+  // With the wheels off or nearly (over a crest, in a jump), the grip, so the
+  // sideways acceleration, drops to 0 for 50-170 ms and snaps back on
+  // landing; the game's airborne flag is set for a third of those frames
+  // only. The cup holds still while the car is unloaded like this.
+  const UNLOADED = -15;    // m/s², accel up below this: wheels off or nearly
+  const SPLASH_FROM = 8;   // m/s, landings coming down faster than this splash
+  const SPLASH = 0.012;    // slope per m/s above SPLASH_FROM (26.8 m/s, a big jump: 0.22,
+                           // the rim from a still surface)
+  const LANDING_HIT = 0.3; // a contact on landing: the share of it that throws the water
   const SPILL_ML = 0.5;    // a spill counts from this much (the slosh model lets a few
                            // hundredths of ml over the rim on hard, clean corners)
 
@@ -116,14 +124,16 @@ OC.cup = (() => {
   const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 
   // Each car message. Only while driving: not on the grid's countdown, in a
-  // pause, a menu or a replay; not in the air (the landing's splash instead).
+  // pause, a menu or a replay; not in the air (the landing's splash instead), nor
+  // with the wheels unloaded.
   cup.update = (m, now) => {
     if (cup.state !== 'running') return;
     const state = m.state || {};
     const dt = cup.lastAt ? Math.min(0.05, (now - cup.lastAt) / 1000) : 0;
     cup.lastAt = now;
-    if (!m.car || !state.driving || state.paused || state.replay || m.airborne || dt <= 0) return;
     const acc = m.accel || [0, 0, 0];
+    if (!m.car || !state.driving || state.paused || state.replay || dt <= 0) return;
+    if (m.airborne || (Number(acc[2]) || 0) < UNLOADED) return;
     for (let k = 0; k < 2; k++) {
       cup.hist[k].push(Number(acc[k]) || 0);
       if (cup.hist[k].length > MEDIAN) cup.hist[k].shift();
@@ -137,8 +147,10 @@ OC.cup = (() => {
 
   // A contact (the game's impact event): the car's speed changes by dv along
   // dir (car axes x forward, y left, z up) at once; the water keeps going.
-  cup.hit = (dv, dir) => {
+  // On landing, the wheels' contact pushes sideways too: a share of it only.
+  cup.hit = (dv, dir, landing) => {
     if (cup.state !== 'running' || !Array.isArray(dir)) return;
+    if (landing) dv *= LANDING_HIT;
     const w = omega();
     cup.vx -= w * w * dv * (Number(dir[0]) || 0) / GAME_G;
     cup.vy -= w * w * dv * (Number(dir[1]) || 0) / GAME_G;

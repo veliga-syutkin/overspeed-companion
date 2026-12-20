@@ -111,7 +111,7 @@
         const s = OC.settings;
         const ignored = reason && s.ignoreBumps;
         if (!ignored && (s.impactMode === 'sensitive' || dv >= s.impactThreshold)) st.impactUntil = now + 1500;
-        if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir);
+        if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir, reason === 'landing');
       }
       st.lastImpacts = ev.impacts;
     }

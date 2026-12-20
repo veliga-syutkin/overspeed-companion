@@ -220,8 +220,11 @@ follows the dashboard's size, opacity and lock, and hides with the
   mode of a cylinder, about 3.6 Hz, lightly damped), so a sudden change of
   direction, a stab of the brakes or a flick done roughly makes it
   overshoot; a steady corner, however fast, does not. Contacts (the game's
-  own impact events) throw it, by how hard they are; hard landings splash
-  it. The game's grip is an arcade one (2 to 5 g in fast corners), so the
+  own impact events) throw it, by how hard they are. Jumps and crests
+  are forgiven: the cup holds still while the wheels are off or nearly (the
+  game's gravity is about 3 g, and the grip drops to nothing there), and
+  only a big landing (coming down faster than 8 m/s) splashes it a little,
+  enough to spill a cup already sloshing. The game's grip is an arcade one (2 to 5 g in fast corners), so the
   cup is scaled to it, and the one or two-frame spikes of the game's
   acceleration (a bump, the physics engine) are filtered out.
 - **Score**: the water left, in % (`CLEAN` while nothing has spilled; a
