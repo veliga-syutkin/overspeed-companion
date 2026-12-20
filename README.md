@@ -70,7 +70,13 @@ nothing else to install):
    - **Chrome** (and Chromium browsers): open `chrome://extensions` → turn
      on *Developer mode* (top right) → *Load unpacked* → pick the `addon`
      folder. It stays installed; keep the folder. Chrome warns about the
-     `browser_specific_settings` key: it is for Firefox, ignore it.
+     `browser_specific_settings` key and `background.scripts`: they are for
+     Firefox, ignore them (the packages below have none).
+
+**Packages, one per browser** (to publish, or to install a clean copy):
+`python3 tools/package.py` writes `dist/overspeed-companion-<version>-firefox.zip`
+and `…-chrome.zip` from the files git tracks under `addon/`, each with only
+its browser's manifest keys.
 3. Open [nfsu2.xyz](https://nfsu2.xyz) and press Play: the dashboard and
    the panel appear over the game.
 
