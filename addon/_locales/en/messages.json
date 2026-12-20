@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "Overspeed Companion for U2Revived",
+    "description": "Add-on name (not translated)."
+  },
+  "extShortName": {
+    "message": "Overspeed",
+    "description": "Short name, 12 characters at most."
+  },
+  "extDescription": {
+    "message": "AE86 overspeed chime, retro dashboard, water cup and race logger for Underground 2 Revived (nfsu2.xyz), on its official feed.",
+    "description": "Store and add-on manager description, 132 characters at most (Edge)."
+  },
+  "actionTitle": {
+    "message": "Overspeed Companion: show or hide the panel",
+    "description": "Toolbar button tooltip."
+  }
+}

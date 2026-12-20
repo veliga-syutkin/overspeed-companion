@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "Overspeed Companion for U2Revived",
+    "description": "Add-on name (not translated)."
+  },
+  "extShortName": {
+    "message": "Overspeed",
+    "description": "Short name, 12 characters at most."
+  },
+  "extDescription": {
+    "message": "Aviso sonoro de velocidade do AE86, painel retrô, copo d'água e logs de corrida para Underground 2 Revived (nfsu2.xyz).",
+    "description": "Store and add-on manager description, 132 characters at most (Edge)."
+  },
+  "actionTitle": {
+    "message": "Overspeed Companion: mostrar ou ocultar o painel",
+    "description": "Toolbar button tooltip."
+  }
+}

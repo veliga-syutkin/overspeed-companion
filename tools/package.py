@@ -9,7 +9,8 @@ under addon/:
 addon/manifest.json keeps both browsers' keys, so the folder loads as it is
 in either for development. Each package keeps only its browser's:
   Firefox: background.scripts (no service_worker), browser_specific_settings;
-  Chrome:  background.service_worker (no scripts), no browser_specific_settings.
+  Chrome:  background.service_worker (no scripts), no browser_specific_settings,
+           no _locales/eo (Chrome and Edge do not accept Esperanto).
 
 Usage: python3 tools/package.py
 """
@@ -22,6 +23,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ADDON = ROOT / 'addon'
 DIST = ROOT / 'dist'
+# Locales Chrome and Edge refuse (not in their list of store languages):
+# Esperanto stays in the add-on's own panel translations, Firefox only here.
+CHROME_SKIP = ('_locales/eo/',)
 
 
 def manifest_for(base, browser):
@@ -45,6 +49,8 @@ def main():
         out = DIST / f'overspeed-companion-{version}-{browser}.zip'
         with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
             for name in files:
+                if browser == 'chrome' and name.startswith(CHROME_SKIP):
+                    continue
                 if name == 'manifest.json':
                     text = json.dumps(manifest_for(base, browser), indent=2, ensure_ascii=False) + '\n'
                     z.writestr(name, text)
