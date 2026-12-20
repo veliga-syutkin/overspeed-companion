@@ -3,10 +3,6 @@
     "message": "Overspeed Companion for U2Revived",
     "description": "Add-on name (not translated)."
   },
-  "extShortName": {
-    "message": "Overspeed",
-    "description": "Short name, 12 characters at most."
-  },
   "extDescription": {
     "message": "Rapidec-sonsignalo de AE86, retroa instrumentpanelo, glaso da akvo kaj vetkuraj protokoloj por Underground 2 Revived (nfsu2.xyz).",
     "description": "Store and add-on manager description, 132 characters at most (Edge)."

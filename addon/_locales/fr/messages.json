@@ -3,10 +3,6 @@
     "message": "Overspeed Companion for U2Revived",
     "description": "Add-on name (not translated)."
   },
-  "extShortName": {
-    "message": "Overspeed",
-    "description": "Short name, 12 characters at most."
-  },
   "extDescription": {
     "message": "Carillon de survitesse de l'AE86, tableau de bord rétro, verre d'eau et logs de course pour Underground 2 Revived (nfsu2.xyz).",
     "description": "Store and add-on manager description, 132 characters at most (Edge)."

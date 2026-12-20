@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "short_name": "__MSG_extShortName__",
-  "version": "3.0.9",
+  "short_name": "Overspeed",
+  "version": "3.0.10",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "homepage_url": "https://github.com/veliga-syutkin/overspeed-companion",
