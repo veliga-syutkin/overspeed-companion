@@ -11,7 +11,9 @@ OC.panel = {
     const h = (text, vars) => OC.t(text, vars).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const langs = [['auto', OC.t('browser language')]].concat(OC.LANGS)
       .map(([c, name]) => `<option value="${c}">${h(name)}</option>`).join('');
-    el.innerHTML = `
+    // Built from static text (translations escaped by h()), parsed apart and
+    // moved in: no innerHTML.
+    const html = `
       <div class="oc-title"><b>OVERSPEED COMPANION</b><span>for U2Revived</span>
         <button class="oc-x" title="${h('Close (the toolbar button opens it again)')}">×</button></div>
       <div class="oc-body">
@@ -98,6 +100,7 @@ OC.panel = {
         <div class="oc-note" data-f="keyNote"></div>
         </div>
       </div>`;
+    el.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
     root.appendChild(el);
     this.el = el;
     el.querySelectorAll('[data-f]').forEach((n) => { this.f[n.dataset.f] = n; });
