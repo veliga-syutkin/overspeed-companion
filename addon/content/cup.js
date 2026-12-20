@@ -46,7 +46,9 @@ OC.cup = (() => {
   const SPLASH_FROM = 8;   // m/s, landings coming down faster than this splash
   const SPLASH = 0.012;    // slope per m/s above SPLASH_FROM (26.8 m/s, a big jump: 0.22,
                            // the rim from a still surface)
-  const LANDING_HIT = 0.3; // a contact on landing: the share of it that throws the water
+  const LANDING_HIT = 0.3; // a contact on landing: the share of it that throws the water,
+  const LANDING_UP_TO = 12; // up to this dv (m/s; wheel contacts seen: 2 to 9); a crash
+                            // that happens to come on a landing counts beyond it in full
   const SPILL_ML = 0.5;
   // Brushing the rim (within 1.5 mm of it, or going over by less than a
   // spill): the water turns orange a moment, a warning that costs nothing.
@@ -158,7 +160,7 @@ OC.cup = (() => {
   // On landing, the wheels' contact pushes sideways too: a share of it only.
   cup.hit = (dv, dir, landing) => {
     if (cup.state !== 'running' || !Array.isArray(dir)) return;
-    if (landing) dv *= LANDING_HIT;
+    if (landing) dv = LANDING_HIT * Math.min(dv, LANDING_UP_TO) + Math.max(0, dv - LANDING_UP_TO);
     const w = omega();
     cup.vx -= w * w * dv * (Number(dir[0]) || 0) / GAME_G;
     cup.vy -= w * w * dv * (Number(dir[1]) || 0) / GAME_G;
