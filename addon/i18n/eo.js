@@ -269,4 +269,5 @@ OC.I18N.eo = {
   "Gauges and lamps": "Mezuriloj kaj lampoj",
   "Recording": "Registrado",
   "Another player's logs": "Protokoloj de alia ludanto",
+  "{key} moved here; \"{action}\" has no key now.": "{key} movita ĉi tien; „{action}“ ne plu havas klavon.",
 };

@@ -269,4 +269,5 @@ OC.I18N.pt = {
   "Gauges and lamps": "Medidores e luzes",
   "Recording": "Gravação",
   "Another player's logs": "Logs de outro jogador",
+  "{key} moved here; \"{action}\" has no key now.": "{key} movida para cá; \"{action}\" ficou sem tecla.",
 };

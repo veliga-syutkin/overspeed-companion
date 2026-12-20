@@ -269,4 +269,5 @@ OC.I18N.ja = {
   "Gauges and lamps": "メーターとランプ",
   "Recording": "記録",
   "Another player's logs": "他のプレイヤーのログ",
+  "{key} moved here; \"{action}\" has no key now.": "{key} をここに移しました。「{action}」のキーはなくなりました。",
 };

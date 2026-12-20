@@ -269,4 +269,5 @@ OC.I18N.fr = {
   "Gauges and lamps": "Jauges et voyants",
   "Recording": "Enregistrement",
   "Another player's logs": "Logs d'un autre joueur",
+  "{key} moved here; \"{action}\" has no key now.": "{key} déplacée ici ; « {action} » n'a plus de touche.",
 };

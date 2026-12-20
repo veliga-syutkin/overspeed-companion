@@ -231,8 +231,9 @@ follows the dashboard's size, opacity and lock, and hides with the
 - **In the log**: `CUP START`, `CUP SPILL ml=… left=…%` (where it went
   over), `CUP END left=…% spilled=…ml spills=…`.
 - Its hotkey is not set by default: every free key is already taken; give
-  it one in the *Hotkeys* tab (free one first, for instance the test sound's
-  *Pause*).
+  it one in the *Hotkeys* tab, for instance *Pause*: a key already used by
+  another action moves over, and that action is left without one (the test
+  sound keeps its button in the panel).
 
 ## Speed logs
 

@@ -269,4 +269,5 @@ OC.I18N.ru = {
   "Gauges and lamps": "Шкалы и лампы",
   "Recording": "Запись",
   "Another player's logs": "Логи другого игрока",
+  "{key} moved here; \"{action}\" has no key now.": "{key} переназначена сюда; у «{action}» больше нет клавиши.",
 };

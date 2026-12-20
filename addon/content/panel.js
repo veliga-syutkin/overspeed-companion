@@ -278,11 +278,15 @@ OC.panel = {
     if (this.f.carName && this.f.carName.placeholder !== hint) this.f.carName.placeholder = hint;
   },
 
-  showKeys() {
-    const names = { chime: OC.t('Chime on/off'), logging: OC.t('Logging on/off'), test: OC.t('Test sound'),
+  keyNames() {
+    return { chime: OC.t('Chime on/off'), logging: OC.t('Logging on/off'), test: OC.t('Test sound'),
       mark: OC.t('Mark this moment in the log (a flag in the analysis)'),
       view: OC.t('Next view (dashboard / panel / both / none)'),
       cup: OC.t('Water cup on/off (any time; a race keeps its own)') };
+  },
+
+  showKeys() {
+    const names = this.keyNames();
     const box = this.f.keys;
     box.replaceChildren();
     for (const [action, title] of Object.entries(names)) {
@@ -305,13 +309,17 @@ OC.panel = {
     } else if (OC.isReservedKey(code)) {
       this.f.keyNote.textContent = OC.t('{key} is used by the game or the browser. Free keys: {keys}.', { key: OC.keyLabel(code), keys: OC.FREE_KEYS });
       return true;
-    } else if (Object.entries(OC.settings.keys).some(([a, k]) => a !== this.waitingKey && k === code)) {
-      this.f.keyNote.textContent = OC.t('{key} is already used here.', { key: OC.keyLabel(code) });
-      return true;
     } else {
-      OC.set({ keys: Object.assign({}, OC.settings.keys, { [this.waitingKey]: code }) });
+      // A key taken by another action moves here; that action is left without one.
+      const keys = Object.assign({}, OC.settings.keys);
+      const other = Object.keys(keys).find((a) => a !== this.waitingKey && keys[a] === code);
+      if (other) keys[other] = '';
+      keys[this.waitingKey] = code;
       this.waitingKey = null;
-      this.f.keyNote.textContent = OC.t('The game sees these keys too: use keys it does not use ({keys}).', { keys: OC.FREE_KEYS });
+      OC.set({ keys });
+      this.f.keyNote.textContent = other
+        ? OC.t('{key} moved here; "{action}" has no key now.', { key: OC.keyLabel(code), action: this.keyNames()[other] })
+        : OC.t('The game sees these keys too: use keys it does not use ({keys}).', { keys: OC.FREE_KEYS });
     }
     this.showKeys();
     return true;
