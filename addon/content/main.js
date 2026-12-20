@@ -189,13 +189,14 @@
     if (inRace && !st.inRace) st.nosSeen = Number(m.nitrous) > 0;
     // The water cup: filled at the start of the races ticked in the panel,
     // kept until that race's end however long it lasts.
-    if (inRace && !st.inRace && (OC.settings.cupRaces || {})[kind]) {
-      OC.cup.stop(m);
-      OC.cup.start('race', kind, m);
-    } else if (!inRace && st.inRace && OC.cup.source === 'race') OC.cup.stop(m);
+    // Its start goes in the race's log: filled once that log is open.
+    const fill = inRace && !st.inRace && (OC.settings.cupRaces || {})[kind]
+      ? () => { OC.cup.stop(st.car); OC.cup.start('race', kind, st.car); } : null;
+    if (!inRace && st.inRace && OC.cup.source === 'race') OC.cup.stop(m);
     if (inRace && !st.inRace && !OC.logger.active && OC.settings.autoLog) {
-      OC.logger.start(kind).then(() => { st.autoLogging = OC.logger.active; });
-    } else if (!inRace && st.inRace && st.autoLogging) {
+      OC.logger.start(kind).then(() => { st.autoLogging = OC.logger.active; if (fill) fill(); });
+    } else if (fill) fill();
+    if (!inRace && st.inRace && st.autoLogging) {
       st.autoLogging = false;
       OC.logger.stop();
     }
