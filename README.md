@@ -40,6 +40,9 @@ Electronic Arts or Toyota.*
   their ghosts racing each other on the map, between your own runs or
   against other players; in the add-on, and in more depth with the Python
   tools (course history and progress).
+- **A water cup**, like the tofu delivery's paper cup: drive smoothly
+  enough not to spill it. Filled at the start of the races you choose, or
+  at any time with its hotkey.
 - Hotkeys.
 - **In 7 languages**: English, French, Russian, Portuguese (Brazil),
   Japanese, Spanish and Esperanto (the panel and the analysis; the
@@ -77,8 +80,10 @@ nothing else to install):
   full screen). The small button in its top-right corner shows or hides the
   panel.
 - **Panel**: settings, drawn in the page too; drag it by its title bar. The
-  add-on's toolbar button shows or hides it. Click a part's title to fold
-  or unfold it (remembered). The 🌐 menu at its top picks the language of
+  add-on's toolbar button shows or hides it. Its settings are in tabs
+  (*Chime*, *Dashboard*, *Water cup*, *Logs*, *Hotkeys*): click the open
+  tab again to fold them all away; the parts inside a tab fold too
+  (remembered). The 🌐 menu at its top picks the language of
   the panel and the analysis page (by default, the browser's).
   - *Chime*: armed or not, start and stop speeds, volume, test, sound (the
     default kin-kon, or any audio file of yours);
@@ -198,6 +203,36 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
 - At night the lit segments dim by *Night dim*, like a real dashboard with
   the headlights on: the game's own night sky, or the sun below the horizon
   with the Daytime mod (read from the game's view feed).
+
+### The water cup
+
+A paper cup of water in its own little window (drag it where you want; it
+follows the dashboard's size, opacity and lock, and hides with the
+*nothing* view). Drive smoothly enough not to spill it.
+
+- **When**: filled at the start of each race of the kinds ticked in the
+  *Water cup* tab (all but drag by default), and kept until that race's
+  finish, however long, resets included. At any other time (free roam), its
+  hotkey or *Cup on/off* starts a cup, and the same key ends it. The cup
+  only moves while you drive: not on the grid's countdown, in a pause or a
+  menu.
+- **What spills it**: the water sloshes like a real cup's (the first slosh
+  mode of a cylinder, about 3.6 Hz, lightly damped), so a sudden change of
+  direction, a stab of the brakes or a flick done roughly makes it
+  overshoot; a steady corner, however fast, does not. Contacts (the game's
+  own impact events) throw it, by how hard they are; hard landings splash
+  it. The game's grip is an arcade one (2 to 5 g in fast corners), so the
+  cup is scaled to it, and the one or two-frame spikes of the game's
+  acceleration (a bump, the physics engine) are filtered out.
+- **Score**: the water left, in % (`CLEAN` while nothing has spilled; a
+  spill counts from 0.5 ml), the spills and the ml lost.
+- **Settings**: the gap between the water and the rim (2 to 30 mm, 8 by
+  default: less is harder), **Bunta mode** (one spill ends the run).
+- **In the log**: `CUP START`, `CUP SPILL ml=… left=…%` (where it went
+  over), `CUP END left=…% spilled=…ml spills=…`.
+- Its hotkey is not set by default: every free key is already taken; give
+  it one in the *Hotkeys* tab (free one first, for instance the test sound's
+  *Pause*).
 
 ## Speed logs
 
@@ -395,6 +430,9 @@ We use **216 / 212**. (The simulation and the threshold charts are in the
 ## Credits
 
 - Car data: U2Revived's "view and car feeds" for browser extensions.
+- Water cup: its slosh model is ported from tndkn1's
+  [Water Cup](https://github.com/tndkn1/water_in_cup) for Assetto Corsa
+  (MIT License, Copyright (c) 2026 tndkn1).
 - Chime sound: [*Chime-Strong*](https://freesound.org/people/drooler/sounds/660862/)
   by [drooler](https://freesound.org/people/drooler/) on Freesound (CC0), a
   recording of a real Toyota 86640-12070 speed chime, the "kin-kon" of the

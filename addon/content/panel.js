@@ -18,8 +18,10 @@ OC.panel = {
         <div class="oc-status" data-f="feed"></div>
         <div class="oc-status" data-f="speed"></div>
         <div class="oc-row">🌐 <select data-f="lang">${langs}</select></div>
+        <nav class="oc-tabs">${[['chime', 'Chime'], ['dash', 'Dashboard'], ['cup', 'Water cup'], ['logs', 'Logs'], ['keys', 'Hotkeys']]
+          .map(([k, t]) => `<button data-tab="${k}">${h(t)}</button>`).join('')}</nav>
 
-        <h3 data-s="chime">${h('Chime')}</h3><div class="oc-sec" data-sec="chime">
+        <div class="oc-pane" data-pane="chime">
         <label class="oc-row"><input type="checkbox" data-f="armed"> ${h('Chime armed')}</label>
         <div class="oc-row">${h('Starts at')} <input type="number" min="1" max="500" data-f="activateKmh"> <span data-f="unitA"></span>,
           ${h('stops at')} <input type="number" min="0" max="499" data-f="deactivateKmh"> <span data-f="unitB"></span></div>
@@ -30,48 +32,68 @@ OC.panel = {
           <input type="file" accept="audio/*" data-f="soundFile" hidden></div>
         </div>
 
-        <h3 data-s="dash">${h('Dashboard')}</h3><div class="oc-sec" data-sec="dash">
+        <div class="oc-pane" data-pane="dash">
+        <h4 data-s="dashView">${h('Display')}</h4><div data-sec="dashView">
         <label class="oc-row"><input type="checkbox" data-f="dashVisible"> ${h('Show the dashboard')}</label>
         <div class="oc-row">${h('Size')} <input type="number" min="25" max="400" data-f="dashScale"> %
           ${h('Opacity')} <input type="number" min="20" max="100" data-f="dashOpacity"> %
           ${h('Night dim')} <input type="number" min="0" max="80" data-f="nightDim"> %</div>
         <div class="oc-row">${h('Speed in')} <select data-f="units"><option value="kmh">km/h</option>
           <option value="mph">mph</option></select></div>
+        <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
+        <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
+        </div>
+        <h4 data-s="dashColours">${h('Colours')}</h4><div data-sec="dashColours">
         <div class="oc-row">${h('Colours:')} ${h('speed')} <select data-f="colSpeed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ${h('overspeed')} <select data-f="colOverspeed" title="${h('The speed while the chime rings, and the OVERSPEED lamp')}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ${h('gear')} <select data-f="colGear">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
         <div class="oc-row" title="${h('The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)')}">${h('nitrous')} ×1.0 <select data-f="colNos">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ×1.4 <select data-f="colNos14">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ×1.7 <select data-f="colNos17">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
+        </div>
+        <h4 data-s="dashGauges">${h('Gauges and lamps')}</h4><div data-sec="dashGauges">
         <div class="oc-row">${h('Nitrous stock')} <select data-f="nosDecimals">
           <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option><option value="pts">1500 ${h('points')}</option></select></div>
-        <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
         <div class="oc-row">${h('IMPACT lamp')}
           <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> ${h('hits')}</label>
           <label><input type="radio" name="oc-impact" value="sensitive" data-f="impactSensitive"> ${h('any contact')}</label></div>
-        <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
+        </div>
         </div>
 
-        <h3 data-s="logs">${h('Logs')}</h3><div class="oc-sec" data-sec="logs">
+        <div class="oc-pane" data-pane="cup">
+        <label class="oc-row"><input type="checkbox" data-f="cupVisible"> ${h('Show the water cup')}</label>
+        <div class="oc-row">${h('Fill it at the start of:')}
+          ${['circuit', 'sprint', 'drag', 'drift', 'streetx', 'url', 'outrun'].map((k) => `<label><input type="checkbox" data-cup="${k}"> ${k}</label>`).join(' ')}</div>
+        <div class="oc-row" title="${h('Less is harder')}">${h('Gap to the rim')} <input type="number" min="2" max="30" data-f="cupFreeboard"> mm</div>
+        <label class="oc-row"><input type="checkbox" data-f="cupBunta"> ${h('Bunta mode (one spill ends the run)')}</label>
+        <div class="oc-row"><button data-f="cupButton" title="${h("A cup at any time (cup hotkey); a race's cup is kept until its finish")}">${h('Cup on/off')}</button></div>
+        <div class="oc-note" data-f="cupNote"></div>
+        </div>
+
+        <div class="oc-pane" data-pane="logs">
+        <h4 data-s="logRec">${h('Recording')}</h4><div data-sec="logRec">
         <label class="oc-row"><input type="checkbox" data-f="autoLog"> ${h('Log each race (start to finish)')}</label>
         <div class="oc-row">${h('Car')} <input type="text" maxlength="40" data-f="carName" class="oc-wide"
           title="${h("The car's name in your logs; your courses and their history are kept per car. Empty: the game's name for it.")}"></div>
         <div class="oc-row">${h('Keep my last')} <input type="number" min="5" max="500" data-f="logKeep"> ${h('logs,')}
           <select data-f="logHz" title="${h('More lines place the braking points closer (a line every 3.5 m at 250 km/h at 20 per second), for bigger logs')}">
           <option value="20">20</option><option value="30">30</option><option value="60">60</option></select> ${h('lines per second')}</div>
+        </div>
         <div class="oc-row"><button data-f="logButton">${h('Start logging')}</button>
           <button data-f="lastButton" title="${h('Your latest run against your best one on the same course')}">${h('Analyse last run')}</button>
           <button data-f="analyseButton">${h('Analyse runs…')}</button>
           <button data-f="exportAllButton">${h('Export all')}</button></div>
-        <div class="oc-row">${h("Another player's logs:")} <input type="text" placeholder="${h('their name')}" maxlength="20"
+        <h4 data-s="logShare">${h("Another player's logs")}</h4><div data-sec="logShare">
+        <div class="oc-row"><input type="text" placeholder="${h('their name')}" maxlength="20"
           data-f="importName"> <button data-f="importButton"
           title="${h('Log files, or their Export all zip file; several at once')}">${h('Import…')}</button>
           <input type="file" accept=".log,.zip,text/plain,application/zip" multiple data-f="importFile" hidden></div>
+        </div>
         <div class="oc-note" data-f="logNote"></div>
         <div class="oc-logs" data-f="logs"></div>
         </div>
 
-        <h3 data-s="keys">${h('Hotkeys')}</h3><div class="oc-sec" data-sec="keys">
+        <div class="oc-pane" data-pane="keys">
         <div class="oc-keys" data-f="keys"></div>
         <div class="oc-note" data-f="keyNote"></div>
         </div>
@@ -79,7 +101,11 @@ OC.panel = {
     root.appendChild(el);
     this.el = el;
     el.querySelectorAll('[data-f]').forEach((n) => { this.f[n.dataset.f] = n; });
-    el.querySelectorAll('h3[data-s]').forEach((h) => {
+    el.querySelectorAll('[data-tab]').forEach((b) => {
+      // A tab shows its settings; the open tab, clicked again, folds them away.
+      b.onclick = () => OC.set({ panelTab: OC.settings.panelTab === b.dataset.tab ? '' : b.dataset.tab });
+    });
+    el.querySelectorAll('h4[data-s]').forEach((h) => {
       h.onclick = () => OC.set({ folded: Object.assign({}, OC.settings.folded, { [h.dataset.s]: !OC.settings.folded[h.dataset.s] }) });
     });
     this.f.keyNote.textContent = OC.t('The game sees these keys too: use keys it does not use ({keys}).', { keys: OC.FREE_KEYS });
@@ -121,7 +147,14 @@ OC.panel = {
       f.carName.value = f.carName.value.replace(/[\t\n\r]/g, ' ').trim();
       OC.set({ carName: f.carName.value });
     };
-    f.resetPlaces.onclick = () => OC.set({ dashPos: null, panelPos: null });
+    f.resetPlaces.onclick = () => OC.set({ dashPos: null, panelPos: null, cupPos: null });
+    number('cupFreeboard', 2, 30);
+    f.cupVisible.onchange = () => OC.set({ cupVisible: f.cupVisible.checked });
+    f.cupBunta.onchange = () => OC.set({ cupBunta: f.cupBunta.checked });
+    f.cupButton.onclick = () => OC.toggleCup();
+    this.el.querySelectorAll('[data-cup]').forEach((box) => {
+      box.onchange = () => OC.set({ cupRaces: Object.assign({}, s().cupRaces, { [box.dataset.cup]: box.checked }) });
+    });
     f.activateKmh.addEventListener('change', () => {
       if (s().deactivateKmh >= s().activateKmh) OC.set({ deactivateKmh: Math.max(0, Math.round((s().activateKmh - step()) * 10) / 10) });
       this.fill();
@@ -222,13 +255,20 @@ OC.panel = {
     f.impactNormal.checked = s.impactMode !== 'sensitive';
     f.impactSensitive.checked = s.impactMode === 'sensitive';
     f.autoLog.checked = s.autoLog;
+    f.cupVisible.checked = s.cupVisible;
+    f.cupBunta.checked = s.cupBunta;
+    if (this.el.getRootNode().activeElement !== f.cupFreeboard) f.cupFreeboard.value = s.cupFreeboard;
+    this.el.querySelectorAll('[data-cup]').forEach((box) => { box.checked = !!(s.cupRaces || {})[box.dataset.cup]; });
     this.showKeys();
     this.showFolds();
   },
 
   showFolds() {
     const folded = OC.settings.folded || {};
-    this.el.querySelectorAll('h3[data-s]').forEach((h) => h.classList.toggle('oc-folded', !!folded[h.dataset.s]));
+    const tab = OC.settings.panelTab;
+    this.el.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('oc-on', b.dataset.tab === tab));
+    this.el.querySelectorAll('[data-pane]').forEach((d) => { d.style.display = d.dataset.pane === tab ? '' : 'none'; });
+    this.el.querySelectorAll('h4[data-s]').forEach((h) => h.classList.toggle('oc-folded', !!folded[h.dataset.s]));
     this.el.querySelectorAll('[data-sec]').forEach((d) => { d.style.display = folded[d.dataset.sec] ? 'none' : ''; });
   },
 
@@ -241,7 +281,8 @@ OC.panel = {
   showKeys() {
     const names = { chime: OC.t('Chime on/off'), logging: OC.t('Logging on/off'), test: OC.t('Test sound'),
       mark: OC.t('Mark this moment in the log (a flag in the analysis)'),
-      view: OC.t('Next view (dashboard / panel / both / none)') };
+      view: OC.t('Next view (dashboard / panel / both / none)'),
+      cup: OC.t('Water cup on/off (any time; a race keeps its own)') };
     const box = this.f.keys;
     box.replaceChildren();
     for (const [action, title] of Object.entries(names)) {

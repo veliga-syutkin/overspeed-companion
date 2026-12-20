@@ -65,8 +65,10 @@
     OC.logger.sample(m, Date.now());
     const kmh = 3.6 * (m.speed || 0);
     updateImpacts(m, now);
+    OC.cup.update(m, now);
     if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
     autoLog(m);
+    OC.cup.animate();
     // Only while the player drives: no chime in menus, pause, replays...
     const driving = m.car && (m.state || {}).driving;
     OC.chime.update(driving ? kmh : 0);
@@ -108,6 +110,7 @@
         const s = OC.settings;
         const ignored = reason && s.ignoreBumps;
         if (!ignored && (s.impactMode === 'sensitive' || dv >= s.impactThreshold)) st.impactUntil = now + 1500;
+        if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir);
       }
       st.lastImpacts = ev.impacts;
     }
@@ -115,6 +118,7 @@
       if (st.lastLandings !== null && ev.landings > st.lastLandings) {
         OC.logger.event(`LANDING air=${(Number(ev.landingAir) || 0).toFixed(2)} down=${(Number(ev.landingSpeed) || 0).toFixed(1)}`,
           3.6 * (m.speed || 0));
+        OC.cup.land(Number(ev.landingSpeed) || 0);
       }
       st.lastLandings = ev.landings;
     }
@@ -156,6 +160,12 @@
     const kind = String((m.race || {}).kind || 'none');
     const inRace = !!state.race && kind !== 'none' && kind !== 'dyno' && !state.finished;
     if (inRace && !st.inRace) st.nosSeen = Number(m.nitrous) > 0;
+    // The water cup: filled at the start of the races ticked in the panel,
+    // kept until that race's end however long it lasts.
+    if (inRace && !st.inRace && (OC.settings.cupRaces || {})[kind]) {
+      OC.cup.stop(m);
+      OC.cup.start('race', kind, m);
+    } else if (!inRace && st.inRace && OC.cup.source === 'race') OC.cup.stop(m);
     if (inRace && !st.inRace && !OC.logger.active && OC.settings.autoLog) {
       OC.logger.start(kind).then(() => { st.autoLogging = OC.logger.active; });
     } else if (!inRace && st.inRace && st.autoLogging) {
@@ -164,6 +174,16 @@
     }
     st.inRace = inRace;
   }
+
+  // The cup hotkey (and the panel's button): a cup at any time, stopped by
+  // the same key. A race's cup is kept until its finish.
+  OC.toggleCup = () => {
+    const note = (text) => { if (OC.panel.f.cupNote) OC.panel.f.cupNote.textContent = text; };
+    if (OC.cup.active() && OC.cup.source === 'race') { note(OC.t("The race's cup is kept until its finish.")); return; }
+    if (OC.cup.active()) OC.cup.stop(st.car);
+    else OC.cup.start('free', '', st.car);
+    note('');
+  };
 
   OC.toggleLogging = () => {
     st.autoLogging = false;
@@ -240,6 +260,7 @@
 
   OC.refresh = () => {
     OC.dash.render(OC.dashData());
+    if (!OC.cup.active()) OC.cup.render();
     OC.panel.status(feedText(), speedText(), OC.logger.active);
     if (OC.panel.el && OC.settings.panelOpen) OC.panel.showCar(feedOk() && st.car && st.car.car ? st.car.carModel : null);
   };
@@ -276,6 +297,7 @@
     else if (e.code === keys.test) OC.chime.test();
     else if (e.code === keys.view) nextView();
     else if (e.code === keys.mark) markMoment();
+    else if (e.code === keys.cup) OC.toggleCup();
   }, true);
   window.addEventListener('pointerdown', () => OC.chime.unlock(), true);
 
@@ -336,6 +358,8 @@
 
   const STYLE = `
     :host { all: initial; }
+    .oc-cup { position: fixed; z-index: 2147483647; pointer-events: auto; border: 3px solid #26262e; background: #07090b;
+      cursor: move; line-height: 0; user-select: none; }
     .oc-dash, .oc-panel { position: fixed; z-index: 2147483647; pointer-events: auto; }
     .oc-dash { border: 3px solid #26262e; background: #07090b; cursor: move; line-height: 0; user-select: none; }
     .oc-panel { width: 440px; max-height: calc(100vh - 20px); overflow: auto; background: #17171d; color: #eeeef5;
@@ -346,10 +370,15 @@
     .oc-title span { color: #aaaabd; flex: 1; }
     .oc-x { background: none; border: none; color: #aaaabd; font-size: 18px; cursor: pointer; }
     .oc-body { padding: 4px 12px 12px; }
-    h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9b7bff; }
-    h3[data-s] { cursor: pointer; user-select: none; }
-    h3[data-s]::before { content: '▾ '; }
-    h3.oc-folded::before { content: '▸ '; }
+    .oc-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0 6px; border-bottom: 1px solid #393946; }
+    .oc-tabs button { border: none; border-radius: 4px 4px 0 0; background: none; color: #aaaabd; padding: 4px 9px;
+      font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    .oc-tabs button:hover { background: #22222b; color: #eeeef5; }
+    .oc-tabs button.oc-on { background: #2b2b36; color: #9b7bff; }
+    h4 { margin: 10px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8a8aa0;
+      cursor: pointer; user-select: none; }
+    h4::before { content: '▾ '; }
+    h4.oc-folded::before { content: '▸ '; }
 
     .oc-row { display: block; margin: 4px 0; }
     .oc-status { color: #aaaabd; }
@@ -387,10 +416,11 @@
       });
     }
     OC.dash.create(root);
+    OC.cup.create(root);
     OC.panel.create(root);
     placeHost();
     document.addEventListener('fullscreenchange', placeHost);
-    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.panel.applyLayout(); });
+    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.cup.applyLayout(); OC.panel.applyLayout(); });
     OC.onChange(() => { OC.panel.fill(); OC.refresh(); });
     setInterval(OC.refresh, 50);
   }

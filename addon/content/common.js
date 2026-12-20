@@ -39,10 +39,17 @@ OC.DEFAULTS = {
   logKeep: 20,               // own logs kept (oldest deleted)
   logHz: 20,                 // lines per second at most
   carName: '',               // the car's name in the logs; empty = the game's model name
-  // Panel sections folded
-  folded: { chime: false, dash: false, logs: false, keys: true },
+  // Water cup (content/cup.js)
+  cupVisible: true,
+  cupRaces: { circuit: true, sprint: true, drag: false, drift: true, streetx: true, url: true, outrun: true },
+  cupBunta: false,           // one spill ends the run
+  cupFreeboard: 8,           // mm between the water and the rim, 2 to 30: less is harder
+  cupPos: null,
+  // Panel: the tab shown ('' = all folded) and the parts folded inside the tabs
+  panelTab: 'dash',
+  folded: { dashView: false, dashColours: true, dashGauges: false, logRec: false, logShare: true },
   // Hotkeys (KeyboardEvent.code). The game sees them too: keys it does not use.
-  keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock' },
+  keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock', cup: '' },
 };
 
 OC.settings = JSON.parse(JSON.stringify(OC.DEFAULTS));
@@ -60,6 +67,7 @@ OC.loadSettings = async function () {
   }
   OC.settings.folded = Object.assign({}, OC.DEFAULTS.folded, stored.folded || {});
   OC.settings.colors = Object.assign({}, OC.DEFAULTS.colors, stored.colors || {});
+  OC.settings.cupRaces = Object.assign({}, OC.DEFAULTS.cupRaces, stored.cupRaces || {});
 };
 
 let saveTimer = null;
