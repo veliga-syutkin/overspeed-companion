@@ -33,12 +33,16 @@ OC.cup = (() => {
   const MAX_SLOPE = 1.5;
   const SUBSTEP = 0.002;   // s
   const MEDIAN = 5;        // frames
-  // The game's gravity is about 30 m/s² (falling, accel reads -27 to -32 up).
-  // With the wheels off or nearly (over a crest, in a jump), the grip, so the
-  // sideways acceleration, drops to 0 for 50-170 ms and snaps back on
-  // landing; the game's airborne flag is set for a third of those frames
-  // only. The cup holds still while the car is unloaded like this.
-  const UNLOADED = -15;    // m/s², accel up below this: wheels off or nearly
+  // `accel` is the car's own acceleration, gravity left out: on the ground the
+  // wheels hold the car up, in the air it reads -9.8 up, minus the game's
+  // aerodynamic downforce, which keeps pulling at speed even in the air (a
+  // jump measured -10 at 100 km/h, -28 above 210 km/h). Below about -10, the
+  // wheels carry nothing: over a crest or in a jump, the grip, so the sideways
+  // acceleration, drops to 0 for 50-170 ms and snaps back on landing, while
+  // the game's airborne flag is set for a third of those frames only. The cup
+  // holds still then (in a real car pulled down faster than it falls, the
+  // water would leave the cup: no fun).
+  const UNLOADED = -10;    // m/s², accel up below this: the wheels carry nothing
   const SPLASH_FROM = 8;   // m/s, landings coming down faster than this splash
   const SPLASH = 0.012;    // slope per m/s above SPLASH_FROM (26.8 m/s, a big jump: 0.22,
                            // the rim from a still surface)
