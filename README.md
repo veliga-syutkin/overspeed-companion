@@ -225,7 +225,8 @@ follows the dashboard's size, opacity and lock, and hides with the
   car's acceleration below -10 m/s² up: the game's downforce keeps pulling
   the car down at speed even in the air, and the grip drops to nothing), and
   only a big landing (coming down faster than 8 m/s) splashes it a little,
-  enough to spill a cup already sloshing. The game's grip is an arcade one (2 to 5 g in fast corners), so the
+  enough to spill a cup already sloshing. The water turns orange when it
+  brushes the rim (a warning, free), red when it really goes over. The game's grip is an arcade one (2 to 5 g in fast corners), so the
   cup is scaled to it, and the one or two-frame spikes of the game's
   acceleration (a bump, the physics engine) are filtered out.
 - **Score**: the water left, in % (`CLEAN` while nothing has spilled; a

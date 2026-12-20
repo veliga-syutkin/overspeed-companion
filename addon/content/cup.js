@@ -47,7 +47,10 @@ OC.cup = (() => {
   const SPLASH = 0.012;    // slope per m/s above SPLASH_FROM (26.8 m/s, a big jump: 0.22,
                            // the rim from a still surface)
   const LANDING_HIT = 0.3; // a contact on landing: the share of it that throws the water
-  const SPILL_ML = 0.5;    // a spill counts from this much (the slosh model lets a few
+  const SPILL_ML = 0.5;
+  // Brushing the rim (within 1.5 mm of it, or going over by less than a
+  // spill): the water turns orange a moment, a warning that costs nothing.
+  const NEAR = 0.0015, WARN_HOLD = 0.35;    // a spill counts from this much (the slosh model lets a few
                            // hundredths of ml over the rim on hard, clean corners)
 
   const ml = (h) => h * Math.PI * R_PHYS * R_PHYS * 1e6;
@@ -77,7 +80,7 @@ OC.cup = (() => {
 
   cup.start = (source, kind, m) => {
     Object.assign(cup, { state: 'running', source, kind: kind || '', sx: 0, sy: 0, vx: 0, vy: 0,
-      spills: 0, spilling: false, counted: false, episode: 0, hist: [[], []], lastAt: 0 });
+      spills: 0, spilling: false, counted: false, episode: 0, warn: 0, hist: [[], []], lastAt: 0 });
     cup.level = cup.full = fullLevel();
     OC.logger.event(`CUP START ${source === 'race' ? 'race=' + cup.kind : 'free'} rim=${Math.round(1000 * (CUP_H - cup.full))}mm${OC.settings.cupBunta ? ' bunta' : ''}`, speedOf(m));
     cup.render(true);
@@ -118,6 +121,7 @@ OC.cup = (() => {
     let mag = Math.hypot(cup.sx, cup.sy);
     if (mag > MAX_SLOPE) { cup.sx *= MAX_SLOPE / mag; cup.sy *= MAX_SLOPE / mag; mag = MAX_SLOPE; }
     const excess = mag * R_TOP - (CUP_H - cup.level);
+    cup.warn = excess > -NEAR ? WARN_HOLD : Math.max(0, cup.warn - dt);
     if (excess > 0) {
       spill(excess * SPILL_RATE * dt);
       const f = 1 - Math.min(1, 3 * dt);       // the water going over carries energy away
@@ -221,7 +225,8 @@ OC.cup = (() => {
       const j = (i + 1) % RING;
       path([bottom[i], bottom[j], contact[j], contact[i]]); g.fill(); g.stroke();
     }
-    path(contact); g.fillStyle = cup.spilling ? 'rgba(255,90,70,0.85)' : 'rgba(80,170,255,0.8)'; g.fill();
+    path(contact); g.fillStyle = cup.counted ? 'rgba(255,90,70,0.85)'
+      : cup.warn > 0 ? 'rgba(255,170,60,0.85)' : 'rgba(80,170,255,0.8)'; g.fill();
     g.strokeStyle = 'rgba(205,235,255,1)'; g.lineWidth = 1.5; g.stroke();
     path(outline); g.strokeStyle = '#efefe8'; g.lineWidth = 2; g.stroke();
     path(rim); g.lineWidth = 3; g.stroke();
