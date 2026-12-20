@@ -174,7 +174,9 @@
         check, el('span', { class: 'sw', style: `background:${run.colour}` }),
         el('span', {}, run.label + (run.best ? ' ★' : ''),
           run.gameLap ? el('span', { class: 'gl', title: t("the game's own time of this lap, line to line") },
-            ' ' + t('game {time}', { time: fmt(run.gameLap) })) : null),
+            ' ' + t('game {time}', { time: fmt(run.gameLap) })) : null,
+          run.cupLeft !== null && run.cupLeft !== undefined
+            ? el('span', { class: 'gl', title: t('water left in the cup at the end of the stretch') }, ` 💧${run.cupLeft}%`) : null),
         el('span', { class: 't' }, fmt(run.time)), gap);
       row.addEventListener('click', () => {
         if (run.best) return;
@@ -209,6 +211,9 @@
     const pedalCanvas = el('canvas');
     const steerCanvas = el('canvas');
     const slipCanvas = el('canvas');
+    const cupCanvas = el('canvas');
+    const hasCup = runs.some((r) => r.cup);
+    const hasHits = runs.some((r) => r.hits && r.hits.length);
     const hasSteer = runs.some((r) => r.steer);
     const hasSlip = runs.some((r) => r.slip);
     const cornersBox = el('div');
@@ -219,6 +224,9 @@
           + (runs.some((r) => r.marks && r.marks.length) ? ' ' + t('Flags (and diamonds on the map): the moments you marked '
           + 'with the mark hotkey.') : ''))),
       el('div', { class: 'card' }, el('h2', {}, t('Time gap to the best run (going up: losing time)')), gapCanvas),
+      hasCup && el('div', { class: 'card' }, el('h2', {}, t('Water cup (% left)')), cupCanvas,
+        el('div', { class: 'note' }, t('Dots: the spills, bigger for more water; the ml of the detailed run\'s.')
+          + (hasHits ? ' ' + t('On the map, red rings: contacts (walls, cars), bigger when harder; blue drops: spills.') : ''))),
       el('div', { class: 'card' }, el('h2', {}, runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous: best run (top) and the detailed run (bottom)')
         : t('Pedals: best run (top) and the detailed run (bottom)')), pedalCanvas,
         runs.some((r) => r.nos && r.nos.some((v) => v >= 1.2)) && el('div', { class: 'note' },
@@ -305,6 +313,24 @@
           if (r.off[i] < 0.5) continue;
           const [px, py] = toScreen(r.x[i], r.y[i], width, height);
           ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+        }
+      }
+      // Contacts: red rings, bigger when harder; spills: blue drops.
+      for (const r of runs) {
+        if (!state.visible.has(r.id)) continue;
+        for (const [d, dv] of r.hits || []) {
+          const [px, py] = toScreen(interp(r.d, r.x, d), interp(r.d, r.y, d), width, height);
+          ctx.fillStyle = '#ff4a3d33'; ctx.strokeStyle = '#ff4a3d'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, py, Math.min(16, 3 + dv / 2), 0, 7); ctx.fill(); ctx.stroke();
+        }
+        for (const [d, ml] of r.spills || []) {
+          const [px, py] = toScreen(interp(r.d, r.x, d), interp(r.d, r.y, d), width, height);
+          const size = 2.5 + Math.sqrt(ml);
+          ctx.fillStyle = '#50aaff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(px, py - size * 2.2);
+          ctx.quadraticCurveTo(px + size * 1.2, py - size * 0.4, px, py + size * 0.6);
+          ctx.quadraticCurveTo(px - size * 1.2, py - size * 0.4, px, py - size * 2.2);
+          ctx.fill(); ctx.stroke();
         }
       }
       for (const r of runs) {
@@ -482,6 +508,46 @@
       hoverLine(ctx, X, height);
     }
 
+    // The water cup: % left along the road (gaps where no cup ran), spills.
+    function drawCup() {
+      if (!hasCup) return;
+      const { ctx, width, height } = setupCanvas(cupCanvas, 180);
+      const vis = runs.filter((r) => state.visible.has(r.id) && r.cup);
+      let lo = 100;
+      vis.forEach((r) => inZoom(r, (i) => { if (r.cup[i] !== null) lo = Math.min(lo, r.cup[i]); }));
+      lo = Math.max(0, Math.floor((lo - 5) / 10) * 10);
+      const { X, Y } = axes(ctx, width, height, lo, 101, '%', (v) => v.toFixed(0), false);
+      const focus = runs[state.focus];
+      const line = (r, lw, alpha, halo) => {
+        ctx.beginPath();
+        let open = false;
+        inZoom(r, (i) => {
+          const v = r.cup[i];
+          if (v === null || v === undefined) { open = false; return; }
+          // Steps: the level holds until the next spill.
+          if (!open) { ctx.moveTo(X(r.d[i]), Y(v)); open = true; } else { ctx.lineTo(X(r.d[i]), Y(r.cup[i - 1])); ctx.lineTo(X(r.d[i]), Y(v)); }
+        });
+        if (halo) { ctx.strokeStyle = halo; ctx.lineWidth = lw + 3; ctx.stroke(); }
+        ctx.strokeStyle = r.colour; ctx.lineWidth = lw; ctx.globalAlpha = alpha; ctx.stroke(); ctx.globalAlpha = 1;
+      };
+      vis.filter((r) => r !== focus && !r.best).forEach((r) => line(r, 1.4, 0.9));
+      if (best.cup && state.visible.has(best.id)) line(best, 2.4, 1, '#ffffff88');
+      if (focus.cup && !focus.best && state.visible.has(focus.id)) line(focus, 1.8, 1, '#000000');
+      ctx.font = '10px system-ui, sans-serif';
+      for (const r of vis) {
+        for (const [d, ml] of r.spills || []) {
+          if (d < state.zoom[0] || d > state.zoom[1]) continue;
+          const v = r.cup[Math.min(r.cup.length - 1, bisect(r.d, d) + 1)];
+          if (v === null || v === undefined) continue;
+          const px = X(d), py = Y(v);
+          ctx.fillStyle = r.colour; ctx.strokeStyle = '#ff4a3d'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, py, 2 + Math.sqrt(ml), 0, 7); ctx.fill(); ctx.stroke();
+          if (r === focus && ml >= 2) { ctx.fillStyle = '#e8e8f0'; ctx.fillText(`-${ml.toFixed(ml < 10 ? 1 : 0)}`, px + 5, py + 12); }
+        }
+      }
+      hoverLine(ctx, X, height);
+    }
+
     // Nitrous by the game's power level, in the dashboard's default colours.
     const NOS_LEVELS = ['#3ee6d0', '#ffb000', '#ff4a3d'];
     function drawPedals() {
@@ -556,7 +622,7 @@
       const f = (clientX - rect.left - PAD.l) / (rect.width - PAD.l - PAD.r);
       return Math.min(d1, Math.max(d0, d0 + f * (d1 - d0)));
     }
-    for (const canvas of [speedCanvas, gapCanvas, pedalCanvas, steerCanvas, slipCanvas]) {
+    for (const canvas of [speedCanvas, gapCanvas, cupCanvas, pedalCanvas, steerCanvas, slipCanvas]) {
       canvas.addEventListener('mousemove', (e) => {
         state.hoverD = chartD(canvas, e.clientX);
         if (selecting && canvas === speedCanvas) {
@@ -591,7 +657,9 @@
       const list = runs.filter((r) => state.visible.has(r.id));
       for (const r of list) {
         const v = interp(r.d, r.v, d), g = interp(r.d, r.gap, d);
-        lines.push({ r, text: `${r.label.padEnd(16)} ${v.toFixed(0).padStart(3)} ${data.speedUnit || 'km/h'}  ${r.best ? ' ' + t('best') : signed(g)}` });
+        const w = r.cup ? r.cup[Math.min(r.cup.length - 1, bisect(r.d, d))] : null;
+        lines.push({ r, text: `${r.label.padEnd(16)} ${v.toFixed(0).padStart(3)} ${data.speedUnit || 'km/h'}  ${r.best ? ' ' + t('best') : signed(g)}`
+          + (w !== null && w !== undefined ? `  💧${w}%` : '') });
       }
       tip.replaceChildren(...lines.map((l) => typeof l === 'string' ? el('div', {}, l)
         : el('div', { style: `color:${l.r.colour}` }, l.text)));
@@ -601,7 +669,7 @@
       tip.style.top = Math.min(y, window.innerHeight - tip.offsetHeight - 8) + 'px';
     }
 
-    function drawAlong() { drawSpeed(); drawGap(); drawPedals(); drawSteer(); drawSlip(); }
+    function drawAlong() { drawSpeed(); drawGap(); drawCup(); drawPedals(); drawSteer(); drawSlip(); }
 
     // ---- ghosts -------------------------------------------------------------
 

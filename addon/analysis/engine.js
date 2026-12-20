@@ -106,8 +106,16 @@
       const ev = parsed.events.find(([, text]) => new RegExp(`^LAP ${source.lap} `).test(text));
       if (ev) gameLap = Number(ev[1].split(' ')[2]);
     }
+    const cup = waterOf(parsed.events, kept);
+    const within = (re) => parsed.events.filter(([tm, text]) => re.test(text) && tm >= t0 && tm <= t1);
     return {
       label, source, settings, date: new Date(t0 * 1000), car: String(source.car || parsed.car || ''),
+      // The water cup: % left at each reading (NaN while no cup runs), and its
+      // spills (s from the start, ml); contacts with walls and cars (s, dv m/s).
+      cup,
+      spills: within(/^CUP SPILL /).map(([tm, text]) => [tm - t0, Number((/ml=([\d.]+)/.exec(text) || [])[1]) || 0]),
+      hits: within(/^IMPACT /).filter(([, text]) => !/\(bump\)/.test(text))
+        .map(([tm, text]) => [tm - t0, Number((/dv=([\d.]+)/.exec(text) || [])[1]) || 0]),
       // The moments marked with the "mark" hotkey, s from the start.
       marks: parsed.events.filter(([t, text]) => /^MARK\b/.test(text) && t >= t0 && t <= t1).map(([t]) => t - t0),
       t: kept.map((r) => r.t - t0), v: kept.map((r) => r.kmh),
@@ -120,6 +128,27 @@
       spin: col('spin'),
       gameLap,
     };
+  }
+
+  // The water cup's level at each of `rows` from the log's CUP events: 100 at
+  // its start, the % left after each spill, nothing after its end. Null when
+  // no cup ran.
+  function waterOf(events, rows) {
+    const cupEvents = events.filter(([, text]) => /^CUP (START|SPILL|END)\b/.test(text));
+    if (!cupEvents.length) return null;
+    let k = 0, level = NaN, any = false;
+    const out = rows.map((r) => {
+      while (k < cupEvents.length && cupEvents[k][0] <= r.t) {
+        const text = cupEvents[k][1];
+        if (/^CUP START/.test(text)) level = 100;
+        else if (/^CUP SPILL/.test(text)) level = Number((/left=(\d+)/.exec(text) || [])[1]);
+        else level = NaN;
+        k++;
+      }
+      if (!Number.isNaN(level)) any = true;
+      return level;
+    });
+    return any ? out : null;
   }
 
   // ---- lining up -----------------------------------------------------------
@@ -264,12 +293,18 @@
     const gt = at(t);
     const t0 = gt[0];
     // Marked moments, where they are along the stretch.
-    const marks = (run.marks || []).map((tm) => aligned[Math.max(0, Math.min(aligned.length - 1, bisect(run.t, tm)))])
-      .filter((a) => !Number.isNaN(a) && a >= d0 && a <= d1).map((a) => a - d0);
+    const along = (tm) => aligned[Math.max(0, Math.min(aligned.length - 1, bisect(run.t, tm)))];
+    const marks = (run.marks || []).map(along).filter((a) => !Number.isNaN(a) && a >= d0 && a <= d1).map((a) => a - d0);
+    // Spills and contacts, where they are along the stretch: [m, ml or dv].
+    const placed = (list) => (list || []).map(([tm, amount]) => [along(tm), amount])
+      .filter(([a]) => !Number.isNaN(a) && a >= d0 && a <= d1).map(([a, amount]) => [a - d0, amount]);
+    // The cup's level: the step of the reading before, not a blend of two.
+    const cupCol = col(run.cup);
+    const cup = cupCol ? grid.map((g) => cupCol[bisect(ds, d0 + g)]) : null;
     return {
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
       hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off), spin: at(spin),
-      time: gt[gt.length - 1] - t0, marks,
+      time: gt[gt.length - 1] - t0, marks, cup, spills: placed(run.spills), hits: placed(run.hits),
     };
   }
 
@@ -722,6 +757,10 @@
         marks: round(g.marks, 1),
         hb: round(g.hb, 2), steer: round(g.steer, 2), nos: round(g.nos, 1), slip: round(g.slip, 1), off: round(g.off, 1),
         spin: round(g.spin, 1),
+        cup: g.cup ? g.cup.map((v) => (Number.isNaN(v) ? null : v)) : undefined,
+        cupLeft: g.cup ? (g.cup.filter((v) => !Number.isNaN(v)).pop() ?? null) : null,
+        spills: g.spills.map(([d, ml]) => [Number(d.toFixed(1)), Number(ml.toFixed(1))]),
+        hits: g.hits.map(([d, dv]) => [Number(d.toFixed(1)), Number(dv.toFixed(1))]),
         gameLap: k.run.gameLap ?? null,
       });
       cornerRuns[id] = corners.map((c, ci) => {

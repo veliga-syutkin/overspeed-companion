@@ -235,6 +235,10 @@ follows the dashboard's size, opacity and lock, and hides with the
   default: less is harder), **Bunta mode** (one spill ends the run).
 - **In the log**: `CUP START`, `CUP SPILL ml=… left=…%` (where it went
   over), `CUP END left=…% spilled=…ml spills=…`.
+- **In the run analysis**: the water left along the road for each run
+  (a chart under the time gap, its spills as dots), the % left at the end
+  next to each run's time, and on the map the spills (blue drops) and the
+  contacts with walls and cars (red rings, bigger when harder).
 - Its hotkey is not set by default: every free key is already taken; give
   it one in the *Hotkeys* tab, for instance *Pause*: a key already used by
   another action moves over, and that action is left without one (the test
