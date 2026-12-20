@@ -211,7 +211,8 @@ follows the dashboard's size, opacity and lock, and hides with the
 *nothing* view). Drive smoothly enough not to spill it.
 
 - **When**: filled at the start of each race of the kinds ticked in the
-  *Water cup* tab (all but drag by default), and kept until that race's
+  *Water cup* tab (all but drag by default; the canyon race too, which the
+  game runs in free roam and tells by its canyon mode), and kept until that race's
   finish, however long, resets included. At any other time (free roam), its
   hotkey or *Cup on/off* starts a cup, and the same key ends it. The cup
   only moves while you drive: not on the grid's countdown, in a pause or a
@@ -250,7 +251,8 @@ The add-on keeps its logs in the browser's storage; **Export** in the panel
 saves one as a file (`speed_YYYY-MM-DD_HH-MM-SS_<race kind>.log`, with
 `circuit`, `sprint`, `drift`...; another player's log is exported as
 `<player>__speed_….log`). With *Log each race* (on by default), logging
-starts by itself when a race starts and stops when it is over or left; not
+starts by itself when a race starts and stops when it is over or left (the
+canyon race included, from its grid to its finish: `_canyon.log`); not
 for the Dyno Shop's run. If logging is already on, it is left alone.
 
 Tab-separated, one line per sample, the columns named in the header:
@@ -277,7 +279,7 @@ Tab-separated, one line per sample, the columns named in the header:
   begins, and `canyon` when its canyon mode is on.
 - `kmh`: game speed; `distance_m`: metres driven; `x y z`: car position in
   the world (metres, z up); `race`: event kind (`none`, `circuit`,
-  `sprint`...), `lap` and `lap_time`; `state`: the game's state flags, plus `airborne`
+  `sprint`..., `canyon` during a canyon race from 3.0.2 on), `lap` and `lap_time`; `state`: the game's state flags, plus `airborne`
   when no wheel touches the ground and `offroad` when two wheels or more are
   on grass, dirt, gravel or water.
 - Since 2.0: `handbrake` (0..1); `steer`, the steering asked for (−1 full

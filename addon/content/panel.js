@@ -63,7 +63,7 @@ OC.panel = {
         <div class="oc-pane" data-pane="cup">
         <label class="oc-row"><input type="checkbox" data-f="cupVisible"> ${h('Show the water cup')}</label>
         <div class="oc-row">${h('Fill it at the start of:')}
-          ${['circuit', 'sprint', 'drag', 'drift', 'streetx', 'url', 'outrun'].map((k) => `<label><input type="checkbox" data-cup="${k}"> ${k}</label>`).join(' ')}</div>
+          ${['circuit', 'sprint', 'drag', 'drift', 'streetx', 'url', 'outrun', 'canyon'].map((k) => `<label><input type="checkbox" data-cup="${k}"> ${k}</label>`).join(' ')}</div>
         <div class="oc-row" title="${h('Less is harder')}">${h('Gap to the rim')} <input type="number" min="2" max="30" data-f="cupFreeboard"> mm</div>
         <label class="oc-row"><input type="checkbox" data-f="cupBunta"> ${h('Bunta mode (one spill ends the run)')}</label>
         <div class="oc-row"><button data-f="cupButton" title="${h("A cup at any time (cup hotkey); a race's cup is kept until its finish")}">${h('Cup on/off')}</button></div>

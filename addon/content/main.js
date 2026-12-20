@@ -181,8 +181,11 @@
   // The Dyno Shop's run counts as an event, but the car does not move.
   function autoLog(m) {
     const state = m.state || {};
-    const kind = String((m.race || {}).kind || 'none');
-    const inRace = !!state.race && kind !== 'none' && kind !== 'dyno' && !state.finished;
+    // The canyon race runs in free roam (race.kind stays 'none'): the game's
+    // canyon mode tells it, from the grid to the finish.
+    const canyon = !!(m.mode && m.mode.canyon && m.mode.canyon.on);
+    const kind = canyon ? 'canyon' : String((m.race || {}).kind || 'none');
+    const inRace = canyon || (!!state.race && kind !== 'none' && kind !== 'dyno' && !state.finished);
     if (inRace && !st.inRace) st.nosSeen = Number(m.nitrous) > 0;
     // The water cup: filled at the start of the races ticked in the panel,
     // kept until that race's end however long it lasts.

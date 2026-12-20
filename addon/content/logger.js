@@ -130,7 +130,7 @@ OC.logger = {
     const { spin, lock } = OC.wheelSlip(m, OC.rearShare);
     this.write([
       f(3.6 * (m.speed || 0), 1), '', f(m.distance, 1), f(pos[0]), f(pos[1]), f(pos[2]),
-      race.kind || '', String(race.lap || 0), f(race.lapTime, 3),
+      m.mode && m.mode.canyon && m.mode.canyon.on ? 'canyon' : race.kind || '', String(race.lap || 0), f(race.lapTime, 3),
       f(m.rpm, 0), String(m.gear ?? ''), f(m.throttle), f(m.brake), state.join(','),
       f(m.handbrake), f(m.steer), f(m.nitrous, 3), m.nitrousOn ? '1' : '0', f(slip, 1),
       f(acc[0], 1), f(acc[1], 1), f(spin, 1), f(lock, 1),

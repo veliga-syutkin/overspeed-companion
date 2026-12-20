@@ -45,7 +45,7 @@ OC.DEFAULTS = {
   carName: '',               // the car's name in the logs; empty = the game's model name
   // Water cup (content/cup.js)
   cupVisible: true,
-  cupRaces: { circuit: true, sprint: true, drag: false, drift: true, streetx: true, url: true, outrun: true },
+  cupRaces: { circuit: true, sprint: true, drag: false, drift: true, streetx: true, url: true, outrun: true, canyon: true },
   cupBunta: false,           // one spill ends the run
   cupFreeboard: 8,           // mm between the water and the rim, 2 to 30: less is harder
   cupPos: null,
