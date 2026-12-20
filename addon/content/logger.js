@@ -75,7 +75,7 @@ OC.logger = {
 
   async flush() {
     const cur = this.current;
-    if (!cur) return;
+    if (!cur || !OC.alive()) return;
     await OC.api.storage.local.set({ [`log:${cur.id}:${cur.chunk}`]: cur.text });
     if (cur.text.length > CHUNK) {        // start a new chunk
       cur.chunk += 1;

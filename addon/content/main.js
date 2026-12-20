@@ -13,7 +13,7 @@
     airUntil: 0, heights: [],          // to recognise landings
     impactUntil: 0, spinUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
-    ready: false,
+    ready: false, dead: false, timer: 0,
   };
   const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
 
@@ -22,6 +22,7 @@
   // ------------------------------------------------------- the game's feeds
   // The page posts them with window.postMessage; only its own messages count.
   window.addEventListener('message', (e) => {
+    if (st.dead) return;
     if (e.source !== window || !e.data || typeof e.data !== 'object') return;
     const m = e.data;
     if (m.nfsu2 === 'feed-ready') st.ready = true;
@@ -258,7 +259,17 @@
       { speed: Math.round(OC.toUnit(3.6 * (m.speed || 0))), unit: OC.unitLabel(), gear, rpm: Math.round(m.rpm || 0) });
   }
 
+  // The add-on reloaded or updated: this old copy leaves the page to the new one.
+  function shutdown() {
+    st.dead = true;
+    clearInterval(st.timer);
+    OC.chime.update(0);
+    if (host) host.remove();
+  }
+
   OC.refresh = () => {
+    if (st.dead) return;
+    if (!OC.alive()) { shutdown(); return; }
     OC.dash.render(OC.dashData());
     if (!OC.cup.active()) OC.cup.render();
     OC.panel.status(feedText(), speedText(), OC.logger.active);
@@ -286,6 +297,7 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    if (st.dead) return;
     OC.chime.unlock();                                   // sound needs a key press or a click first
     if (e.repeat) return;
     if (OC.panel.el && OC.panel.takeKey(e)) { e.stopPropagation(); e.preventDefault(); return; }
@@ -422,7 +434,7 @@
     document.addEventListener('fullscreenchange', placeHost);
     window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.cup.applyLayout(); OC.panel.applyLayout(); });
     OC.onChange(() => { OC.panel.fill(); OC.refresh(); });
-    setInterval(OC.refresh, 50);
+    st.timer = setInterval(OC.refresh, 50);
   }
 
   if (document.documentElement) init();

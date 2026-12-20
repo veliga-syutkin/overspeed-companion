@@ -7,6 +7,10 @@ globalThis.OC = OC;
 
 OC.api = globalThis.browser ?? globalThis.chrome;
 
+// False once the add-on was reloaded or updated: this page's old copy can no
+// longer reach the extension ("Extension context invalidated"), and stops.
+OC.alive = () => { try { return !!OC.api.runtime.id; } catch (e) { return false; } };
+
 OC.DEFAULTS = {
   // Chime
   armed: true,               // the chime rings above the threshold
@@ -75,7 +79,7 @@ OC.set = function (changes) {
   Object.assign(OC.settings, changes);
   OC.listeners.forEach((fn) => fn(changes));
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => OC.api.storage.local.set({ settings: OC.settings }), 300);
+  saveTimer = setTimeout(() => { if (OC.alive()) OC.api.storage.local.set({ settings: OC.settings }).catch(() => {}); }, 300);
 };
 
 OC.onChange = function (fn) { OC.listeners.push(fn); };
