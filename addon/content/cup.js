@@ -160,9 +160,11 @@ OC.cup = (() => {
   // A contact (the game's impact event): the car's speed changes by dv along
   // dir (car axes x forward, y left, z up) at once; the water keeps going.
   // On landing, the wheels' contact with the ground: a share of it only.
-  cup.hit = (dv, dir, landing) => {
+  // `what`: what was hit, by the game ('wall', 'car', 'other' for a post or
+  // the ground; '' from an older feed): a wall or a car counts in full.
+  cup.hit = (dv, dir, landing, what = '') => {
     if (cup.state !== 'running' || !Array.isArray(dir)) return;
-    if (landing) dv *= 1 - (1 - LANDING_HIT) * Math.min(1, Math.abs(Number(dir[2]) || 0) / 0.5);
+    if (landing && what !== 'wall' && what !== 'car') dv *= 1 - (1 - LANDING_HIT) * Math.min(1, Math.abs(Number(dir[2]) || 0) / 0.5);
     const w = omega();
     cup.vx -= w * w * dv * (Number(dir[0]) || 0) / GAME_G;
     cup.vy -= w * w * dv * (Number(dir[1]) || 0) / GAME_G;

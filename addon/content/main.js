@@ -14,6 +14,7 @@
     impactUntil: 0, spinUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
     ready: false, dead: false, timer: 0,
+    place: null, canyon: false,        // map and track, canyon mode on (logged when they change)
   };
   const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
 
@@ -66,6 +67,7 @@
     OC.logger.sample(m, Date.now());
     const kmh = 3.6 * (m.speed || 0);
     updateImpacts(m, now);
+    updatePlace(m);
     OC.cup.update(m, now);
     if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
     autoLog(m);
@@ -94,6 +96,23 @@
     return null;
   }
 
+  // Where the car is (map, track) and the canyon mode, in the log when they
+  // change: to learn what the feed says around a canyon run.
+  function updatePlace(m) {
+    if (!m.car) return;
+    const place = `map=${m.map || '-'} track=${Number(m.track) || 0}`;
+    if (place !== st.place) {
+      if (st.place !== null) OC.logger.event(`PLACE ${place}${m.area ? ` area=${String(m.area).replace(/\s+/g, '_')}` : ''}`, 3.6 * (m.speed || 0));
+      st.place = place;
+    }
+    const c = (m.mode && m.mode.canyon) || {};
+    if (!!c.on !== st.canyon) {
+      st.canyon = !!c.on;
+      OC.logger.event(c.on ? `CANYON ON name=${String(c.name || '-').replace(/\s+/g, '_')} role=${c.role || '-'}`
+        : 'CANYON OFF', 3.6 * (m.speed || 0));
+    }
+  }
+
   function updateImpacts(m, now) {
     if (m.airborne) st.airUntil = now + 500;
     if (Array.isArray(m.pos)) {
@@ -105,13 +124,17 @@
       if (st.lastImpacts !== null && ev.impacts > st.lastImpacts) {
         const dv = Number(ev.impactDv) || 0;
         const landed = st.lastLandings !== null && (ev.landings || 0) > st.lastLandings;
-        const reason = notAHit(ev.impactDir, landed, now);
+        // What was hit, by the game (feed of 16 Dec 2026 on): a wall or a car is a
+        // real hit, even coming off a crest; 'other' is a post or the ground.
+        const what = typeof ev.impactWith === 'string' && ev.impactWith !== 'none' ? ev.impactWith : '';
+        const reason = what === 'wall' || what === 'car' ? null : notAHit(ev.impactDir, landed, now);
         const dir = Array.isArray(ev.impactDir) ? ev.impactDir.slice(0, 3).map((v) => Number(v).toFixed(2)).join(',') : '?';
-        OC.logger.event(`IMPACT dv=${dv.toFixed(1)} dir=${dir}${reason ? ` (${reason})` : ''}`, 3.6 * (m.speed || 0));
+        OC.logger.event(`IMPACT dv=${dv.toFixed(1)} dir=${dir}${what ? ` with=${what}` : ''}${reason ? ` (${reason})` : ''}`,
+          3.6 * (m.speed || 0));
         const s = OC.settings;
         const ignored = reason && s.ignoreBumps;
         if (!ignored && (s.impactMode === 'sensitive' || dv >= s.impactThreshold)) st.impactUntil = now + 1500;
-        if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir, reason === 'landing');
+        if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir, reason === 'landing', what);
       }
       st.lastImpacts = ev.impacts;
     }

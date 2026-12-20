@@ -262,6 +262,7 @@ Tab-separated, one line per sample, the columns named in the header:
 # time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state	handbrake	steer	nitrous	nitrous_on	slip_deg	accel_long	accel_lat	wheelspin	lock	position	wet	accel_up	roll_rate	pitch_rate	yaw_rate
 # car: AE86
 # car_key: 2654435769
+# place: map=bayview track=4000
 2026-11-30 13:26:33.598	218.6		219.0	219.00	2.00	3.00	circuit	1	51.204	7012	4	1.00	0.00	world,driving,race	0.00	-0.12	1.400	0	2.1	3.4	-6.2	0.3	0.0	1	0.00
 2026-11-30 13:26:33.614	219.8	ALARM ON
 ```
@@ -272,6 +273,8 @@ Tab-separated, one line per sample, the columns named in the header:
   panel, or the game's); older logs have none.
 - `# car_key:` the game's number for this car of yours (two cars of one
   model, tuned differently, have two numbers).
+- `# place:` (3.0.1 on) the game's map and track number where the log
+  begins, and `canyon` when its canyon mode is on.
 - `kmh`: game speed; `distance_m`: metres driven; `x y z`: car position in
   the world (metres, z up); `race`: event kind (`none`, `circuit`,
   `sprint`...), `lap` and `lap_time`; `state`: the game's state flags, plus `airborne`
@@ -292,7 +295,7 @@ Tab-separated, one line per sample, the columns named in the header:
   the columns by name, so both work.
 - Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
-  `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles> x<level>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles> x<level>` (a nitrous shot set burning; the level, 1.0, 1.4 or 1.7, is the game's power by the bottles left), `NITROUS GAIN +<bottles> (<points> pts) nitrous=… x…` (each award of nitrous the game pays in points, such as +234 for a drift or +500 for near misses: 1 bottle = 1500 points; not a reset's refill), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `(landing)` or `(bump)` when it is ignored by the lamp), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
+  `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles> x<level>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles> x<level>` (a nitrous shot set burning; the level, 1.0, 1.4 or 1.7, is the game's power by the bottles left), `NITROUS GAIN +<bottles> (<points> pts) nitrous=… x…` (each award of nitrous the game pays in points, such as +234 for a drift or +500 for near misses: 1 bottle = 1500 points; not a reset's refill), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `with=wall`, `with=car` or `with=other` (a post or the ground): what the game says was hit, from 3.0.1 on; `(landing)` or `(bump)` when it is ignored by the lamp, never for a wall or a car), `PLACE map=… track=… area=…` (the map or track changed), `CANYON ON name=… role=…` and `CANYON OFF` (the game's canyon mode), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
 
 The logs hold no account or profile data: times, speeds, positions, pedals

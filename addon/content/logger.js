@@ -110,6 +110,7 @@ OC.logger = {
       if (car) {
         cur.meta.car = car;
         cur.text += `# car: ${car}\n` + (m.carKey ? `# car_key: ${m.carKey}\n` : '');
+        cur.text += `# place: map=${m.map || '-'} track=${Number(m.track) || 0}${m.mode && m.mode.canyon && m.mode.canyon.on ? ' canyon' : ''}\n`;
       }
     }
     cur.maxKmh = Math.max(cur.maxKmh, 3.6 * (m.speed || 0));
