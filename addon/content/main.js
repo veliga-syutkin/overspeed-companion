@@ -14,7 +14,7 @@
     impactUntil: 0, spinUntil: 0,
     inRace: false, autoLogging: false, markUntil: 0,
     ready: false, dead: false, timer: 0,
-    place: null, canyon: false,        // map and track, canyon mode on (logged when they change)
+    place: null, canyon: false, canyonRole: null,        // map and track, canyon mode on (logged when they change)
   };
   const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
 
@@ -109,7 +109,12 @@
     if (!!c.on !== st.canyon) {
       st.canyon = !!c.on;
       OC.logger.event(c.on ? `CANYON ON name=${String(c.name || '-').replace(/\s+/g, '_')} role=${c.role || '-'}`
-        : 'CANYON OFF', 3.6 * (m.speed || 0));
+        : `CANYON OFF progress=${(Number(c.progress) || 0).toFixed(2)}`, 3.6 * (m.speed || 0));
+      st.canyonRole = c.on ? c.role || null : null;
+    } else if (c.on && (c.role || null) !== st.canyonRole) {
+      // A duel's two runs swap the lead and the chase.
+      st.canyonRole = c.role || null;
+      OC.logger.event(`CANYON ROLE ${c.role || '-'} score=${Number(c.score) || 0} gap=${(Number(c.gapM) || 0).toFixed(0)}m`, 3.6 * (m.speed || 0));
     }
   }
 
