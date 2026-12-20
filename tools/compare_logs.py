@@ -41,7 +41,9 @@ NUMERIC = ("kmh", "smoothed_kmh", "distance_m", "x", "y", "z", "lap", "lap_time"
            "rpm", "gear", "throttle", "brake",
            # add-on 2.0
            "handbrake", "steer", "nitrous", "nitrous_on", "slip_deg", "accel_long", "accel_lat",
-           "wheelspin", "lock", "position", "wet")
+           "wheelspin", "lock", "position", "wet",
+           # add-on 2.1.4
+           "accel_up", "roll_rate", "pitch_rate", "yaw_rate")
 # Driving data kept along the run when every reading has it.
 EXTRA = ("throttle", "brake", "rpm", "gear", "handbrake", "steer", "nitrous_on", "slip_deg", "wet", "offroad",
          "spinning")

@@ -214,7 +214,7 @@ Tab-separated, one line per sample, the columns named in the header:
 # overspeed_companion speed log (source: U2Revived game feed)
 # addon: 2.1.1
 # settings: activate_kmh=216 deactivate_kmh=212
-# time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state	handbrake	steer	nitrous	nitrous_on	slip_deg	accel_long	accel_lat	wheelspin	lock	position	wet
+# time	kmh	event	distance_m	x	y	z	race	lap	lap_time	rpm	gear	throttle	brake	state	handbrake	steer	nitrous	nitrous_on	slip_deg	accel_long	accel_lat	wheelspin	lock	position	wet	accel_up	roll_rate	pitch_rate	yaw_rate
 # car: AE86
 # car_key: 2654435769
 2026-11-30 13:26:33.598	218.6		219.0	219.00	2.00	3.00	circuit	1	51.204	7012	4	1.00	0.00	world,driving,race	0.00	-0.12	1.400	0	2.1	3.4	-6.2	0.3	0.0	1	0.00
@@ -241,7 +241,9 @@ Tab-separated, one line per sample, the columns named in the header:
   wheel locked most, m/s (logs before 2.1: the mean of the rear wheels and
   of the front wheels); `position` in the race; `wet`, the
   road's wetness (0 dry to 1; the game keeps the same grip wet or dry, for
-  now). Older logs do not have them: the tools read
+  now). From 2.1.4: `accel_up`, m/s² upward in the car's axes (about −10 while
+  falling, a spike on landing), and `roll_rate`, `pitch_rate`, `yaw_rate`,
+  rad/s (positive yaw: turning left). Older logs do not have them: the tools read
   the columns by name, so both work.
 - Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),

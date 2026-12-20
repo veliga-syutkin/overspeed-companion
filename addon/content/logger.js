@@ -12,7 +12,8 @@
 
 // Columns are read by name (here and in the Python tools): new ones go at the end.
 OC.HEADER = '# time\tkmh\tevent\tdistance_m\tx\ty\tz\trace\tlap\tlap_time\trpm\tgear\tthrottle\tbrake\tstate'
-  + '\thandbrake\tsteer\tnitrous\tnitrous_on\tslip_deg\taccel_long\taccel_lat\twheelspin\tlock\tposition\twet\n';
+  + '\thandbrake\tsteer\tnitrous\tnitrous_on\tslip_deg\taccel_long\taccel_lat\twheelspin\tlock\tposition\twet'
+  + '\taccel_up\troll_rate\tpitch_rate\tyaw_rate\n';
 
 // Grounds that are off the road (two wheels or more on them: "offroad" in the
 // state column; one wheel is a cut corner).
@@ -124,6 +125,7 @@ OC.logger = {
     const vl = m.velLocal || [0, 0, 0];
     const slip = (m.speed || 0) > 3 ? Math.atan2(Number(vl[1]) || 0, Math.abs(Number(vl[0]) || 0)) * 180 / Math.PI : 0;
     const acc = m.accel || [0, 0, 0];
+    const av = m.angVel || [0, 0, 0];   // roll, pitch, yaw rates, rad/s
     const { spin, lock } = OC.wheelSlip(m, OC.rearShare);
     this.write([
       f(3.6 * (m.speed || 0), 1), '', f(m.distance, 1), f(pos[0]), f(pos[1]), f(pos[2]),
@@ -132,6 +134,7 @@ OC.logger = {
       f(m.handbrake), f(m.steer), f(m.nitrous, 3), m.nitrousOn ? '1' : '0', f(slip, 1),
       f(acc[0], 1), f(acc[1], 1), f(spin, 1), f(lock, 1),
       String(race.position || 0), f(m.wet),
+      f(acc[2], 1), f(av[0], 3), f(av[1], 3), f(av[2], 3),
     ], wall);
   },
 
