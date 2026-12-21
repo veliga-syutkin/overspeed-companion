@@ -8,7 +8,7 @@ analysis.
 
 The game is not modified and its memory is not read: U2Revived publishes an
 official, read-only **car feed** for browser extensions, and Overspeed
-Companion is a browser add-on built on it (`addon/`, Firefox and Chrome):
+Companion is a browser add-on built on it (`addon/`, Firefox, Edge and Chrome):
 everything runs in the game's tab, nothing else to install. Optional Python
 tools (`tools/`) analyse the logs further, and keep the history of your
 progress on each course.
@@ -54,6 +54,10 @@ Electronic Arts or Toyota.*
 
 **Firefox**: install it from
 [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/).
+It updates itself.
+
+**Microsoft Edge**: install it from
+[Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba).
 It updates itself.
 
 **Chrome, or the latest code without installing** (a couple of minutes,
