@@ -37,6 +37,9 @@ OC.panel = {
         <div class="oc-pane" data-pane="dash">
         <h4 data-s="dashView">${h('Display')}</h4><div data-sec="dashView">
         <label class="oc-row"><input type="checkbox" data-f="dashVisible"> ${h('Show the dashboard')}</label>
+        <label class="oc-row" title="${h("Menus, pause, replays, Photo Mode, and the site's page before Play. Always shown while this panel is open.")}"><input type="checkbox" data-f="dashAuto"> ${h('Hide it outside driving')}</label>
+        <div class="oc-row">${h('Show it in:')}
+          ${OC.DASH_MODES.map((k) => `<label><input type="checkbox" data-mode="${k}"> ${k === 'roam' ? h('free roam') : k}</label>`).join(' ')}</div>
         <div class="oc-row">${h('Size')} <input type="number" min="25" max="400" data-f="dashScale"> %
           ${h('Opacity')} <input type="number" min="20" max="100" data-f="dashOpacity"> %
           ${h('Night dim')} <input type="number" min="0" max="80" data-f="nightDim"> %</div>
@@ -186,6 +189,10 @@ OC.panel = {
     };
     f.defaultSound.onclick = () => { OC.set({ customSound: null }); this.fill(); };
     f.dashVisible.onchange = () => OC.set({ dashVisible: f.dashVisible.checked });
+    f.dashAuto.onchange = () => OC.set({ dashAuto: f.dashAuto.checked });
+    this.el.querySelectorAll('[data-mode]').forEach((box) => {
+      box.onchange = () => OC.set({ dashModes: Object.assign({}, s().dashModes, { [box.dataset.mode]: box.checked }) });
+    });
     f.dashLocked.onchange = () => OC.set({ dashLocked: f.dashLocked.checked });
     f.nosDecimals.onchange = () => OC.set(f.nosDecimals.value === 'pts' ? { nosPoints: true }
       : { nosPoints: false, nosDecimals: Number(f.nosDecimals.value) });
@@ -253,6 +260,11 @@ OC.panel = {
     f.volume.value = s.volume;
     f.soundName.textContent = s.customSound ? s.customSound.name : OC.t('kin-kon (default)');
     f.dashVisible.checked = s.dashVisible;
+    f.dashAuto.checked = s.dashAuto;
+    this.el.querySelectorAll('[data-mode]').forEach((box) => {
+      box.checked = (s.dashModes || {})[box.dataset.mode] !== false;
+      box.disabled = !s.dashAuto;
+    });
     f.dashLocked.checked = s.dashLocked;
     f.nosDecimals.value = s.nosPoints ? 'pts' : String(s.nosDecimals);
     f.impactNormal.checked = s.impactMode !== 'sensitive';

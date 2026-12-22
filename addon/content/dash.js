@@ -265,13 +265,17 @@ OC.dash = {
     this.canvas.height = Math.round(OC.DASH.H * s * dpr);
     this.g.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
     this.el.style.opacity = OC.clamp(OC.settings.dashOpacity, 20, 100) / 100;
-    this.el.style.display = OC.settings.dashVisible ? 'block' : 'none';
+    this.el.style.display = OC.dashShown() ? 'block' : 'none';
     OC.placeAt(this.el, OC.settings.dashPos, [40, 40]);
     this.last = '';
   },
 
   render(d) {
-    if (!this.el || !OC.settings.dashVisible) return;
+    if (!this.el) return;
+    const shown = OC.dashShown();
+    const display = shown ? 'block' : 'none';
+    if (this.el.style.display !== display) this.el.style.display = display;
+    if (!shown) return;
     const key = JSON.stringify(d);
     if (key === this.last) return;              // redraw only when something changed
     this.last = key;
@@ -281,5 +285,5 @@ OC.dash = {
 };
 
 OC.onChange((changes) => {
-  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos'].some((k) => k in changes)) OC.dash.applyLayout();
+  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos', 'dashAuto', 'dashModes', 'panelOpen'].some((k) => k in changes)) OC.dash.applyLayout();
 });

@@ -240,7 +240,7 @@ OC.cup = (() => {
 
   cup.render = (force) => {
     if (!el) return;
-    const shown = OC.settings.cupVisible && (OC.settings.dashVisible || OC.settings.panelOpen);
+    const shown = OC.settings.cupVisible && (OC.dashShown() || OC.settings.panelOpen);
     el.style.display = shown ? 'block' : 'none';
     if (!shown) return;
     g.clearRect(0, 0, W, H);

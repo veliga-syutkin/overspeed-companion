@@ -224,6 +224,35 @@
   };
 
   // -------------------------------------------------------------- dashboard
+  // Shown or not: the player's choice (dashVisible), then, with dashAuto,
+  // only while driving (the countdown too, like the game's own speedometer)
+  // in a mode ticked in the panel. Always shown while the panel is open, to
+  // place it. It goes 0.3 s after driving stops, so that it does not flicker
+  // between two screens.
+  let hideFrom = 0;
+  function modeOf(m) {
+    if (m.mode && m.mode.canyon && m.mode.canyon.on) return 'canyon';
+    const kind = String((m.race || {}).kind || 'none');
+    return (m.state || {}).race && kind !== 'none' ? kind : 'roam';
+  }
+  function driveView(m) {
+    if (!m || !m.car) return false;
+    const s = m.state || {};
+    if (!(s.driving || s.countdown)) return false;
+    if (s.paused || s.photo || s.drone || s.replay || s.cutscene || s.autopilot || s.skate) return false;
+    const modes = OC.settings.dashModes || {};
+    return modes[modeOf(m)] !== false;
+  }
+  OC.dashShown = () => {
+    const s = OC.settings;
+    if (!s.dashVisible) return false;
+    if (!s.dashAuto || s.panelOpen) return true;
+    const now = performance.now();
+    if (feedOk() && driveView(st.car)) { hideFrom = 0; return true; }
+    if (!hideFrom) hideFrom = now + 300;
+    return now < hideFrom;
+  };
+
   // Night: the lit segments dim like a real dashboard with the headlights on.
   function brightness() {
     const dim = OC.clamp(OC.settings.nightDim, 0, 80) / 100;

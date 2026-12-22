@@ -20,6 +20,11 @@ OC.DEFAULTS = {
   customSound: null,         // { name, data: base64 WAV/OGG/MP3 } chosen by the player
   // Views: dashboard and panel shown or not
   dashVisible: true,
+  // Shown only while the player drives (no menus, pause, replays, Photo Mode,
+  // nor the site's page before Play), and only in the modes ticked here.
+  dashAuto: true,
+  dashModes: { roam: true, circuit: true, sprint: true, drag: true, drift: true, streetx: true, url: true,
+    outrun: true, canyon: true, dyno: true },
   panelOpen: true,
   dashScale: 100,            // percent
   dashOpacity: 95,           // percent
@@ -56,6 +61,10 @@ OC.DEFAULTS = {
   keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock', cup: '' },
 };
 
+// Where the dashboard can be shown (dashModes): free roam, the game's race
+// kinds (race.kind) and the canyon runs.
+OC.DASH_MODES = ['roam', 'circuit', 'sprint', 'drag', 'drift', 'streetx', 'url', 'outrun', 'canyon', 'dyno'];
+
 OC.settings = JSON.parse(JSON.stringify(OC.DEFAULTS));
 OC.listeners = [];
 
@@ -72,6 +81,7 @@ OC.loadSettings = async function () {
   OC.settings.folded = Object.assign({}, OC.DEFAULTS.folded, stored.folded || {});
   OC.settings.colors = Object.assign({}, OC.DEFAULTS.colors, stored.colors || {});
   OC.settings.cupRaces = Object.assign({}, OC.DEFAULTS.cupRaces, stored.cupRaces || {});
+  OC.settings.dashModes = Object.assign({}, OC.DEFAULTS.dashModes, stored.dashModes || {});
 };
 
 let saveTimer = null;
