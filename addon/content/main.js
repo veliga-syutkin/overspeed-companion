@@ -17,6 +17,7 @@
     place: null, canyon: false, canyonRole: null,        // map and track, canyon mode on (logged when they change)
     odo: {}, odoKey: null, lastDist: null, odoSaved: 0,   // metres per car, see updateOdo
     trip: 0, tripTime: 0, tripMax: 0, tripSession: null,
+    lap: null,                         // the lap being driven, for the live delta (see updateDelta)
   };
   const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
 
@@ -71,6 +72,7 @@
     updateImpacts(m, now);
     updatePlace(m);
     updateOdo(m, now);
+    updateDelta(m);
     OC.cup.update(m, now);
     if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
     autoLog(m);
@@ -133,6 +135,58 @@
       st.odoSaved = now;
       OC.api.storage.local.set({ odo: st.odo }).catch(() => {});
     }
+  }
+
+  // ------------------------------------------------------- live delta
+  // The Track layout's delta: the current lap against the best one on this
+  // route with this car, at the same point of the lap. A lap is kept as the
+  // lap time at each 0.5 % of it (race.progress), and the best clean lap (no
+  // reset, no autopilot: race.lapValid) is kept in the extension's storage
+  // ('laps', by route and car), so that it holds from one race to the next.
+  const BINS = 200;
+  let bestLaps = {};
+  OC.api.storage.local.get('laps').then((r) => { bestLaps = Object.assign(r.laps || {}, bestLaps); }).catch(() => {});
+  function lapRef(m) {
+    const race = m.race || {};
+    const car = Number(m.carKey) ? `k${m.carKey}` : `m${m.carModel || '?'}`;
+    return race.routeKey ? `${race.routeKey}|${car}` : null;
+  }
+  function closeLap(cur, time) {
+    if (!cur.key || !cur.valid || !(time > 0)) return;
+    const filled = cur.bins.filter((t) => t != null).length;
+    const best = bestLaps[cur.key];
+    if (filled < BINS * 0.9 || (best && best.t <= time)) return;
+    bestLaps[cur.key] = { t: Math.round(time * 1000) / 1000, bins: cur.bins.map((t) => (t == null ? null : Math.round(t * 1000) / 1000)) };
+    if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps }).catch(() => {});
+  }
+  function updateDelta(m) {
+    const race = m.race || {}, s = m.state || {};
+    const key = s.race && m.car ? lapRef(m) : null;
+    const lap = Number(race.lap) || 0, progress = Number(race.progress);
+    const cur = st.lap;
+    if (!key || !lap || !Number.isFinite(progress) || progress < 0) {
+      if (cur && cur.key && !key) st.lap = null;
+      return;
+    }
+    const finishes = Number((m.events || {}).raceFinishes) || 0;
+    if (!cur || cur.key !== key || lap !== cur.lap || finishes !== cur.finishes) {
+      // The lap just driven ends: one lap more, or the finish line (a sprint).
+      if (cur && cur.key === key) {
+        if (finishes !== cur.finishes) closeLap(cur, race.laps > 1 ? Number(race.lastLap) : Number((m.events || {}).finishTime) || Number(race.lastLap));
+        else if (lap === cur.lap + 1) closeLap(cur, Number(race.lastLap));
+      }
+      st.lap = { key, lap, finishes, valid: !s.finished, bins: new Array(BINS).fill(null), delta: null };
+    }
+    const l = st.lap;
+    const t = Number(race.lapTime) || 0;
+    // Only once the clock runs: the intro before the start is autopilot too.
+    if (t > 0 && (race.lapValid === false || (s.autopilot && race.kind !== 'drag'))) l.valid = false;
+    const frac = race.laps > 1 ? progress - Math.floor(progress) : Math.min(progress, 0.9999);
+    const b = Math.floor(frac * BINS);
+    if (b >= 0 && b < BINS && l.bins[b] == null && t > 0) l.bins[b] = t;
+    const best = bestLaps[key];
+    l.delta = best && best.bins[b] != null && t > 0 ? t - best.bins[b] : null;
+    l.best = best ? best.t : null;
   }
 
   // Where the car is (map, track) and the canyon mode, in the log when they
@@ -285,6 +339,8 @@
     const s = m.state || {};
     if (!(s.driving || s.countdown)) return false;
     if (s.paused || s.photo || s.drone || s.replay || s.cutscene || s.autopilot || s.skate) return false;
+    // In place of the game's own speedometer: only while the player hides it.
+    if (OC.settings.dashGauges === 'replace' && m.hud && m.hud.gaugesHidden === false) return false;
     const modes = OC.settings.dashModes || {};
     return modes[modeOf(m)] !== false;
   }
@@ -315,6 +371,7 @@
     const signals = (m && m.signals) || {};
     // In step with the car's own lamps (signals.lit); older games: our own blink.
     const blink = typeof signals.lit === 'boolean' ? signals.lit : Math.floor(now / 333) % 2 === 0;
+    const race = (feed && m.race) || {};
     return {
       feed, message: !m ? 'NO GAME FEED' : (!feed ? 'NO CAR' : ''),
       speed: feed ? Math.round(OC.toUnit(3.6 * n(m.speed))) : 0, unit: OC.mph() ? 'MPH' : 'km/h',
@@ -340,6 +397,7 @@
       lights: feed ? n(m.lights) : 0,
       boost: feed && m.turbo && typeof m.boost === 'number' ? Math.round(m.boost * 100) / 100 : -1,
       mode: OC.settings.dashMode,
+      flash: OC.settings.dashMode === 'track' && Math.floor(now / 90) % 2 === 0,     // the Track layout's shift lights at the limit
       // ODO and TRIP in km or miles, the trip's average speed and time.
       odo: OC.toUnit((st.odo[st.odoKey] || 0) / 1000), trip: Math.floor(OC.toUnit(st.trip / 1000) * 10) / 10,
       unitDist: OC.mph() ? 'mi' : 'km',
@@ -348,6 +406,20 @@
       // (taken as the world's +y, east +x).
       hour: st.view && st.view.daytime && performance.now() - st.viewSeen < 5000 ? Number(st.view.hour) || 0 : null,
       heading: feed ? ((90 - (Number(m.yaw) || 0) * 180 / Math.PI) % 360 + 360) % 360 : 0,
+      // The GPS route (free roam, with a waypoint set): degrees from the
+      // nose to the route ~40 m ahead (+ right), and metres to the waypoint.
+      gpsBearing: feed && m.gps && m.gps.on && typeof m.gps.bearing === 'number' ? Math.round(m.gps.bearing) : null,
+      gpsDist: feed && m.gps && m.gps.on ? Math.round(n(m.gps.distance) / 10) * 10 : null,
+      // Cruise control (free roam): its speed while it holds one.
+      cruise: feed && m.cruise && m.cruise.on ? Math.round(OC.toUnit(3.6 * n(m.cruise.target))) : 0,
+      // Track: the race, the lap times (s) and the live delta (s, + slower).
+      race: feed && m.state && m.state.race && race.kind && race.kind !== 'none',
+      lap: n(race.lap), laps: n(race.laps), position: n(race.position), racers: n(race.racers),
+      lapTime: Math.floor(n(race.lapTime) * 10) / 10, lastLap: n(race.lastLap),
+      bestLap: n(race.bestLap) || (st.lap && st.lap.best) || 0,
+      delta: st.lap && st.lap.delta != null ? Math.round(st.lap.delta * 100) / 100 : null,
+      gapAhead: typeof race.gapAheadMs === 'number' ? Math.round(race.gapAheadMs / 100) / 10 : null,
+      gapBehind: typeof race.gapBehindMs === 'number' ? Math.round(race.gapBehindMs / 100) / 10 : null,
     };
   };
 

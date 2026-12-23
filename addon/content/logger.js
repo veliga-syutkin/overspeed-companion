@@ -13,7 +13,8 @@
 // Columns are read by name (here and in the Python tools): new ones go at the end.
 OC.HEADER = '# time\tkmh\tevent\tdistance_m\tx\ty\tz\trace\tlap\tlap_time\trpm\tgear\tthrottle\tbrake\tstate'
   + '\thandbrake\tsteer\tnitrous\tnitrous_on\tslip_deg\taccel_long\taccel_lat\twheelspin\tlock\tposition\twet'
-  + '\taccel_up\troll_rate\tpitch_rate\tyaw_rate\n';
+  + '\taccel_up\troll_rate\tpitch_rate\tyaw_rate'
+  + '\tcruise_kmh\tgps_bearing\tgps_m\tbrake_temp_f\tbrake_temp_r\tgrip_min\n';
 
 // Grounds that are off the road (two wheels or more on them: "offroad" in the
 // state column; one wheel is a cut corner).
@@ -128,6 +129,13 @@ OC.logger = {
     const acc = m.accel || [0, 0, 0];
     const av = m.angVel || [0, 0, 0];   // roll, pitch, yaw rates, rad/s
     const { spin, lock } = OC.wheelSlip(m, OC.rearShare);
+    // Cruise control's speed (0: off), the GPS route (degrees off the nose,
+    // + right; metres to the waypoint), the brakes' heat (°C, front and rear
+    // averages, Hot Brakes only) and the least tyre grip (multiplier).
+    const cruise = m.cruise && m.cruise.on ? 3.6 * (Number(m.cruise.target) || 0) : 0;
+    const gps = m.gps || {};
+    const bt = wheels.hotBrakes && Array.isArray(wheels.brakeTemp) ? wheels.brakeTemp.map(Number) : null;
+    const grip = Array.isArray(wheels.grip) && wheels.grip.length ? Math.min(...wheels.grip.map(Number)) : 0;
     this.write([
       f(3.6 * (m.speed || 0), 1), '', f(m.distance, 1), f(pos[0]), f(pos[1]), f(pos[2]),
       m.mode && m.mode.canyon && m.mode.canyon.on ? 'canyon' : race.kind || '', String(race.lap || 0), f(race.lapTime, 3),
@@ -136,12 +144,22 @@ OC.logger = {
       f(acc[0], 1), f(acc[1], 1), f(spin, 1), f(lock, 1),
       String(race.position || 0), f(m.wet),
       f(acc[2], 1), f(av[0], 3), f(av[1], 3), f(av[2], 3),
+      f(cruise, 0), gps.on && typeof gps.bearing === 'number' ? f(gps.bearing, 0) : '', gps.on ? f(gps.distance, 0) : '',
+      bt ? f((bt[0] + bt[1]) / 2, 0) : '', bt ? f((bt[2] + bt[3]) / 2, 0) : '', f(grip),
     ], wall);
   },
 
-  // The game's own lap times (LAP <n> <s>), every one, whatever the line rate.
+  // The game's own lap times (LAP <n> <s>), every one, whatever the line rate,
+  // and how each race ended (FINISH <reason> place=<n> time=<s>: the line,
+  // outrun won or lost, a blown engine, a totalled car, out of time).
   lapEvents(m, wall) {
     const cur = this.current, race = m.race || {};
+    const ev = m.events || {}, reason = ev.finishReason || null;
+    const finishKey = `${Number(ev.raceFinishes) || 0}|${reason}`;
+    if (cur.finishKey !== undefined && finishKey !== cur.finishKey && reason) {
+      this.write(['', `FINISH ${reason}${ev.finishPlace ? ` place=${ev.finishPlace}` : ''}${ev.finishTime ? ` time=${Number(ev.finishTime).toFixed(3)}` : ''}`], wall);
+    }
+    cur.finishKey = finishKey;
     const last = Number(race.lastLap) || 0;
     if (cur.lastLap === null) { cur.lastLap = last; return; }   // the previous race's, if any
     if (last > 0 && last !== cur.lastLap) {

@@ -27,7 +27,9 @@ OC.DEFAULTS = {
     outrun: true, canyon: true, dyno: true },
   panelOpen: true,
   dashScale: 100,            // percent
-  dashMode: 'normal',        // 'normal' or 'luxe' (the trip computer's line: clock, compass, average…)
+  dashMode: 'normal',        // 'normal', 'luxe' (the trip computer's line: clock, compass, average…)
+                             // or 'track' (a race car's: shift lights, lap times, live delta)
+  dashGauges: 'always',      // 'always', or 'replace': only while the game's own speedometer is hidden (feed hud.gaugesHidden)
   dashOpacity: 95,           // percent
   nightDim: 30,              // percent, 0 = off
   nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3

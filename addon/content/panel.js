@@ -38,8 +38,10 @@ OC.panel = {
         <h4 data-s="dashView">${h('Display')}</h4><div data-sec="dashView">
         <label class="oc-row"><input type="checkbox" data-f="dashVisible"> ${h('Show the dashboard')}</label>
         <div class="oc-row">${h('Layout')} <select data-f="dashMode"><option value="normal">${h('normal')}</option>
-          <option value="luxe">${h('luxe (trip computer)')}</option></select></div>
+          <option value="luxe">${h('luxe (trip computer)')}</option>
+          <option value="track">${h('track (lap times, delta)')}</option></select></div>
         <label class="oc-row" title="${h("Menus, pause, replays, Photo Mode, and the site's page before Play. Always shown while this panel is open.")}"><input type="checkbox" data-f="dashAuto"> ${h('Hide it outside driving')}</label>
+        <label class="oc-row" title="${h("The game's own speedometer is hidden in its HUD settings")}"><input type="checkbox" data-f="dashGauges"> ${h("Only when the game's speedometer is hidden")}</label>
         <div class="oc-row">${h('Show it in:')}
           ${OC.DASH_MODES.map((k) => `<label><input type="checkbox" data-mode="${k}"> ${k === 'roam' ? h('free roam') : k}</label>`).join(' ')}</div>
         <div class="oc-row">${h('Size')} <input type="number" min="25" max="400" data-f="dashScale"> %
@@ -197,7 +199,8 @@ OC.panel = {
     f.defaultSound.onclick = () => { OC.set({ customSound: null }); this.fill(); };
     f.dashVisible.onchange = () => OC.set({ dashVisible: f.dashVisible.checked });
     f.dashAuto.onchange = () => OC.set({ dashAuto: f.dashAuto.checked });
-    f.dashMode.onchange = () => OC.set({ dashMode: f.dashMode.value === 'luxe' ? 'luxe' : 'normal' });
+    f.dashMode.onchange = () => OC.set({ dashMode: ['luxe', 'track'].includes(f.dashMode.value) ? f.dashMode.value : 'normal' });
+    f.dashGauges.onchange = () => OC.set({ dashGauges: f.dashGauges.checked ? 'replace' : 'always' });
     this.el.querySelectorAll('[data-mode]').forEach((box) => {
       box.onchange = () => OC.set({ dashModes: Object.assign({}, s().dashModes, { [box.dataset.mode]: box.checked }) });
     });
@@ -273,7 +276,9 @@ OC.panel = {
     f.soundName.textContent = s.customSound ? s.customSound.name : OC.t('kin-kon (default)');
     f.dashVisible.checked = s.dashVisible;
     f.dashAuto.checked = s.dashAuto;
-    f.dashMode.value = s.dashMode === 'luxe' ? 'luxe' : 'normal';
+    f.dashMode.value = ['luxe', 'track'].includes(s.dashMode) ? s.dashMode : 'normal';
+    f.dashGauges.checked = s.dashGauges === 'replace';
+    f.dashGauges.disabled = !s.dashAuto;
     this.el.querySelectorAll('[data-mode]').forEach((box) => {
       box.checked = (s.dashModes || {})[box.dataset.mode] !== false;
       box.disabled = !s.dashAuto;

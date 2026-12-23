@@ -184,9 +184,154 @@ OC.DASH = (() => {
     });
     // The fixed mark: the car's nose.
     poly(g, [cx, cy - r - 2, cx - 4, cy - r - 9, cx + 4, cy - r - 9], d.feed ? L(C.amber) : C.amberGhost);
+    // With a GPS waypoint: a needle to the route ahead (from the nose, at
+    // the top), and the distance left under the compass instead of the
+    // heading.
+    if (d.feed && d.gpsBearing !== null) {
+      const a = d.gpsBearing * Math.PI / 180 - Math.PI / 2;
+      const ux = Math.cos(a), uy = Math.sin(a), tip = r - 9;
+      g.strokeStyle = L(C.amber);
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx - ux * 6, cy - uy * 6);
+      g.lineTo(cx + ux * (tip - 5), cy + uy * (tip - 5));
+      g.stroke();
+      poly(g, [cx + ux * tip, cy + uy * tip,
+        cx + ux * (tip - 7) - uy * 4, cy + uy * (tip - 7) + ux * 4,
+        cx + ux * (tip - 7) + uy * 4, cy + uy * (tip - 7) - ux * 4], L(C.amber));
+    }
+    if (d.feed && d.gpsDist !== null) {
+      const v = OC.toUnit(d.gpsDist / 1000);
+      text(g, 'GPS', cx, 130, L(C.amber), 9);
+      text(g, v < 10 ? `${v.toFixed(1)} ${d.unitDist}` : `${Math.round(v)} ${d.unitDist}`, cx, 145, L(C.amber), 9);
+      return;
+    }
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     text(g, d.feed ? dirs[Math.round(d.heading / 45) % 8] : '--', cx, 130, lit, 11);
     text(g, d.feed ? `${String(Math.round(d.heading) % 360).padStart(3, '0')}°` : '---°', cx, 145, lit, 9);
+  }
+
+  // The warning lamps, the odometer line and the panel button: the same in
+  // every layout.
+  function lampsAndOdo(g, d, L, colors) {
+    const feed = d.feed;
+    const overLit = pick(colors.overspeed, 'turquoise')[0];
+    const tiers = [pick(colors.nos, 'turquoise'), pick(colors.nos14, 'amber'), pick(colors.nos17, 'red')];
+    const nosLit = tiers[d.nitrous > 1.7 ? 2 : d.nitrous > 1.4 ? 1 : 0][0];
+    // Warning lamps.
+    lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
+    lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(nosLit) : null);
+    iconLamp(g, 172, 64, parkingBrake, feed && d.handbrake ? L(C.red) : null);
+    lamp(g, 240, 62, 'IMPACT', feed && d.impact ? L(C.red) : null);
+    // Wheelspin, like a traction control lamp (amber).
+    iconLamp(g, 306, 32, skidding, feed && d.spin ? L(C.amber) : null);
+    // Headlights: dipped beam (green) and main beam (blue).
+    iconLamp(g, 342, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
+    iconLamp(g, 376, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
+    if (d.mark) text(g, '▲ MARK', 412, 142.5, L(C.amber), 8, 'left');
+    else if (d.rec) text(g, '● REC', 412, 142.5, C.red, 8, 'left');
+    if (d.message) text(g, d.message, 170, 88, C.red, 14);
+
+    // The odometer line: ODO (this car's total) and TRIP (since this drive
+    // began; a click on it sets it back to 0). Luxe adds the trip computer:
+    // average speed and time of the trip, the game's clock and a compass.
+    g.fillStyle = '#26262e';
+    g.fillRect(8, 157, W - 16, 1);
+    const lit = L(C.green);
+    const field = (label, value, x, w) => {
+      g.fillStyle = C.ghost;
+      g.fillRect(x, 162, w, 17);
+      text(g, label, x + 3, 170.5, C.label, 6, 'left');
+      text(g, value, x + w - 3, 170.5, feed ? lit : C.ghost, 10, 'right');
+    };
+    const odo = String(Math.floor(d.odo)).padStart(6, '0');
+    const trip = d.trip.toFixed(1).padStart(5, ' ');
+    if (d.mode === 'luxe') {
+      field('ODO', odo, 10, 72);
+      field('TRIP', trip, 86, 64);
+      field('AVG', String(Math.round(d.avg)).padStart(3, ' '), 154, 50);
+      const t = Math.floor(d.tripTime);
+      field('TIME', `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, 208, 74);
+      const clock = d.hour === null ? '--:--' : `${String(Math.floor(d.hour)).padStart(2, '0')}:${String(Math.floor(d.hour % 1 * 60)).padStart(2, '0')}`;
+      field('CLOCK', clock, 286, 70);
+      field('MAX', String(Math.round(d.tripMax)).padStart(3, ' '), 360, 90);
+    } else {
+      text(g, d.unitDist, W - 12, 170.5, C.label, 7, 'right');
+      field('ODO', odo, 10, 120);
+      field('TRIP', trip, 140, 100);
+    }
+
+    // Panel button, top right.
+    g.strokeStyle = '#77778a';
+    g.lineWidth = 1.2;
+    g.strokeRect(420.5, 6.5, 14, 11);
+    g.fillStyle = '#77778a';
+    for (let i = 0; i < 3; i++) g.fillRect(423, 9.5 + i * 3, 9, 1);
+  }
+
+  // The Track layout, like a race car's data display: a row of shift lights,
+  // the gear in the middle, the lap times on the left, the live delta to the
+  // best lap and the gaps on the right.
+  const lapClock = (t, cs = 2) => {
+    if (!(t > 0)) return cs ? '-:--.--' : '-:--.-';
+    const m = Math.floor(t / 60), sec = t - m * 60;
+    return `${m}:${sec.toFixed(cs).padStart(3 + cs, '0')}`;
+  };
+  function track(g, d, L, colors) {
+    const feed = d.feed;
+    // Shift lights: 15, 200 rpm apart, the last one 200 rpm under the
+    // engine's limit; green, amber, red, then all of them flash blue at the
+    // limit: time to shift.
+    const M = feed && d.rpmMax > 0 ? d.rpmMax : 9500;
+    const atLimit = feed && d.rpm >= M - 150;
+    const lights = [C.green, C.amber, C.red];
+    const ghosts = [C.ghost, C.amberGhost, C.redGhost];
+    for (let i = 0; i < 15; i++) {
+      const band = Math.floor(i / 5);
+      const on = feed && d.rpm >= M - 200 - (14 - i) * 200;
+      g.fillStyle = atLimit ? (d.flash ? L(C.highBeam) : '#0a1430') : on ? L(lights[band]) : ghosts[band];
+      g.fillRect(16 + i * 26, 6, 22, 9);
+    }
+    const label = (s, x, y) => text(g, s, x, y, C.label, 6, 'left');
+    const value = (s, x, y, size, colour) => text(g, s, x, y, feed ? colour : C.ghost, size, 'right');
+    const lit = L(C.green), inRace = feed && d.race;
+    const pair = (a, b) => (inRace && b ? `${a}/${b}` : '-/-');
+
+    // Left: lap, place, last and best laps, the lap being driven.
+    label('LAP', 12, 32); value(pair(d.lap, d.laps), 148, 32, 13, lit);
+    label('POS', 12, 50); value(pair(d.position, d.racers), 148, 50, 13, lit);
+    label('LAST', 12, 70); value(lapClock(inRace && d.lastLap), 148, 70, 12, lit);
+    label('BEST', 12, 88); value(lapClock(inRace && d.bestLap), 148, 88, 12, L(C.amber));
+    value(lapClock(inRace && d.lapTime, 1), 148, 113, 20, lit);
+
+    // Middle: the gear, the speed under it.
+    const [gearLit, gearGhost] = pick(colors.gear, 'amber');
+    const gear = feed ? ({ '-1': 'r', 0: 'n' }[d.gear] ?? String(d.gear).slice(-1)) : ' ';
+    digit(g, gear, 202, 26, 50, 72, 10, L(gearLit), gearGhost);
+    const [speedLit] = pick(colors.speed, 'green');
+    text(g, feed ? String(d.speed) : '---', 227, 112, feed ? L(d.ringing ? pick(colors.overspeed, 'turquoise')[0] : speedLit) : C.ghost, 17);
+    text(g, d.unit || 'km/h', 227, 126, C.label, 6);
+    if (d.cruise) text(g, `SET ${d.cruise}`, 170, 126, L(C.green), 6, 'left');
+
+    // Right: the delta to the best lap (green ahead, red behind) and its
+    // bar (2 s each way), the gaps to the cars around, the engine speed.
+    const has = feed && d.delta !== null;
+    label('DELTA', 314, 32);
+    const dc = !has ? C.ghost : d.delta > 0 ? L(C.red) : L(C.green);
+    text(g, has ? `${d.delta > 0 ? '+' : d.delta < 0 ? '−' : '±'}${Math.abs(d.delta).toFixed(2)}` : '-.--', 452, 44, dc, 20, 'right');
+    g.fillStyle = C.ghost;
+    g.fillRect(314, 60, 138, 6);
+    if (has) {
+      const w = Math.min(Math.abs(d.delta) / 2, 1) * 68;
+      g.fillStyle = dc;
+      g.fillRect(d.delta > 0 ? 383 : 383 - w, 60, w, 6);
+    }
+    g.fillStyle = C.label;
+    g.fillRect(382.5, 57, 1, 12);
+    const gap = (v, sign) => (v === null || !inRace ? '--.-' : `${sign}${v.toFixed(1)}`);
+    label('AHEAD', 314, 82); value(gap(d.gapAhead, '−'), 452, 82, 12, lit);
+    label('BEHIND', 314, 99); value(gap(d.gapBehind, '+'), 452, 99, 12, lit);
+    label('RPM', 314, 116); value(feed ? String(d.rpm) : '----', 452, 116, 12, atLimit ? L(C.red) : lit);
   }
 
   function draw(g, d) {
@@ -203,6 +348,7 @@ OC.DASH = (() => {
     }
 
     const colors = d.colors || {};
+    if (d.mode === 'track') { track(g, d, L, colors); lampsAndOdo(g, d, L, colors); g.restore(); return; }
 
     // Bar-graph tachometer: 250 rpm a bar for every car, and the engine's
     // limit (rpmMax) always on the same bar, so the end of the scale looks
@@ -254,6 +400,12 @@ OC.DASH = (() => {
     const speedColour = L(d.ringing ? overLit : speedLit);
     for (let i = 0; i < 3; i++) digit(g, speed[i], 74 + i * 49, 56, 40, 66, 8, speedColour, d.ringing ? overGhost : speedGhost);
     text(g, d.unit || 'km/h', 226, 125, C.label, 7, 'right');
+    // Cruise control: SET and its speed while it holds one.
+    // Like a small lamp: lit green with its speed while it holds one.
+    const cruiseOn = feed && d.cruise;
+    g.fillStyle = cruiseOn ? L(C.green) : C.lampOff[0];
+    g.fillRect(74, 123.5, 82, 10);
+    text(g, cruiseOn ? `SET ${d.cruise}` : 'SET', 115, 129, cruiseOn ? '#000000' : C.lampOff[1], 9);
     g.strokeStyle = dim(gearLit, 0.23);
     g.lineWidth = 1;
     g.strokeRect(248.5, 54.5, 44, 72);
@@ -302,55 +454,7 @@ OC.DASH = (() => {
       g.fillRect(408 + i * 4.5, 34, 3.5, 8);
     }
 
-    // Warning lamps.
-    lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
-    lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(nosLit) : null);
-    iconLamp(g, 172, 64, parkingBrake, feed && d.handbrake ? L(C.red) : null);
-    lamp(g, 240, 62, 'IMPACT', feed && d.impact ? L(C.red) : null);
-    // Wheelspin, like a traction control lamp (amber).
-    iconLamp(g, 306, 32, skidding, feed && d.spin ? L(C.amber) : null);
-    // Headlights: dipped beam (green) and main beam (blue).
-    iconLamp(g, 342, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
-    iconLamp(g, 376, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
-    if (d.mark) text(g, '▲ MARK', 412, 142.5, L(C.amber), 8, 'left');
-    else if (d.rec) text(g, '● REC', 412, 142.5, C.red, 8, 'left');
-    if (d.message) text(g, d.message, 170, 88, C.red, 14);
-
-    // The odometer line: ODO (this car's total) and TRIP (since this drive
-    // began; a click on it sets it back to 0). Luxe adds the trip computer:
-    // average speed and time of the trip, the game's clock and a compass.
-    g.fillStyle = '#26262e';
-    g.fillRect(8, 157, W - 16, 1);
-    const lit = L(C.green);
-    const field = (label, value, x, w) => {
-      g.fillStyle = C.ghost;
-      g.fillRect(x, 162, w, 17);
-      text(g, label, x + 3, 170.5, C.label, 6, 'left');
-      text(g, value, x + w - 3, 170.5, feed ? lit : C.ghost, 10, 'right');
-    };
-    const odo = String(Math.floor(d.odo)).padStart(6, '0');
-    const trip = d.trip.toFixed(1).padStart(5, ' ');
-    if (d.mode === 'luxe') {
-      field('ODO', odo, 10, 72);
-      field('TRIP', trip, 86, 64);
-      field('AVG', String(Math.round(d.avg)).padStart(3, ' '), 154, 50);
-      const t = Math.floor(d.tripTime);
-      field('TIME', `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, 208, 74);
-      const clock = d.hour === null ? '--:--' : `${String(Math.floor(d.hour)).padStart(2, '0')}:${String(Math.floor(d.hour % 1 * 60)).padStart(2, '0')}`;
-      field('CLOCK', clock, 286, 70);
-      field('MAX', String(Math.round(d.tripMax)).padStart(3, ' '), 360, 90);
-    } else {
-      text(g, d.unitDist, W - 12, 170.5, C.label, 7, 'right');
-      field('ODO', odo, 10, 120);
-      field('TRIP', trip, 140, 100);
-    }
-
-    // Panel button, top right.
-    g.strokeStyle = '#77778a';
-    g.lineWidth = 1.2;
-    g.strokeRect(420.5, 6.5, 14, 11);
-    g.fillStyle = '#77778a';
-    for (let i = 0; i < 3; i++) g.fillRect(423, 9.5 + i * 3, 9, 1);
+    lampsAndOdo(g, d, L, colors);
     g.restore();
   }
 
@@ -411,5 +515,5 @@ OC.dash = {
 };
 
 OC.onChange((changes) => {
-  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos', 'dashAuto', 'dashModes', 'panelOpen', 'dashMode'].some((k) => k in changes)) OC.dash.applyLayout();
+  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos', 'dashAuto', 'dashModes', 'panelOpen', 'dashMode', 'dashGauges'].some((k) => k in changes)) OC.dash.applyLayout();
 });
