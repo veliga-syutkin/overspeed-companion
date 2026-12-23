@@ -182,10 +182,28 @@
     // Only once the clock runs: the intro before the start is autopilot too.
     if (t > 0 && (race.lapValid === false || (s.autopilot && race.kind !== 'drag'))) l.valid = false;
     const frac = race.laps > 1 ? progress - Math.floor(progress) : Math.min(progress, 0.9999);
-    const b = Math.floor(frac * BINS);
-    if (b >= 0 && b < BINS && l.bins[b] == null && t > 0) l.bins[b] = t;
+    // Each 0.5 % mark keeps the time the car crossed it, interpolated between
+    // two samples of the feed (not the first sample past it).
+    const x = frac * BINS;
+    if (t > 0) {
+      if (l.px != null && x > l.px && x - l.px < 20) {
+        for (let b = Math.ceil(l.px); b <= x && b < BINS; b++) {
+          if (l.bins[b] == null) l.bins[b] = l.pt + (t - l.pt) * (b - l.px) / (x - l.px);
+        }
+      } else if (l.bins[Math.floor(x)] == null) l.bins[Math.floor(x)] = t;
+      l.px = x; l.pt = t;
+    }
+    // The best lap's time at this very point, between its two marks; then
+    // smoothed over about half a second, so the hundredths stay readable.
     const best = bestLaps[key];
-    l.delta = best && best.bins[b] != null && t > 0 ? t - best.bins[b] : null;
+    const b0 = Math.floor(x), r0 = best && best.bins[b0], r1 = best && best.bins[b0 + 1];
+    const ref = r0 == null ? null : r1 == null ? r0 : r0 + (r1 - r0) * (x - b0);
+    const raw = ref != null && t > 0 ? t - ref : null;
+    const now = performance.now();
+    if (raw == null) l.delta = null;
+    else if (l.delta == null || !(l.dt > 0)) l.delta = raw;
+    else l.delta += (raw - l.delta) * Math.min(1, (now - l.dt) / 500);
+    l.dt = now;
     l.best = best ? best.t : null;
   }
 
@@ -337,8 +355,12 @@
   function driveView(m) {
     if (!m || !m.car) return false;
     const s = m.state || {};
-    if (!(s.driving || s.countdown)) return false;
-    if (s.paused || s.photo || s.drone || s.replay || s.cutscene || s.autopilot || s.skate) return false;
+    // The game steers in a drag race and the feed says autopilot (not
+    // driving) all along: the player still drives it, up to the finish.
+    const drag = String((m.race || {}).kind) === 'drag' && !!s.race && !s.finished;
+    if (!(s.driving || s.countdown || (drag && s.autopilot))) return false;
+    if (s.paused || s.photo || s.drone || s.replay || s.cutscene || s.skate) return false;
+    if (s.autopilot && !drag) return false;
     // In place of the game's own speedometer: only while the player hides it.
     if (OC.settings.dashGauges === 'replace' && m.hud && m.hud.gaugesHidden === false) return false;
     const modes = OC.settings.dashModes || {};
