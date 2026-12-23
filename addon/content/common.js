@@ -27,6 +27,7 @@ OC.DEFAULTS = {
     outrun: true, canyon: true, dyno: true },
   panelOpen: true,
   dashScale: 100,            // percent
+  dashMode: 'normal',        // 'normal' or 'luxe' (the trip computer's line: clock, compass, average…)
   dashOpacity: 95,           // percent
   nightDim: 30,              // percent, 0 = off
   nosDecimals: 1,            // decimals on the nitrous stock, 1 to 3

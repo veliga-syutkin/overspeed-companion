@@ -5,7 +5,7 @@
 'use strict';
 
 OC.DASH = (() => {
-  const W = 460, H = 156;
+  const W = 460, H = 184;    // the last 28 px: the odometer line
   const C = {
     bg: '#07090b', border: '#26262e',
     green: '#6dff8e', ghost: '#0b170e', label: '#3e6b49',
@@ -152,11 +152,55 @@ OC.DASH = (() => {
   }
 
   // d: see OC.dashData() in main.js
+  // Luxe adds a column on the left for the compass.
+  const LUXE_COL = 72;
+  const width = (mode) => W + (mode === 'luxe' ? LUXE_COL : 0);
+
+  // The compass, like the digital ones of the 1980s: a card that turns so
+  // the heading is at the top, under a fixed mark, and the heading in
+  // figures below it.
+  function compass(g, d, L) {
+    const cx = 37, cy = 84, r = 27;
+    const lit = d.feed ? L(C.green) : C.ghost;
+    text(g, 'COMPASS', cx, 14, C.label, 6);
+    g.strokeStyle = C.ghost;
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, r + 4, 0, 2 * Math.PI); g.stroke();
+    const turn = -d.heading * Math.PI / 180;        // the card turns against the heading
+    for (let i = 0; i < 16; i++) {
+      const a = turn + i * Math.PI / 8 - Math.PI / 2;
+      const long = i % 4 === 0, mid = i % 2 === 0;
+      const r0 = long ? r - 7 : mid ? r - 5 : r - 3;
+      g.strokeStyle = long ? lit : C.label;
+      g.lineWidth = long ? 2 : 1;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      g.stroke();
+    }
+    ['N', 'E', 'S', 'W'].forEach((k, i) => {
+      const a = turn + i * Math.PI / 2 - Math.PI / 2;
+      text(g, k, cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14) + 0.5, k === 'N' ? (d.feed ? L(C.red) : C.redGhost) : lit, 8);
+    });
+    // The fixed mark: the car's nose.
+    poly(g, [cx, cy - r - 2, cx - 4, cy - r - 9, cx + 4, cy - r - 9], d.feed ? L(C.amber) : C.amberGhost);
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    text(g, d.feed ? dirs[Math.round(d.heading / 45) % 8] : '--', cx, 130, lit, 11);
+    text(g, d.feed ? `${String(Math.round(d.heading) % 360).padStart(3, '0')}°` : '---°', cx, 145, lit, 9);
+  }
+
   function draw(g, d) {
     const L = (c) => dim(c, d.brightness);
     const feed = d.feed;
     g.fillStyle = C.bg;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(0, 0, width(d.mode), H);
+    g.save();
+    if (d.mode === 'luxe') {
+      compass(g, d, L);
+      g.fillStyle = '#26262e';
+      g.fillRect(LUXE_COL - 1, 8, 1, 141);
+      g.translate(LUXE_COL, 0);
+    }
 
     const colors = d.colors || {};
 
@@ -272,14 +316,45 @@ OC.DASH = (() => {
     else if (d.rec) text(g, '● REC', 412, 142.5, C.red, 8, 'left');
     if (d.message) text(g, d.message, 170, 88, C.red, 14);
 
+    // The odometer line: ODO (this car's total) and TRIP (since this drive
+    // began; a click on it sets it back to 0). Luxe adds the trip computer:
+    // average speed and time of the trip, the game's clock and a compass.
+    g.fillStyle = '#26262e';
+    g.fillRect(8, 157, W - 16, 1);
+    const lit = L(C.green);
+    const field = (label, value, x, w) => {
+      g.fillStyle = C.ghost;
+      g.fillRect(x, 162, w, 17);
+      text(g, label, x + 3, 170.5, C.label, 6, 'left');
+      text(g, value, x + w - 3, 170.5, feed ? lit : C.ghost, 10, 'right');
+    };
+    const odo = String(Math.floor(d.odo)).padStart(6, '0');
+    const trip = d.trip.toFixed(1).padStart(5, ' ');
+    if (d.mode === 'luxe') {
+      field('ODO', odo, 10, 72);
+      field('TRIP', trip, 86, 64);
+      field('AVG', String(Math.round(d.avg)).padStart(3, ' '), 154, 50);
+      const t = Math.floor(d.tripTime);
+      field('TIME', `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, 208, 74);
+      const clock = d.hour === null ? '--:--' : `${String(Math.floor(d.hour)).padStart(2, '0')}:${String(Math.floor(d.hour % 1 * 60)).padStart(2, '0')}`;
+      field('CLOCK', clock, 286, 70);
+      field('MAX', String(Math.round(d.tripMax)).padStart(3, ' '), 360, 90);
+    } else {
+      text(g, d.unitDist, W - 12, 170.5, C.label, 7, 'right');
+      field('ODO', odo, 10, 120);
+      field('TRIP', trip, 140, 100);
+    }
+
     // Panel button, top right.
     g.strokeStyle = '#77778a';
     g.lineWidth = 1.2;
     g.strokeRect(420.5, 6.5, 14, 11);
+    g.fillStyle = '#77778a';
     for (let i = 0; i < 3; i++) g.fillRect(423, 9.5 + i * 3, 9, 1);
+    g.restore();
   }
 
-  return { W, H, C, draw };
+  return { W, H, C, draw, width, LUXE_COL };
 })();
 
 OC.dash = {
@@ -297,7 +372,11 @@ OC.dash = {
       // A click on the panel button (top-right corner) shows or hides the panel.
       const r = el.getBoundingClientRect();
       const s = OC.settings.dashScale / 100;
+      x -= OC.settings.dashMode === 'luxe' ? OC.DASH.LUXE_COL * s : 0;
       if (x - r.left > 412 * s && y - r.top < 24 * s) OC.set({ panelOpen: !OC.settings.panelOpen });
+      // A click on TRIP sets it back to 0.
+      const tx = OC.settings.dashMode === 'luxe' ? [86, 150] : [140, 240];
+      if (y - r.top > 160 * s && x - r.left > tx[0] * s && x - r.left < tx[1] * s && OC.resetTrip) OC.resetTrip();
     });
   },
 
@@ -305,9 +384,10 @@ OC.dash = {
     if (!this.el) return;
     const s = OC.clamp(OC.settings.dashScale, 25, 400) / 100;
     const dpr = window.devicePixelRatio || 1;
-    this.canvas.style.width = `${OC.DASH.W * s}px`;
+    const w = OC.DASH.width(OC.settings.dashMode);
+    this.canvas.style.width = `${w * s}px`;
     this.canvas.style.height = `${OC.DASH.H * s}px`;
-    this.canvas.width = Math.round(OC.DASH.W * s * dpr);
+    this.canvas.width = Math.round(w * s * dpr);
     this.canvas.height = Math.round(OC.DASH.H * s * dpr);
     this.g.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
     this.el.style.opacity = OC.clamp(OC.settings.dashOpacity, 20, 100) / 100;
@@ -331,5 +411,5 @@ OC.dash = {
 };
 
 OC.onChange((changes) => {
-  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos', 'dashAuto', 'dashModes', 'panelOpen'].some((k) => k in changes)) OC.dash.applyLayout();
+  if (['dashScale', 'dashOpacity', 'dashVisible', 'dashPos', 'dashAuto', 'dashModes', 'panelOpen', 'dashMode'].some((k) => k in changes)) OC.dash.applyLayout();
 });

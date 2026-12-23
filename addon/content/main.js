@@ -15,6 +15,8 @@
     inRace: false, autoLogging: false, markUntil: 0,
     ready: false, dead: false, timer: 0,
     place: null, canyon: false, canyonRole: null,        // map and track, canyon mode on (logged when they change)
+    odo: {}, odoKey: null, lastDist: null, odoSaved: 0,   // metres per car, see updateOdo
+    trip: 0, tripTime: 0, tripMax: 0, tripSession: null,
   };
   const NOS_FULL = 2.0;                // nitrous gauge full scale, in bottles
 
@@ -68,6 +70,7 @@
     const kmh = 3.6 * (m.speed || 0);
     updateImpacts(m, now);
     updatePlace(m);
+    updateOdo(m, now);
     OC.cup.update(m, now);
     if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
     autoLog(m);
@@ -94,6 +97,42 @@
     }
     if (Array.isArray(dir) && Math.abs(Number(dir[2]) || 0) >= 0.5) return 'bump';
     return null;
+  }
+
+  // ------------------------------------------------------- ODO and TRIP
+  // ODO: the metres each car has driven, kept in the extension's storage
+  // ('odo'): the player's own cars by their number (carKey), the others (a
+  // Quick Race's stock car) by their model. Taken from the feed's `distance`,
+  // a counter that only goes up while a game runs (a reset to the road adds
+  // nothing). TRIP: since this drive began: a new world, free roam after a
+  // race, or a race's start (or a click on it).
+  OC.api.storage.local.get('odo').then((r) => { st.odo = Object.assign(r.odo || {}, st.odo); }).catch(() => {});
+  OC.resetTrip = () => { st.trip = 0; st.tripTime = 0; st.tripMax = 0; OC.refresh(); };
+  function updateOdo(m, now) {
+    const s = m.state || {};
+    const canyon = !!(m.mode && m.mode.canyon && m.mode.canyon.on);
+    const kind = String((m.race || {}).kind || 'none');
+    const session = !s.world || !m.car ? null : canyon ? 'canyon' : s.race && kind !== 'none' ? kind : 'roam';
+    if (session && session !== st.tripSession) { st.trip = 0; st.tripTime = 0; st.tripMax = 0; }
+    if (session || !s.world) st.tripSession = session;
+    const dist = Number(m.distance);
+    if (!m.car || !Number.isFinite(dist)) { st.lastDist = null; return; }
+    const key = Number(m.carKey) ? `k${m.carKey}` : `m${m.carModel || '?'}`;
+    if (key !== st.odoKey) { st.odoKey = key; st.lastDist = null; }
+    const step = st.lastDist === null ? 0 : dist - st.lastDist;
+    st.lastDist = dist;
+    if (step > 0 && step < 200) {      // anything else: a new game, a jump
+      st.odo[key] = (st.odo[key] || 0) + step;
+      st.trip += step;
+    }
+    if (s.driving && Number(m.dt) > 0 && Number(m.dt) < 1) {
+      st.tripTime += Number(m.dt);
+      st.tripMax = Math.max(st.tripMax, 3.6 * (Number(m.speed) || 0));
+    }
+    if (now - st.odoSaved > 5000 && OC.alive()) {
+      st.odoSaved = now;
+      OC.api.storage.local.set({ odo: st.odo }).catch(() => {});
+    }
   }
 
   // Where the car is (map, track) and the canyon mode, in the log when they
@@ -300,6 +339,15 @@
       signalRight: !!(signals.right || signals.hazards) && blink,
       lights: feed ? n(m.lights) : 0,
       boost: feed && m.turbo && typeof m.boost === 'number' ? Math.round(m.boost * 100) / 100 : -1,
+      mode: OC.settings.dashMode,
+      // ODO and TRIP in km or miles, the trip's average speed and time.
+      odo: OC.toUnit((st.odo[st.odoKey] || 0) / 1000), trip: Math.floor(OC.toUnit(st.trip / 1000) * 10) / 10,
+      unitDist: OC.mph() ? 'mi' : 'km',
+      avg: st.tripTime > 1 ? OC.toUnit(st.trip / st.tripTime * 3.6) : 0, tripTime: st.tripTime, tripMax: OC.toUnit(st.tripMax),
+      // The game's clock (Daytime only) and the heading, degrees from north
+      // (taken as the world's +y, east +x).
+      hour: st.view && st.view.daytime && performance.now() - st.viewSeen < 5000 ? Number(st.view.hour) || 0 : null,
+      heading: feed ? ((90 - (Number(m.yaw) || 0) * 180 / Math.PI) % 360 + 360) % 360 : 0,
     };
   };
 
