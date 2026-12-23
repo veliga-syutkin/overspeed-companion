@@ -285,6 +285,11 @@ Tab-separated, one line per sample, the columns named in the header:
   panel, or the game's); older logs have none.
 - `# car_key:` the game's number for this car of yours (two cars of one
   model, tuned differently, have two numbers).
+- `# car_info:` (3.1.2 on) the car's sheet from the game's `car-info` feed,
+  as one line of JSON (mass, torque curve, gear ratios, final drive, top
+  speed, dyno sliders, upgrades): what tells two cars apart when they drive
+  alike. Written once the car is known, and again if the sheet changes
+  during the log (a garage visit).
 - `# place:` (3.0.1 on) the game's map and track number where the log
   begins, and `canyon` when its canyon mode is on.
 - `kmh`: game speed; `distance_m`: metres driven; `x y z`: car position in

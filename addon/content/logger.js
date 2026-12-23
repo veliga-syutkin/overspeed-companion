@@ -114,6 +114,14 @@ OC.logger = {
         cur.text += `# place: map=${m.map || '-'} track=${Number(m.track) || 0}${m.mode && m.mode.canyon && m.mode.canyon.on ? ' canyon' : ''}\n`;
       }
     }
+    // The car's sheet from the feed's car-info, as one JSON comment line:
+    // two cars that drive alike can still differ in their tuning.
+    if (cur.meta.car && OC.carInfo && cur.carInfoObj !== OC.carInfo) {
+      cur.carInfoObj = OC.carInfo;
+      let json = null;
+      try { json = JSON.stringify(OC.carInfo); } catch (e) { /* not serialisable */ }
+      if (json && json !== cur.carInfo) { cur.carInfo = json; cur.text += `# car_info: ${json}\n`; }
+    }
     cur.maxKmh = Math.max(cur.maxKmh, 3.6 * (m.speed || 0));
     const race = m.race || {};
     const pos = (m.pos || []).concat([0, 0, 0]);

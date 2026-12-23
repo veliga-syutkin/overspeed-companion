@@ -34,6 +34,10 @@
     else if (m.nfsu2 === 'car-info') {
       OC.rearShare = typeof m.rearShare === 'number' ? m.rearShare : 1;
       OC.nitrousMax = typeof m.nitrousMax === 'number' ? m.nitrousMax : null;
+      // The car's sheet (mass, curves, ratios, dyno sliders, upgrades): kept
+      // for the speed log, once per recording and again if it changes.
+      const { nfsu2, ...info } = m;
+      OC.carInfo = info;
     }
     else if (m.nfsu2 === 'view') { st.view = m; st.viewSeen = performance.now(); }
   });

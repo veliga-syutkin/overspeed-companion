@@ -145,6 +145,7 @@ OC.wheelSlip = (m, rearShare = 1) => {
 // The SLIP lamp's rule (the analysis's too): a tyre grips best slipping a
 // little faster than the road, so wheelspin counts from 15 % of the car's
 // speed, and at least 1.5 m/s (a standing start, a burnout).
+OC.carInfo = null;                   // the feed's last car-info (for the speed log)
 OC.nitrousMax = null;                // from car-info: 2 with nitrous fitted, 0 without
 OC.rearShare = 1;                    // from car-info; rear-wheel drive until known
 OC.SPIN_MIN = 1.5;
