@@ -280,6 +280,7 @@
       gear: feed ? n(m.gear) : 0,
       throttle: feed ? Math.round(n(m.throttle) * 10) / 10 : 0,
       brake: feed ? Math.round(n(m.brake) * 10) / 10 : 0,
+      clutch: feed ? Math.round(n(m.clutch) * 10) / 10 : 0,
       handbrake: feed && n(m.handbrake) > 0.5,
       nitrous: feed ? Math.round(n(m.nitrous) * 1000) / 1000 : 0, nosCap: NOS_FULL,
       nosDecimals: OC.clamp(Math.round(Number(OC.settings.nosDecimals) || 1), 1, 3),

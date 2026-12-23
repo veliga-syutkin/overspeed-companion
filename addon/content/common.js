@@ -35,7 +35,10 @@ OC.DEFAULTS = {
   lang: 'auto',              // the panel and analysis language (OC.LANGS), 'auto' = the browser's
   // Dashboard colours: 'red', 'amber', 'green' or 'turquoise'. overspeed = the
   // speed while the chime rings, and the OVERSPEED lamp.
-  colors: { speed: 'green', overspeed: 'turquoise', gear: 'amber', nos: 'turquoise', nos14: 'amber', nos17: 'red' },
+  // rpm = the tachometer's bars, rpmRed = past the red line, rpmLimit = its
+  // last two bars before the engine's limit.
+  colors: { speed: 'green', overspeed: 'turquoise', gear: 'amber', nos: 'turquoise', nos14: 'amber', nos17: 'red',
+    rpm: 'green', rpmRed: 'amber', rpmLimit: 'red' },
   dashLocked: false,
   dashPos: null,             // [x, y] in pixels from the top-left corner
   panelPos: null,

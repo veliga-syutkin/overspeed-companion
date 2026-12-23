@@ -52,6 +52,9 @@ OC.panel = {
         <div class="oc-row">${h('Colours:')} ${h('speed')} <select data-f="colSpeed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ${h('overspeed')} <select data-f="colOverspeed" title="${h('The speed while the chime rings, and the OVERSPEED lamp')}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ${h('gear')} <select data-f="colGear">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
+        <div class="oc-row">${h('rev counter')} <select data-f="colRpm">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
+          ${h('past the red line')} <select data-f="colRpmRed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
+          ${h('limit')} <select data-f="colRpmLimit" title="${h("The last two bars before the engine's limit")}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
         <div class="oc-row" title="${h('The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)')}">${h('nitrous')} ×1.0 <select data-f="colNos">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ×1.4 <select data-f="colNos14">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ×1.7 <select data-f="colNos17">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
@@ -171,7 +174,7 @@ OC.panel = {
     });
     f.logHz.onchange = () => OC.set({ logHz: [20, 30, 60].includes(Number(f.logHz.value)) ? Number(f.logHz.value) : 20 });
     f.units.onchange = () => OC.set({ units: f.units.value === 'mph' ? 'mph' : 'kmh' });
-    for (const [field, part] of [['colSpeed', 'speed'], ['colOverspeed', 'overspeed'], ['colGear', 'gear'], ['colNos', 'nos'], ['colNos14', 'nos14'], ['colNos17', 'nos17']]) {
+    for (const [field, part] of [['colSpeed', 'speed'], ['colOverspeed', 'overspeed'], ['colGear', 'gear'], ['colNos', 'nos'], ['colNos14', 'nos14'], ['colNos17', 'nos17'], ['colRpm', 'rpm'], ['colRpmRed', 'rpmRed'], ['colRpmLimit', 'rpmLimit']]) {
       f[field].onchange = () => OC.set({ colors: Object.assign({}, s().colors, { [part]: f[field].value }) });
     }
     f.volume.oninput = () => OC.set({ volume: Number(f.volume.value) });
@@ -253,6 +256,9 @@ OC.panel = {
     f.colNos.value = s.colors.nos;
     f.colNos14.value = s.colors.nos14;
     f.colNos17.value = s.colors.nos17;
+    f.colRpm.value = s.colors.rpm;
+    f.colRpmRed.value = s.colors.rpmRed;
+    f.colRpmLimit.value = s.colors.rpmLimit;
     f.logHz.value = String([20, 30, 60].includes(Number(s.logHz)) ? Number(s.logHz) : 20);
     for (const k of ['dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];

@@ -112,6 +112,26 @@ OC.DASH = (() => {
     };
   }
 
+  // The parking brake tell-tale: a P in a circle, between two arcs.
+  function parkingBrake(g, cx, cy, fg) {
+    g.strokeStyle = fg;
+    g.fillStyle = fg;
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.arc(cx, cy, 5, 0, 2 * Math.PI);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx, cy, 8, Math.PI * 0.72, Math.PI * 1.28);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx, cy, 8, -Math.PI * 0.28, Math.PI * 0.28);
+    g.stroke();
+    g.font = `bold 7px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('P', cx, cy + 0.5);
+  }
+
   // The traction control tell-tale: a car seen from behind over two skid
   // marks.
   function skidding(g, cx, cy, fg) {
@@ -138,35 +158,50 @@ OC.DASH = (() => {
     g.fillStyle = C.bg;
     g.fillRect(0, 0, W, H);
 
-    // Bar-graph tachometer, scaled to the car: 0 to its maximum rpm rounded
-    // up to 1000, red from its red line (0-10 when unknown).
-    const top = feed && d.rpmMax > 0 ? Math.max(1, Math.ceil(d.rpmMax / 1000)) : 10;
-    const redline = feed && d.rpmMax > 0 ? d.redline : 0;
-    const x0 = 16, x1 = 400, base = 40, n = 42, step = (x1 - x0) / n;
+    const colors = d.colors || {};
+
+    // Bar-graph tachometer: 250 rpm a bar for every car, and the red line
+    // always on the same bar (the 35th), so the zone past it sits in the same
+    // place and fills the same way. The scale slides instead: it starts at
+    // the red line minus 8500 rpm. Not drawn: bars under 0 rpm (cars with a
+    // low red line) and bars more than two past the engine's limit (rpmMax):
+    // those two stay unlit, like the end of a dial. Past the red line the
+    // bars take the rpmRed colour, and from two bars before the limit the
+    // rpmLimit colour.
+    // Unknown car (no feed): drawn as a 9000 rpm red line, limit 2000 above.
+    const R = feed && d.redline > 0 ? d.redline : 9000;
+    const M = feed && d.rpmMax > R ? d.rpmMax : R + 2000;
+    const x0 = 16, x1 = 400, base = 40, n = 42, nGreen = 34, per = 250, step = (x1 - x0) / n;
+    const start = R - nGreen * per;
+    const [revLit, revGhost] = pick(colors.rpm, 'green');
+    const [warnLit, warnGhost] = pick(colors.rpmRed, 'amber');
+    const [limLit, limGhost] = pick(colors.rpmLimit, 'red');
     for (let i = 0; i < n; i++) {
-      const rpm = top * 1000 * i / n;
+      const rpm = start + i * per;
+      if (rpm < 0 || rpm >= M + 2 * per) continue;
       const h = 8 + 16 * i / n;
-      const red = redline > 0 && rpm >= redline;
-      const on = feed && d.rpm > rpm;
-      g.fillStyle = on ? L(red ? C.red : C.green) : (red ? C.redGhost : C.ghost);
+      const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= R - 1 ? [warnLit, warnGhost] : [revLit, revGhost];
+      g.fillStyle = feed && d.rpm > rpm && rpm < M ? L(lit) : ghost;
       g.fillRect(x0 + i * step, base - h, step - 2, h);
     }
-    for (let k = 0; k <= top; k++) text(g, String(k), x0 + (x1 - x0) * k / top, base + 7, C.label, 6);
+    for (let k = Math.max(0, Math.ceil(start / 1000)); k * 1000 <= Math.min(M + 2 * per, start + n * per); k++) {
+      text(g, String(k), x0 + step * (k * 1000 - start) / per, base + 7, C.label, 6);
+    }
     text(g, 'x1000 r/min', x0, 10, C.label, 6, 'left', false);
 
-    // Pedals.
-    [['throttle', 16, 'THR', C.green], ['brake', 32, 'BRK', C.red]].forEach(([key, x, label, colour]) => {
+    // Pedals: throttle, brake and the clutch (the gearbox's own: out during
+    // shifts and standing).
+    [['throttle', 10, 'THR', C.green], ['brake', 23, 'BRK', C.red], ['clutch', 36, 'CLU', C.amber]].forEach(([key, x, label, colour]) => {
       const seg = 58 / 10, value = feed ? d[key] : 0;
       for (let i = 0; i < 10; i++) {
         g.fillStyle = value * 10 > i + 0.25 ? L(colour) : C.ghost;
         g.fillRect(x, 116 - (i + 1) * seg + 1.5, 9, seg - 1.5);
       }
-      text(g, label, x + 4.5, 123, C.label, 6);
+      text(g, label, x + 4.5, 123, C.label, 5);
     });
 
     // Speed (its overspeed colour while the chime rings) and gear, in the
     // player's colours.
-    const colors = d.colors || {};
     const [speedLit, speedGhost] = pick(colors.speed, 'green');
     const [overLit, overGhost] = pick(colors.overspeed, 'turquoise');
     const [gearLit, gearGhost] = pick(colors.gear, 'amber');
@@ -186,36 +221,46 @@ OC.DASH = (() => {
     poly(g, [242, 68, 234, 60, 234, 64, 226, 64, 226, 72, 234, 72, 234, 76], feed && d.signalRight ? L(C.green) : C.ghost);
 
     // Nitrous: 2 rows of 10 (top row first), bottles left, 0.1 bottle a
-    // square. The game's nitrous pushes harder with more than 1.4 bottles
-    // left (×1.4) and more than 1.7 (×1.7): squares 15-17 and 18-20 take
-    // those levels' colours, lit or not, so the steps always show.
+    // square, over the whole right side. The game's nitrous pushes harder
+    // with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7):
+    // squares 15-17 and 18-20 take those levels' colours, lit or not, so the
+    // steps always show, and are marked under the gauge.
     // No gauge at all without nitrous (car or race): d.nosNone.
     const cap = Math.max(d.nosCap, 0.1);
     const tiers = [pick(colors.nos, 'turquoise'), pick(colors.nos14, 'amber'), pick(colors.nos17, 'red')];
     const tierAt = (bottles) => (bottles > 1.7 ? 2 : bottles > 1.4 ? 1 : 0);
-    if (!d.nosNone) text(g, 'N₂O', 332, 60, C.label, 7);
-    for (let i = 0; i < 20 && !d.nosNone; i++) {
-      const on = feed && d.nitrous / cap * 20 > i + 0.25;
-      const [lit, ghost] = tiers[tierAt((i + 0.5) * cap / 20)];
-      g.fillStyle = on ? L(lit) : ghost;
-      g.fillRect(305 + (i % 10) * 5.6, 76 + Math.floor(i / 10) * 9, 4, 7);
-    }
+    const nx = 304, nw = 148, cell = nw / 10;
     const nosLit = tiers[tierAt(d.nitrous)][0];
-    const stock = d.nosPoints ? String(Math.round(d.nitrous * 1500)) : d.nitrous.toFixed(d.nosDecimals || 1);
-    if (feed && !d.nosNone) text(g, stock, 332, 104, L(nosLit), 9);
+    if (!d.nosNone) {
+      text(g, 'N₂O', nx, 59, C.label, 7, 'left');
+      for (let i = 0; i < 20; i++) {
+        const on = feed && d.nitrous / cap * 20 > i + 0.25;
+        const [lit, ghost] = tiers[tierAt((i + 0.5) * cap / 20)];
+        g.fillStyle = on ? L(lit) : ghost;
+        // Taller with each level, standing on the row's base line.
+        const tier = tierAt((i + 0.5) * cap / 20), h = [8, 13, 18][tier];
+        g.fillRect(nx + (i % 10) * cell, (i < 10 ? 80 : 104) - h, cell - 3, h);
+      }
+      // The steps, under the second row's 15th and 18th squares.
+      text(g, '×1.4', nx + 4.5 * cell, 115, dim(tiers[1][0], 0.6), 6);
+      text(g, '×1.7', nx + 7.5 * cell, 115, dim(tiers[2][0], 0.6), 6);
+      const stock = d.nosPoints ? String(Math.round(d.nitrous * 1500)) : d.nitrous.toFixed(d.nosDecimals || 1);
+      // Right after its label, away from the BOOST bar.
+      if (feed) text(g, stock, nx + 26, 59, L(nosLit), 11, 'left');
+    }
 
-    // Turbo boost (dark without a turbo).
-    const seg = 58 / 10;
+    // Turbo boost (dark without a turbo): a short bar right of the
+    // tachometer.
+    text(g, 'BOOST', 430, 28, C.label, 5);
     for (let i = 0; i < 10; i++) {
       g.fillStyle = feed && d.boost >= 0 && d.boost * 10 > i + 0.25 ? L(C.green) : C.ghost;
-      g.fillRect(374, 116 - (i + 1) * seg + 1.5, 9, seg - 1.5);
+      g.fillRect(408 + i * 4.5, 34, 3.5, 8);
     }
-    text(g, 'BOOST', 378.5, 123, C.label, 6);
 
     // Warning lamps.
     lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
     lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(nosLit) : null);
-    lamp(g, 172, 64, 'P-BRAKE', feed && d.handbrake ? L(C.red) : null);
+    iconLamp(g, 172, 64, parkingBrake, feed && d.handbrake ? L(C.red) : null);
     lamp(g, 240, 62, 'IMPACT', feed && d.impact ? L(C.red) : null);
     // Wheelspin, like a traction control lamp (amber).
     iconLamp(g, 306, 32, skidding, feed && d.spin ? L(C.amber) : null);
