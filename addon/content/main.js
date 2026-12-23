@@ -138,7 +138,13 @@
           3.6 * (m.speed || 0));
         const s = OC.settings;
         const ignored = reason && s.ignoreBumps;
-        if (!ignored && (s.impactMode === 'sensitive' || dv >= s.impactThreshold)) st.impactUntil = now + 1500;
+        const lamp = s.impactLamp || 'game';
+        // 'game' on a feed older than impactWith (16 Dec 2026): our own guess.
+        const lit = lamp === 'off' ? false
+          : lamp === 'any' ? true
+          : lamp === 'game' && typeof ev.impactWith === 'string' ? what === 'wall' || what === 'car'
+          : !ignored && dv >= s.impactThreshold;
+        if (lit) st.impactUntil = now + 1500;
         if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir, reason === 'landing', what);
       }
       st.lastImpacts = ev.impacts;

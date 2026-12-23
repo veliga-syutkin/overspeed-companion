@@ -43,8 +43,11 @@ OC.DEFAULTS = {
   dashPos: null,             // [x, y] in pixels from the top-left corner
   panelPos: null,
   // IMPACT lamp
-  impactMode: 'normal',      // 'normal' (hits) or 'sensitive' (any contact)
-  impactThreshold: 6.0,      // m/s, normal mode
+  // 'game': the hits the game itself puts on a wall or a car (impactWith),
+  // 'hits': our own guess with a threshold (older feeds), 'any': any
+  // contact, 'off': never lit.
+  impactLamp: 'game',
+  impactThreshold: 6.0,      // m/s, 'hits' mode
   ignoreBumps: true,         // landings and bumps do not light it
   // Logging
   autoLog: true,             // each race, start to finish

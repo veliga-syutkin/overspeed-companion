@@ -63,8 +63,10 @@ OC.panel = {
         <div class="oc-row">${h('Nitrous stock')} <select data-f="nosDecimals">
           <option value="1">1.0</option><option value="2">1.00</option><option value="3">1.000</option><option value="pts">1500 ${h('points')}</option></select></div>
         <div class="oc-row">${h('IMPACT lamp')}
-          <label><input type="radio" name="oc-impact" value="normal" data-f="impactNormal"> ${h('hits')}</label>
-          <label><input type="radio" name="oc-impact" value="sensitive" data-f="impactSensitive"> ${h('any contact')}</label></div>
+          <label title="${h('The hits the game itself puts on a wall or a car')}"><input type="radio" name="oc-impact" value="game" data-f="impactGame"> ${h('walls and cars')}</label>
+          <label title="${h('Our own guess: hits of 6 m/s or more, not landings or bumps')}"><input type="radio" name="oc-impact" value="hits" data-f="impactHits"> ${h('hits')}</label>
+          <label><input type="radio" name="oc-impact" value="any" data-f="impactAny"> ${h('any contact')}</label>
+          <label><input type="radio" name="oc-impact" value="off" data-f="impactOff"> ${h('off')}</label></div>
         </div>
         </div>
 
@@ -199,8 +201,9 @@ OC.panel = {
     f.dashLocked.onchange = () => OC.set({ dashLocked: f.dashLocked.checked });
     f.nosDecimals.onchange = () => OC.set(f.nosDecimals.value === 'pts' ? { nosPoints: true }
       : { nosPoints: false, nosDecimals: Number(f.nosDecimals.value) });
-    f.impactNormal.onchange = () => OC.set({ impactMode: 'normal' });
-    f.impactSensitive.onchange = () => OC.set({ impactMode: 'sensitive' });
+    for (const [field, mode] of [['impactGame', 'game'], ['impactHits', 'hits'], ['impactAny', 'any'], ['impactOff', 'off']]) {
+      f[field].onchange = () => OC.set({ impactLamp: mode });
+    }
     f.autoLog.onchange = () => OC.set({ autoLog: f.autoLog.checked });
     f.logButton.onclick = () => OC.toggleLogging();
     const openAnalysis = async (last) => {
@@ -273,8 +276,11 @@ OC.panel = {
     });
     f.dashLocked.checked = s.dashLocked;
     f.nosDecimals.value = s.nosPoints ? 'pts' : String(s.nosDecimals);
-    f.impactNormal.checked = s.impactMode !== 'sensitive';
-    f.impactSensitive.checked = s.impactMode === 'sensitive';
+    const lamp = ['game', 'hits', 'any', 'off'].includes(s.impactLamp) ? s.impactLamp : 'game';
+    f.impactGame.checked = lamp === 'game';
+    f.impactHits.checked = lamp === 'hits';
+    f.impactAny.checked = lamp === 'any';
+    f.impactOff.checked = lamp === 'off';
     f.autoLog.checked = s.autoLog;
     f.cupVisible.checked = s.cupVisible;
     f.cupBunta.checked = s.cupBunta;
