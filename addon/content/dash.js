@@ -160,31 +160,32 @@ OC.DASH = (() => {
 
     const colors = d.colors || {};
 
-    // Bar-graph tachometer: 250 rpm a bar for every car, and the red line
-    // always on the same bar (the 35th), so the zone past it sits in the same
-    // place and fills the same way. The scale slides instead: it starts at
-    // the red line minus 8500 rpm. Not drawn: bars under 0 rpm (cars with a
-    // low red line) and bars more than two past the engine's limit (rpmMax):
-    // those two stay unlit, like the end of a dial. Past the red line the
-    // bars take the rpmRed colour, and from two bars before the limit the
-    // rpmLimit colour.
-    // Unknown car (no feed): drawn as a 9000 rpm red line, limit 2000 above.
-    const R = feed && d.redline > 0 ? d.redline : 9000;
-    const M = feed && d.rpmMax > R ? d.rpmMax : R + 2000;
-    const x0 = 16, x1 = 400, base = 40, n = 42, nGreen = 34, per = 250, step = (x1 - x0) / n;
-    const start = R - nGreen * per;
+    // Bar-graph tachometer: 250 rpm a bar for every car, and the engine's
+    // limit (rpmMax) always on the same bar, so the end of the scale looks
+    // and fills the same way with every car: the last two bars before the
+    // limit in the rpmLimit colour, the two before them (or more, from the
+    // car's red line when it is lower) in the rpmRed colour, then two unlit
+    // bars past the limit, like the end of a dial. The feed's red line is
+    // often only 500 rpm under the limit, where the game's own dial turns red
+    // about 1000 under it. The scale slides instead (it ends 500 rpm past the
+    // limit); bars under 0 rpm (cars with a low limit) are not drawn.
+    // Unknown car (no feed): drawn as a 9500 rpm limit.
+    const M = feed && d.rpmMax > 0 ? d.rpmMax : 9500;
+    const R = Math.min(feed && d.redline > 0 ? d.redline : M, M - 4 * 250);
+    const x0 = 16, x1 = 400, base = 40, n = 42, per = 250, step = (x1 - x0) / n;
+    const start = M - (n - 2) * per;
     const [revLit, revGhost] = pick(colors.rpm, 'green');
     const [warnLit, warnGhost] = pick(colors.rpmRed, 'amber');
     const [limLit, limGhost] = pick(colors.rpmLimit, 'red');
     for (let i = 0; i < n; i++) {
       const rpm = start + i * per;
-      if (rpm < 0 || rpm >= M + 2 * per) continue;
+      if (rpm < 0) continue;
       const h = 8 + 16 * i / n;
       const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= R - 1 ? [warnLit, warnGhost] : [revLit, revGhost];
       g.fillStyle = feed && d.rpm > rpm && rpm < M ? L(lit) : ghost;
       g.fillRect(x0 + i * step, base - h, step - 2, h);
     }
-    for (let k = Math.max(0, Math.ceil(start / 1000)); k * 1000 <= Math.min(M + 2 * per, start + n * per); k++) {
+    for (let k = Math.max(0, Math.ceil(start / 1000)); k * 1000 <= start + n * per; k++) {
       text(g, String(k), x0 + step * (k * 1000 - start) / per, base + 7, C.label, 6);
     }
     text(g, 'x1000 r/min', x0, 10, C.label, 6, 'left', false);
