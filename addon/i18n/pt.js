@@ -291,4 +291,10 @@ OC.I18N.pt = {
   "Recording": "Gravação",
   "Another player's logs": "Logs de outro jogador",
   "{key} moved here; \"{action}\" has no key now.": "{key} movida para cá; \"{action}\" ficou sem tecla.",
+  "Write the car's tuning in my logs": "Gravar o acerto do carro nos meus registros",
+  "Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning": "Massa, relações de marcha, ajustes do dinamômetro e peças, como o jogo os dá: quem receber o registro verá o seu acerto",
+  "Warn me of the launch bug": "Avisar-me do bug de largada",
+  "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Corridas online: o carro percorre mais terreno do que a sua velocidade dá (cerca de 1,2 vez, nos primeiros 25 s mais ou menos). Sempre anotado no registro",
+  "Launch bug": "Bug de largada",
+  "Launch bug over": "Fim do bug de largada",
 };

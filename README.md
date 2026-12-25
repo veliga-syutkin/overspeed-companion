@@ -285,7 +285,8 @@ Tab-separated, one line per sample, the columns named in the header:
   panel, or the game's); older logs have none.
 - `# car_key:` the game's number for this car of yours (two cars of one
   model, tuned differently, have two numbers).
-- `# car_info:` (3.1.2 on) the car's sheet from the game's `car-info` feed,
+- `# car_info:` (3.1.2 on, only with "Write the car's tuning in my logs"
+  ticked) the car's sheet from the game's `car-info` feed,
   as one line of JSON (mass, torque curve, gear ratios, final drive, top
   speed, dyno sliders, upgrades): what tells two cars apart when they drive
   alike. Written once the car is known, and again if the sheet changes
@@ -314,6 +315,25 @@ Tab-separated, one line per sample, the columns named in the header:
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
   `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles> x<level>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles> x<level>` (a nitrous shot set burning; the level, 1.0, 1.4 or 1.7, is the game's power by the bottles left), `NITROUS GAIN +<bottles> (<points> pts) nitrous=… x…` (each award of nitrous the game pays in points, such as +234 for a drift or +500 for near misses: 1 bottle = 1500 points; not a reset's refill), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `with=wall`, `with=car` or `with=other` (a post or the ground): what the game says was hit, from 3.0.1 on; `(landing)` or `(bump)` when it is ignored by the lamp, never for a wall or a car), `PLACE map=… track=… area=…` (the map or track changed), `CANYON ON name=… role=…`, `CANYON ROLE <lead|chase> score=… gap=…m` (a duel's runs swap roles) and `CANYON OFF progress=…` (the game's canyon mode), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
+- Launch bug events (3.2.0 on): in some online races, a client's car covers
+  about 1.21 times the ground its own speed gives for the first ~25 s, while
+  the race clock keeps to real time; the clock then steps back a little, and
+  the ground gained stays won. The add-on measures, over a sliding second,
+  the distance between positions against speed × real time (ratio), and
+  writes `LAUNCH_BUG start t=+<s> ratio=… accel=… clock=…` once the ratio
+  holds at 1.10 or more for 2 s (t: since the green light; accel: the speed's
+  change against `accel_long`'s; clock: the race clock against real time),
+  `CLOCK_RESYNC jump=<s> t=+<s>` (the race clock stepping back more than
+  0.05 s, or ahead of real time by more than 0.1 s), `LAUNCH_BUG end t=+<s>
+  dur=<s> gain=<s> ratio=…` (back under 1.05 for 2 s; gain: the time of
+  physics won) and, at the end of each race, `LAUNCH_SUMMARY start=<normal|bugged>
+  … base=<ratio>` (base: the ratio outside the bug, 1.000 for a game at 60
+  frames a second). Jumps of position (a reset, the menu), pauses, cut scenes,
+  autopilot and slow speeds are left out. A banner over the game says it too,
+  unless "Warn me of the launch bug" is unticked.
+- With "Write the car's tuning in my logs" ticked (off by default), a
+  `# car_info:` line (see above) is written; unticked, nothing of the car's
+  tuning goes in the log.
 
 The logs hold no account or profile data: times, speeds, positions, pedals
 and game state only.

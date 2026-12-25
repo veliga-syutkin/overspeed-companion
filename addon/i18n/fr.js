@@ -291,4 +291,10 @@ OC.I18N.fr = {
   "Recording": "Enregistrement",
   "Another player's logs": "Logs d'un autre joueur",
   "{key} moved here; \"{action}\" has no key now.": "{key} déplacée ici ; « {action} » n'a plus de touche.",
+  "Write the car's tuning in my logs": "Écrire les réglages de la voiture dans mes logs",
+  "Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning": "Masse, rapports de boîte, réglages du dyno et pièces, tels que le jeu les donne : quiconque reçoit le log voit votre préparation",
+  "Warn me of the launch bug": "M'avertir du bug de départ",
+  "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Courses en ligne : la voiture parcourt plus de terrain que sa vitesse ne le permet (environ 1,2 fois, les 25 premières secondes environ). Toujours noté dans le log",
+  "Launch bug": "Bug de départ",
+  "Launch bug over": "Fin du bug de départ",
 };

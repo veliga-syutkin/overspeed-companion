@@ -57,6 +57,8 @@ OC.DEFAULTS = {
   logKeep: 20,               // own logs kept (oldest deleted)
   logHz: 20,                 // lines per second at most
   carName: '',               // the car's name in the logs; empty = the game's model name
+  logCarInfo: false,         // the car's sheet (car-info: its tuning) in the logs
+  launchAlert: true,         // a banner when the launch bug of online races is seen (content/launch.js)
   // Water cup (content/cup.js)
   cupVisible: true,
   cupRaces: { circuit: true, sprint: true, drag: false, drift: true, streetx: true, url: true, outrun: true, canyon: true },

@@ -115,8 +115,9 @@ OC.logger = {
       }
     }
     // The car's sheet from the feed's car-info, as one JSON comment line:
-    // two cars that drive alike can still differ in their tuning.
-    if (cur.meta.car && OC.carInfo && cur.carInfoObj !== OC.carInfo) {
+    // two cars that drive alike can still differ in their tuning. Only when
+    // ticked (logCarInfo): a shared log would show the player's tuning.
+    if (cur.meta.car && OC.settings.logCarInfo && OC.carInfo && cur.carInfoObj !== OC.carInfo) {
       cur.carInfoObj = OC.carInfo;
       let json = null;
       try { json = JSON.stringify(OC.carInfo); } catch (e) { /* not serialisable */ }

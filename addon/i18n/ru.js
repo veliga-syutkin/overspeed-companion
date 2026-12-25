@@ -291,4 +291,10 @@ OC.I18N.ru = {
   "Recording": "Запись",
   "Another player's logs": "Логи другого игрока",
   "{key} moved here; \"{action}\" has no key now.": "{key} переназначена сюда; у «{action}» больше нет клавиши.",
+  "Write the car's tuning in my logs": "Записывать настройки машины в мои логи",
+  "Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning": "Масса, передаточные числа, настройки диностенда и детали, как их даёт игра: любой, кому вы отправите лог, увидит ваш тюнинг",
+  "Warn me of the launch bug": "Предупреждать о баге старта",
+  "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Онлайн-гонки: машина проходит больше, чем позволяет её скорость (примерно в 1,2 раза, первые ~25 с). В лог записывается всегда",
+  "Launch bug": "Баг старта",
+  "Launch bug over": "Баг старта закончился",
 };

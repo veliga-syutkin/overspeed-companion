@@ -77,6 +77,7 @@
     updatePlace(m);
     updateOdo(m, now);
     updateDelta(m);
+    OC.launch.update(m);
     OC.cup.update(m, now);
     if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
     autoLog(m);
@@ -623,6 +624,9 @@
     .oc-log span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
     .oc-log button { padding: 0 6px; font-size: 11px; }
     .oc-note { color: #aaaabd; font-size: 12px; }
+    .oc-launch { position: fixed; top: 12%; left: 50%; transform: translateX(-50%); padding: 6px 16px;
+      background: rgba(20, 20, 32, .88); color: #ffb020; border: 1px solid #ffb020; border-radius: 6px;
+      font: bold 18px/1.4 "DejaVu Sans", Arial, sans-serif; pointer-events: none; }
     .oc-keys button { min-width: 90px; }
   `;
 
@@ -643,6 +647,7 @@
     }
     OC.dash.create(root);
     OC.cup.create(root);
+    OC.launch.create(root);
     OC.panel.create(root);
     placeHost();
     document.addEventListener('fullscreenchange', placeHost);

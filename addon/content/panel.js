@@ -92,6 +92,8 @@ OC.panel = {
         <div class="oc-row">${h('Keep my last')} <input type="number" min="5" max="500" data-f="logKeep"> ${h('logs,')}
           <select data-f="logHz" title="${h('More lines place the braking points closer (a line every 3.5 m at 250 km/h at 20 per second), for bigger logs')}">
           <option value="20">20</option><option value="30">30</option><option value="60">60</option></select> ${h('lines per second')}</div>
+        <label class="oc-row" title="${h("Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning")}"><input type="checkbox" data-f="logCarInfo"> ${h("Write the car's tuning in my logs")}</label>
+        <label class="oc-row" title="${h('Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log')}"><input type="checkbox" data-f="launchAlert"> ${h('Warn me of the launch bug')}</label>
         </div>
         <div class="oc-row"><button data-f="logButton">${h('Start logging')}</button>
           <button data-f="lastButton" title="${h('Your latest run against your best one on the same course')}">${h('Analyse last run')}</button>
@@ -211,6 +213,8 @@ OC.panel = {
       f[field].onchange = () => OC.set({ impactLamp: mode });
     }
     f.autoLog.onchange = () => OC.set({ autoLog: f.autoLog.checked });
+    f.logCarInfo.onchange = () => OC.set({ logCarInfo: f.logCarInfo.checked });
+    f.launchAlert.onchange = () => OC.set({ launchAlert: f.launchAlert.checked });
     f.logButton.onclick = () => OC.toggleLogging();
     const openAnalysis = async (last) => {
       if (OC.logger.active) await OC.logger.flush();
@@ -291,6 +295,8 @@ OC.panel = {
     f.impactAny.checked = lamp === 'any';
     f.impactOff.checked = lamp === 'off';
     f.autoLog.checked = s.autoLog;
+    f.logCarInfo.checked = !!s.logCarInfo;
+    f.launchAlert.checked = s.launchAlert !== false;
     f.cupVisible.checked = s.cupVisible;
     f.cupBunta.checked = s.cupBunta;
     if (this.el.getRootNode().activeElement !== f.cupFreeboard) f.cupFreeboard.value = s.cupFreeboard;
