@@ -146,13 +146,15 @@
 
     // Header.
     const ideal = data.sectors ? data.sectors.best.reduce((a, b) => a + b, 0) : null;
+    // A run alone on its road: shown by itself, nothing compared.
+    const solo = runs.length < 2;
     page.append(
       el('h1', {}, data.title || t('Runs of one course')),
       el('div', { class: 'chips' },
         el('span', { class: 'chip' }, t('course') + ' ', el('b', {}, `${(L / 1000).toFixed(2)} km`)),
         el('span', { class: 'chip' }, t('runs') + ' ', el('b', {}, runs.length)),
         el('span', { class: 'chip' }, t('best') + ' ', el('b', {}, fmt(best.time)), ` (${best.label})`),
-        ideal !== null && el('span', { class: 'chip' }, t('best sectors together') + ' ', el('b', {}, fmt(ideal))),
+        ideal !== null && !solo && el('span', { class: 'chip' }, t('best sectors together') + ' ', el('b', {}, fmt(ideal))),
         data.record !== undefined && data.record !== null &&
           el('span', { class: 'chip' }, t('record') + ' ', el('b', {}, fmt(data.record))),
       ),
@@ -223,16 +225,18 @@
         el('div', { class: 'note' }, t('Drag to zoom on a stretch, double-click to see it all.')
           + (runs.some((r) => r.marks && r.marks.length) ? ' ' + t('Flags (and diamonds on the map): the moments you marked '
           + 'with the mark hotkey.') : ''))),
-      el('div', { class: 'card' }, el('h2', {}, t('Time gap to the best run (going up: losing time)')), gapCanvas),
+      !solo && el('div', { class: 'card' }, el('h2', {}, t('Time gap to the best run (going up: losing time)')), gapCanvas),
       hasCup && el('div', { class: 'card' }, el('h2', {}, t('Water cup (% left)')), cupCanvas,
         el('div', { class: 'note' }, t('Dots: the spills, bigger for more water; the ml of the detailed run\'s.')
           + (hasHits ? ' ' + t('On the map, red rings: contacts (walls, cars), bigger when harder; blue drops: spills.') : ''))),
-      el('div', { class: 'card' }, el('h2', {}, runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous: best run (top) and the detailed run (bottom)')
+      el('div', { class: 'card' }, el('h2', {}, solo ? (runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous') : t('Pedals'))
+        : runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous: best run (top) and the detailed run (bottom)')
         : t('Pedals: best run (top) and the detailed run (bottom)')), pedalCanvas,
         runs.some((r) => r.nos && r.nos.some((v) => v >= 1.2)) && el('div', { class: 'note' },
           t('Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).'))),
       hasSteer && el('div', { class: 'card' }, el('h2', {}, t('Steering (up: right)')), steerCanvas,
-        el('div', { class: 'note' }, t('The steering asked for, full left to full right: best run (white halo) and the '
+        el('div', { class: 'note' }, solo ? t('The steering asked for, full left to full right. Several waves in one corner: corrections.')
+          : t('The steering asked for, full left to full right: best run (white halo) and the '
           + 'detailed run. Several waves in one corner: corrections.'))),
       hasSlip && el('div', { class: 'card' }, el('h2', {}, t('Slip angle (°, up: sliding to the left)')), slipCanvas,
         el('div', { class: 'note' }, t('How far the car travels sideways from where it points: near 0, it grips; a few '
@@ -496,6 +500,7 @@
     }
 
     function drawGap() {
+      if (solo) return;
       const { ctx, width, height } = setupCanvas(gapCanvas, 200);
       const vis = runs.filter((r) => state.visible.has(r.id) && !r.best);
       let lo = 0, hi = 0.5;
@@ -555,10 +560,10 @@
       if (runs.some((r) => r.hb)) rows.push(['hb', '#ff9f1c', t('handbrake')], ['nos', '#3ee6d0', t('nitrous')]);
       if (runs.some((r) => r.spin)) rows.push(['spin', '#f5e663', t('wheelspin')]);
       const rowH = rows.length > 2 ? 11 : 18, block = rows.length * (rowH + 3);
-      const { ctx, width, height } = setupCanvas(pedalCanvas, 2 * block + 50);
+      const { ctx, width, height } = setupCanvas(pedalCanvas, (solo ? 1 : 2) * block + 50);
       const { X } = axes(ctx, width, height, 0, 1, '', () => '', false);
       const focus = runs[state.focus];
-      const lanes = [[best, 10], [focus, 10 + block + 12]];
+      const lanes = solo ? [[best, 10]] : [[best, 10], [focus, 10 + block + 12]];
       // Labels in the left margin: smaller type when a language's words are long.
       let size = 10;
       ctx.font = `${size}px system-ui, sans-serif`;
@@ -719,6 +724,7 @@
         return;
       }
       const bestRows = data.cornerRuns[best.id];
+      if (solo) { soloCorners(rows); return; }
       const extra = rows.some((w) => w.slipMax !== null && w.slipMax !== undefined);
       const head = el('tr', {}, ...[t('corner'), 'km', t('best: braking'), t('entry'), t('apex'), t('exit'),
         t('{run}: braking', { run: focus.label }), t('entry'), t('apex'), t('exit'), t('apex line')]
@@ -766,12 +772,39 @@
         .filter((x) => x.lost >= 0.05).sort((a, b) => b.lost - a.lost).slice(0, 5);
       cornersBox.replaceChildren(
         el('h2', {}, t('Corners: {run} against the best run ({best})', { run: focus.label, best: best.label })),
-        costly.length ? el('ul', { class: 'advice' }, ...costly.map((x) =>
-          el('li', {}, `${x.c.name}${x.c.number ? ' (' + x.c.label + ')' : ''}: ${signed(x.lost)} s`))) : null,
+        ...(costly.length ? [el('ul', { class: 'advice' }, ...costly.map((x) =>
+          el('li', {}, `${x.c.name}${x.c.number ? ' (' + x.c.label + ')' : ''}: ${signed(x.lost)} s`)))] : []),
         el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body,
           el('tr', {}, el('td', { colspan: extra ? 13 : 11 }, t('all corners')), el('td', {}, signed(total)))))),
         el('div', { class: 'note' }, t('Click a corner to zoom on it, in the charts and on the map.')),
       );
+    }
+
+    // One run: how it took each corner, nothing to compare it with.
+    function soloCorners(rows) {
+      const extra = rows.some((w) => w.slipMax !== null && w.slipMax !== undefined);
+      const yn = (v) => (v === null || v === undefined ? '—' : v ? t('yes') : t('no'));
+      const deg = (v) => (v === null || v === undefined ? '—' : `${v.toFixed(0)}°`);
+      const head = el('tr', {}, ...[t('corner'), 'km', t('braking'), t('entry'), t('apex'), t('exit')]
+        .concat(extra ? [t('slip'), t('handbrake')] : []).map((h) => el('th', {}, h)));
+      const body = data.corners.map((c, k) => {
+        const w = rows[k];
+        if (!c.number) {
+          return el('tr', {}, el('td', {}, t('Start')), el('td', {}, `0–${(c.end / 1000).toFixed(2)}`), el('td'),
+            el('td', {}, w.entry.toFixed(0)), el('td'), el('td', {}, w.exit.toFixed(0)), ...(extra ? [el('td'), el('td')] : []));
+        }
+        const kind = { brake: t('brake'), lift: t('lift') }[w.kind] || w.kind;
+        const brake = w.kind === 'flat' ? t('flat out') : t('{kind} at km {km}', { kind, km: (w.brake / 1000).toFixed(2) });
+        return el('tr', {
+          style: 'cursor:pointer', title: t('click: zoom on this corner'),
+          onclick: () => { state.zoom = [Math.max(0, c.start), Math.min(L, c.end)]; drawAlong(); zoomMapOn(c); },
+        }, el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brake),
+        el('td', {}, w.entry.toFixed(0)), el('td', {}, w.apex.toFixed(0)), el('td', {}, w.exit.toFixed(0)),
+        ...(extra ? [el('td', {}, deg(w.slipMax)), el('td', {}, yn(w.handbrake))] : []));
+      });
+      cornersBox.replaceChildren(el('h2', {}, t('Corners: {run}', { run: runs[0].label })),
+        el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body))),
+        el('div', { class: 'note' }, t('Speeds at the entry, apex and exit of each corner. Click a corner to zoom on it, in the charts and on the map.')));
     }
 
     function zoomMapOn(c) {
@@ -794,9 +827,9 @@
       const head = el('tr', {}, el('th', {}, t('run')), ...s.best.map((_, k) => el('th', {}, `S${k + 1}`)),
         el('th', {}, t('total')));
       const rows = runs.map((run) => el('tr', {}, el('td', { style: `color:${run.colour}` }, run.label),
-        ...s.times[run.id].map((t, k) => el('td', { class: Math.abs(t - s.best[k]) < 1e-6 ? 'best' : '' },
+        ...s.times[run.id].map((t, k) => el('td', { class: !solo && Math.abs(t - s.best[k]) < 1e-6 ? 'best' : '' },
           t.toFixed(2))),
-        el('td', { class: run.best ? 'best' : '' }, fmt(run.time))));
+        el('td', { class: run.best && !solo ? 'best' : '' }, fmt(run.time))));
       const spread = s.best.map((_, k) => {
         const col = runs.map((r) => s.times[r.id][k]);
         const mean = col.reduce((a, b) => a + b, 0) / col.length;
@@ -804,13 +837,14 @@
       });
       const worst = Math.max(...spread) || 1;
       sectorsBox.replaceChildren(el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows,
-        el('tr', {}, el('td', {}, t('best sectors')), ...s.best.map((t) => el('td', { class: 'best' }, t.toFixed(2))),
+        !solo && el('tr', {}, el('td', {}, t('best sectors')), ...s.best.map((t) => el('td', { class: 'best' }, t.toFixed(2))),
           el('td', { class: 'best' }, fmt(ideal))),
-        el('tr', {}, el('td', {}, t('regularity')), ...spread.map((v) => el('td', {
+        !solo && el('tr', {}, el('td', {}, t('regularity')), ...spread.map((v) => el('td', {
           style: `background: rgba(255,107,107,${(0.1 + 0.6 * v / worst).toFixed(2)})` }, '±' + v.toFixed(2))),
         el('td')))),
-        el('div', { class: 'note' }, t('Course cut in {n} equal parts. Green: best of each sector. ', { n: s.best.length })
-          + t('Regularity: how much the sector time varies between the runs (redder: less regular).')));
+        el('div', { class: 'note' }, (solo ? t('Course cut in {n} equal parts.', { n: s.best.length })
+          : t('Course cut in {n} equal parts. Green: best of each sector. ', { n: s.best.length }))
+          + (solo ? '' : t('Regularity: how much the sector time varies between the runs (redder: less regular).'))));
     }
 
     function refreshFocus() {

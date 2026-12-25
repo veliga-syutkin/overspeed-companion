@@ -78,7 +78,8 @@ OC.panel = {
         <label class="oc-row"><input type="checkbox" data-f="cupVisible"> ${h('Show the water cup')}</label>
         <div class="oc-row">${h('Fill it at the start of:')}
           ${['circuit', 'sprint', 'drag', 'drift', 'streetx', 'url', 'outrun', 'canyon'].map((k) => `<label><input type="checkbox" data-cup="${k}"> ${k}</label>`).join(' ')}</div>
-        <div class="oc-row">${h('Size')} <input type="number" min="25" max="400" data-f="cupScale"> %</div>
+        <div class="oc-row">${h('Size')} <input type="number" min="25" max="400" data-f="cupScale"> %
+          <label><input type="checkbox" data-f="cupScaleDash"> ${h("same as the dashboard's")}</label></div>
         <div class="oc-row" title="${h('Less is harder')}">${h('Gap to the rim')} <input type="number" min="2" max="30" data-f="cupFreeboard"> mm</div>
         <label class="oc-row"><input type="checkbox" data-f="cupBunta"> ${h('Bunta mode (one spill ends the run)')}</label>
         <div class="oc-row"><button data-f="cupButton" title="${h("A cup at any time (cup hotkey); a race's cup is kept until its finish")}">${h('Cup on/off')}</button></div>
@@ -163,6 +164,9 @@ OC.panel = {
       f.cupScale.value = v;
       OC.set({ cupScale: v });
     };
+    // Ticked: the cup follows the dashboard's size; unticked, its own, from
+    // the size it has now.
+    f.cupScaleDash.onchange = () => OC.set({ cupScale: f.cupScaleDash.checked ? null : s().dashScale });
     number('dashOpacity', 20, 100);
     number('nightDim', 0, 80);
     number('logKeep', 5, 500);
@@ -284,6 +288,8 @@ OC.panel = {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
     }
     if (this.el.getRootNode().activeElement !== f.cupScale) f.cupScale.value = s.cupScale ?? s.dashScale;
+    f.cupScaleDash.checked = s.cupScale === null || s.cupScale === undefined;
+    f.cupScale.disabled = f.cupScaleDash.checked;
     f.volume.value = s.volume;
     f.soundName.textContent = s.customSound ? s.customSound.name : OC.t('kin-kon (default)');
     f.dashVisible.checked = s.dashVisible;

@@ -310,7 +310,7 @@
 
   // Align `runs` on `ref`, drop those covering under minCover of its line,
   // and put the rest on the grid of the stretch they all cover.
-  function commonStretch(runs, ref, minCover) {
+  function commonStretch(runs, ref, minCover, least = 2) {
     const refD = ref.odo;
     const spans = runs.map((run) => {
       const aligned = run === ref ? ref.odo.slice() : alignOn(run, ref, refD);
@@ -324,7 +324,7 @@
       if (covered < minCover) dropped.push({ run: s.run, why: t('covers {pct}% of the course', { pct: Math.round(100 * covered) }) });
       else kept.push(s);
     }
-    if (kept.length < 2) return { kept: [], dropped };
+    if (kept.length < least) return { kept: [], dropped };
     const d0 = Math.max(...kept.map((s) => s.span[0]));
     const d1 = Math.min(...kept.map((s) => s.span[1]));
     return { kept: kept.map((s) => ({ run: s.run, grid: onGrid(s.run, s.aligned, d0, d1) })), dropped, d0, d1 };
@@ -630,7 +630,9 @@
       const parsed = s.parsed || parseLog(s.text);
       const numbers = laps === 'whole' ? [] : lapsOf(parsed);
       if (!numbers.length) { out.push(Object.assign({}, s, { parsed })); continue; }
-      const kept = laps === 'flying' ? numbers.filter((n) => n !== 1) : numbers;
+      let kept = laps === 'flying' ? numbers.filter((n) => n !== 1) : numbers;
+      // A race of one lap keeps it: something to look at all the same.
+      if (!kept.length) kept = numbers;
       if (kept.length < numbers.length) notes.push(t('{run}: lap 1 left out (standing start).', { run: s.label }));
       for (const n of kept) out.push(Object.assign({}, s, { parsed, lap: n, label: `${s.label} ${t('lap {n}', { n })}` }));
     }
@@ -678,8 +680,18 @@
     const courses = [];
     groupRuns(runs).forEach((group, n) => {
       const name = t('Course {n}', { n: n + 1 });
+      // A run alone on its road: shown by itself (the map, speed, pedals,
+      // corners), nothing compared and nothing kept under Your courses.
       if (group.length < 2) {
-        notes.push(t('{course}: {run} alone on its road (or in its direction), nothing to compare it with.', { course: name, run: group[0].label }));
+        const solo = commonStretch(group, group[0], 0, 1);
+        if (!solo.kept.length || solo.d1 - solo.d0 < 200) {
+          notes.push(t('{course}: {run} alone on its road (or in its direction), nothing to compare it with.', { course: name, run: group[0].label }));
+          return;
+        }
+        notes.push(t('{course}: {run} alone on its road (or in its direction), shown by itself.', { course: name, run: group[0].label }));
+        const data = report(solo.kept, name, group[0].settings.activate_kmh);
+        data.solo = true;
+        courses.push(data);
         return;
       }
       // First on the run covering the most ground, then on the best run's line.
@@ -780,7 +792,7 @@
     const bestSectors = bounds.slice(1).map((_, s) => Math.min(...runs.map((r) => times[r.id][s])));
     // Detailed run: the latest one, or the second best when the latest is the best.
     let focus = runs.length - 1;
-    if (runs[focus].best) {
+    if (runs[focus].best && runs.length > 1) {
       const others = runs.filter((r) => !r.best).sort((a, b) => a.time - b.time);
       focus = runs.indexOf(others[0]);
     }

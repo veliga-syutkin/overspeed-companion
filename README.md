@@ -129,7 +129,9 @@ its browser's manifest keys.
 - **Analysis page** (*Analyse runs…* in the panel), no Python needed: tick
   one run or more (yours, imported ones, or log files opened from the
   disk) and compare them; a single circuit race is enough, its laps are
-  compared with each other. They are sorted by course, same road and same
+  compared with each other, and a run alone on its road (a sprint, a free
+  run) is shown by itself: map, speed, pedals, steering, slip, corners and
+  sectors, without the comparisons. They are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map, speed, time gap and pedals along the road (hover, drag to
@@ -218,8 +220,9 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
 ### The water cup
 
 A paper cup of water in its own little window (drag it where you want; it
-has its own size in its tab (the dashboard's until set), follows the
-dashboard's opacity and lock, and hides with the
+follows the dashboard's size, or has its own when "same as the
+dashboard's" is unticked in its tab; it follows the dashboard's opacity
+and lock, and hides with the
 *nothing* view). Drive smoothly enough not to spill it.
 
 - **When**: filled at the start of each race of the kinds ticked in the
