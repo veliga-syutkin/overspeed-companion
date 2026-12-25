@@ -148,6 +148,9 @@
     const ideal = data.sectors ? data.sectors.best.reduce((a, b) => a + b, 0) : null;
     // A run alone on its road: shown by itself, nothing compared.
     const solo = runs.length < 2;
+    // The sectors' limits along the road (equal parts of it).
+    const nSectors = data.sectors ? data.sectors.best.length : 0;
+    const sectorAt = (k) => L * k / nSectors;
     page.append(
       el('h1', {}, data.title || t('Runs of one course')),
       el('div', { class: 'chips' },
@@ -335,6 +338,38 @@
         ctx.fillStyle = '#ddd';
         ctx.fillText(text, px + 6, py - 6);
       };
+      // Sectors: a bar across the road at each limit, the name beside the
+      // middle of each sector (on the left of the road).
+      const across = (d) => {
+        const p0 = toScreen(interp(best.d, best.x, Math.max(0, d - 5)), interp(best.d, best.y, Math.max(0, d - 5)), width, height);
+        const p1 = toScreen(interp(best.d, best.x, Math.min(L, d + 5)), interp(best.d, best.y, Math.min(L, d + 5)), width, height);
+        const [px, py] = toScreen(interp(best.d, best.x, d), interp(best.d, best.y, d), width, height);
+        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+        return { px, py, nx: -(p1[1] - p0[1]) / len, ny: (p1[0] - p0[0]) / len };
+      };
+      for (let k = 1; k < nSectors; k++) {
+        const { px, py, nx, ny } = across(sectorAt(k));
+        ctx.strokeStyle = '#3ee6d0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px - nx * 9, py - ny * 9); ctx.lineTo(px + nx * 9, py + ny * 9); ctx.stroke();
+      }
+      ctx.save();
+      ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let k = 0; k < nSectors; k++) {
+        const { px, py, nx, ny } = across((sectorAt(k) + sectorAt(k + 1)) / 2);
+        const x = px - nx * 18, y = py - ny * 18;
+        ctx.fillStyle = '#0b0b0fcc'; ctx.fillRect(x - 12, y - 8, 24, 16);
+        ctx.fillStyle = '#3ee6d0'; ctx.fillText(`S${k + 1}`, x, y);
+      }
+      // Stretches: named once the map is zoomed in close enough to read them.
+      if (state.map.scale >= 0.9) {
+        ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = '#8a8aa0';
+        for (const c of data.corners || []) {
+          if (!c.stretch) continue;
+          const { px, py, nx, ny } = across(c.apex);
+          ctx.fillText(c.name, px + nx * 14, py + ny * 14);
+        }
+      }
+      ctx.restore();
       mark(0, t('start'), '#3ddc84');
       mark(L, t('finish'), '#ff6b6b');
       (data.corners || []).forEach((c) => { if (c.number) mark(c.apex, c.name, '#9b7bff'); });
@@ -447,6 +482,19 @@
         ctx.fillText(xStep < 1000 ? `${(d / 1000).toFixed(1)} km` : `${(d / 1000).toFixed(0)} km`,
           X(d) + 3, height - 8);
       }
+      // Sector limits and names (under the corners').
+      ctx.save();
+      ctx.font = '10px system-ui, sans-serif';
+      for (let k = 0; k < nSectors; k++) {
+        const a = sectorAt(k), b = sectorAt(k + 1);
+        if (k && a >= d0 && a <= d1) {
+          ctx.strokeStyle = '#1f4a46'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(X(a), PAD.t); ctx.lineTo(X(a), height - PAD.b); ctx.stroke();
+        }
+        const mid = (Math.max(a, d0) + Math.min(b, d1)) / 2;
+        if (cornerNames && b > d0 && a < d1) { ctx.fillStyle = '#2f8f86'; ctx.fillText(`S${k + 1}`, X(mid) - 7, PAD.t + 22); }
+      }
+      ctx.restore();
       // Corner limits and names.
       ctx.save();
       for (const c of data.corners || []) {
@@ -855,6 +903,9 @@
 
     function zoomMapOn(c) {
       const d0 = c.number ? Math.max(0, c.apex - 250) : Math.max(0, c.start - 50), d1 = c.number ? Math.min(L, c.apex + 200) : Math.min(L, c.end + 50);
+      zoomMapTo(d0, d1);
+    }
+    function zoomMapTo(d0, d1) {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       for (let i = 0; i < best.d.length; i++) {
         if (best.d[i] < d0 || best.d[i] > d1) continue;
@@ -870,7 +921,10 @@
     function drawSectors() {
       if (!data.sectors) return;
       const s = data.sectors;
-      const head = el('tr', {}, el('th', {}, t('run')), ...s.best.map((_, k) => el('th', {}, `S${k + 1}`)),
+      const head = el('tr', {}, el('th', {}, t('run')), ...s.best.map((_, k) => el('th', {
+        style: 'cursor:pointer', title: t('click: zoom on this sector'),
+        onclick: () => { state.zoom = [sectorAt(k), sectorAt(k + 1)]; drawAlong(); zoomMapTo(Math.max(0, sectorAt(k) - 30), Math.min(L, sectorAt(k + 1) + 30)); },
+      }, `S${k + 1}`)),
         el('th', {}, t('total')));
       const rows = runs.map((run) => el('tr', {}, el('td', { style: `color:${run.colour}` }, run.label),
         ...s.times[run.id].map((t, k) => el('td', { class: !solo && Math.abs(t - s.best[k]) < 1e-6 ? 'best' : '' },
@@ -890,6 +944,7 @@
         el('td')))),
         el('div', { class: 'note' }, (solo ? t('Course cut in {n} equal parts.', { n: s.best.length })
           : t('Course cut in {n} equal parts. Green: best of each sector. ', { n: s.best.length }))
+          + ' ' + t('The sectors are marked on the map (turquoise) and in the charts; click S1, S2… to zoom on one.') + ' '
           + (solo ? '' : t('Regularity: how much the sector time varies between the runs (redder: less regular).'))));
     }
 

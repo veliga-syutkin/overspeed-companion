@@ -315,4 +315,6 @@ OC.I18N.pt = {
   "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Entre as curvas (e nas curvas de pé embaixo, que não contam como tal), a estrada é cortada em trechos de no máximo este comprimento, cada um com sua linha",
   "curve left {deg}°": "curva à esquerda {deg}°",
   "curve right {deg}°": "curva à direita {deg}°",
+  "click: zoom on this sector": "clique: dar zoom neste setor",
+  "The sectors are marked on the map (turquoise) and in the charts; click S1, S2… to zoom on one.": "Os setores estão marcados no mapa (em turquesa) e nos gráficos; clique em S1, S2… para dar zoom num deles.",
 };

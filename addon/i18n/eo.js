@@ -315,4 +315,6 @@ OC.I18N.eo = {
   "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Inter la kurboj (kaj en la plengasaj kurboj, kiuj ne fariĝas kurboj), la vojo estas tranĉita en vojpartojn de maksimume ĉi tiu longo, ĉiu kun sia vico",
   "curve left {deg}°": "kurbo maldekstren {deg}°",
   "curve right {deg}°": "kurbo dekstren {deg}°",
+  "click: zoom on this sector": "klako: zomi al ĉi tiu sektoro",
+  "The sectors are marked on the map (turquoise) and in the charts; click S1, S2… to zoom on one.": "La sektoroj estas markitaj sur la mapo (turkise) kaj en la grafikaĵoj; alklaku S1, S2… por zomi al unu.",
 };

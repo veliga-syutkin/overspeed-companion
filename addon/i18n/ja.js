@@ -315,4 +315,6 @@ OC.I18N.ja = {
   "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "コーナーの間（とコーナーにならない全開のカーブ）を、この長さ以下の区間に分け、それぞれに1行を割り当てます",
   "curve left {deg}°": "左カーブ {deg}°",
   "curve right {deg}°": "右カーブ {deg}°",
+  "click: zoom on this sector": "クリック：このセクターを拡大",
+  "The sectors are marked on the map (turquoise) and in the charts; click S1, S2… to zoom on one.": "セクターはマップ（ターコイズ）とグラフに表示されています。S1、S2…をクリックすると拡大します。",
 };

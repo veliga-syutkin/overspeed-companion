@@ -315,4 +315,6 @@ OC.I18N.ru = {
   "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Между поворотами (и в дугах, пройденных в пол, которые поворотами не считаются) дорога режется на участки не длиннее этого, у каждого своя строка",
   "curve left {deg}°": "дуга влево {deg}°",
   "curve right {deg}°": "дуга вправо {deg}°",
+  "click: zoom on this sector": "нажми: приблизить этот сектор",
+  "The sectors are marked on the map (turquoise) and in the charts; click S1, S2… to zoom on one.": "Секторы отмечены на карте (бирюзовым) и на графиках; нажми S1, S2…, чтобы приблизить один из них.",
 };

@@ -135,7 +135,10 @@ its browser's manifest keys.
   between two corners in stretches (T1, T2…, 200 m at most by default, 100,
   300 or none on the page), named by their shape (straight, curve left 35°):
   the curves taken without slowing down enough to make a corner get a row,
-  a time and a gap of their own. The runs are sorted by course, same road and same
+  a time and a gap of their own. The sectors are marked on the map
+  (turquoise bars and S1…S8) and in the charts, a click on S1, S2… in the
+  sector table zooms on one, and the stretches are named on the map once
+  zoomed in. The runs are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map (zoomed on a stretch, by a drag on a chart or a corner clicked,
