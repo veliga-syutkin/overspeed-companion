@@ -131,7 +131,11 @@ its browser's manifest keys.
   disk) and compare them; a single circuit race is enough, its laps are
   compared with each other, and a run alone on its road (a sprint, a free
   run) is shown by itself: map, speed, pedals, steering, slip, corners and
-  sectors, without the comparisons. They are sorted by course, same road and same
+  sectors, without the comparisons. The corners table also cuts the road
+  between two corners in stretches (T1, T2…, 200 m at most by default, 100,
+  300 or none on the page), named by their shape (straight, curve left 35°):
+  the curves taken without slowing down enough to make a corner get a row,
+  a time and a gap of their own. The runs are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map (zoomed on a stretch, by a drag on a chart or a corner clicked,

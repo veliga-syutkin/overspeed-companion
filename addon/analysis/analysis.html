@@ -25,6 +25,9 @@
     <label class="opt"><span data-i18n>Circuit races</span> <select id="laps">
       <option value="flying" data-i18n>lap by lap, without lap 1</option>
       <option value="all" data-i18n>lap by lap, lap 1 too</option></select></label>
+    <label class="opt" data-i18n-title="Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row" title="Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row"><span data-i18n>Stretches between corners</span> <select id="stretch">
+      <option value="100">100 m</option><option value="200" selected>200 m</option><option value="300">300 m</option>
+      <option value="0" data-i18n>none</option></select></label>
     <button id="compare" class="primary" data-i18n>Compare the selected runs</button>
     <span id="status"></span>
   </div>

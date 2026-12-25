@@ -115,7 +115,7 @@
       const sources = [];
       for (const e of picked) sources.push({ label: e.label, text: await e.load(), own: e.own, file: e.file });
       const before = JSON.stringify(library);
-      const { courses, notes } = OCEngine.analyse(sources, { library, laps: $('laps').value });
+      const { courses, notes } = OCEngine.analyse(sources, { library, laps: $('laps').value, stretch: Number($('stretch').value) });
       if (await inMph()) courses.forEach(toMph);
       if (JSON.stringify(library) !== before) await saveLibrary();
       showLibrary();

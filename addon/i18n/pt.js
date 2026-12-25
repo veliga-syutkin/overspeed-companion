@@ -309,4 +309,10 @@ OC.I18N.pt = {
   "same as the dashboard's": "como o painel",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "Com zoom num trecho (arrastando num gráfico ou clicando numa curva), os fantasmas o começam juntos: vê-se quem passa melhor.",
   "map and track number": "mapa e nº do circuito",
+  "Stretches between corners": "Trechos entre curvas",
+  "none": "nenhum",
+  "straight": "reta",
+  "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Entre as curvas (e nas curvas de pé embaixo, que não contam como tal), a estrada é cortada em trechos de no máximo este comprimento, cada um com sua linha",
+  "curve left {deg}°": "curva à esquerda {deg}°",
+  "curve right {deg}°": "curva à direita {deg}°",
 };

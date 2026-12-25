@@ -309,4 +309,10 @@ OC.I18N.ja = {
   "same as the dashboard's": "ダッシュボードと同じ",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "区間を拡大すると（グラフをドラッグ、またはコーナーをクリック）、ゴーストがその区間を同時にスタートし、誰がうまく抜けるかが見えます。",
   "map and track number": "マップとコース番号",
+  "Stretches between corners": "コーナー間の区間",
+  "none": "なし",
+  "straight": "直線",
+  "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "コーナーの間（とコーナーにならない全開のカーブ）を、この長さ以下の区間に分け、それぞれに1行を割り当てます",
+  "curve left {deg}°": "左カーブ {deg}°",
+  "curve right {deg}°": "右カーブ {deg}°",
 };

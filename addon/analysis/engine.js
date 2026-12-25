@@ -341,7 +341,7 @@
     });
   }
 
-  function findCorners(best) {
+  function findCorners(best, stretch = 0) {
     const v = smooth(best.v, 7);
     const turns = [];
     let mode = 'up', hi = 0, lo = 0;
@@ -383,14 +383,53 @@
       c.label = !c.number ? t('to the 1st braking') : Math.abs(c.turn) < 15 ? t('kink')
         : c.turn > 0 ? t('left {deg}°', { deg }) : t('right {deg}°', { deg });
     }
-    return corners;
+    return stretch > 0 ? withStretches(corners, stretch, heading, best) : corners;
+  }
+
+  // Stretches: each corner kept from its braking to its exit (apex + EXIT_M),
+  // and the road between two corners (or before the first one) cut in equal
+  // pieces of at most `stretch` metres, T1, T2…, named by their shape: the
+  // curves taken with no slowing down worth a corner get a row of their own.
+  function withStretches(corners, stretch, heading, best) {
+    const last = best.d.length - 1, L = best.d[last];
+    const at = (d) => Math.max(0, Math.min(last, Math.round(d / STEP)));
+    const out = [];
+    let n = 0;
+    const pieces = (from, to) => {
+      const len = to - from;
+      if (len < 1) return;
+      const k = Math.max(1, Math.ceil(len / stretch - 0.25));    // no sliver at the end
+      for (let i = 0; i < k; i++) {
+        const start = from + len * i / k, end = from + len * (i + 1) / k;
+        const turn = (heading[at(end)] - heading[at(start)]) * 180 / Math.PI;
+        const deg = Math.abs(turn).toFixed(0);
+        out.push({ number: 0, stretch: true, start, end, apex: (start + end) / 2, turn, name: `T${++n}`,
+          label: Math.abs(turn) < 15 ? t('straight') : turn > 0 ? t('curve left {deg}°', { deg }) : t('curve right {deg}°', { deg }) });
+      }
+    };
+    for (const c of corners) {
+      if (!c.number) {            // the start: kept whole up to the first stretch's length
+        if (c.end - c.start <= stretch) { out.push(c); continue; }
+        out.push(Object.assign({}, c, { end: c.start + stretch }));
+        pieces(c.start + stretch, c.end);
+        continue;
+      }
+      let exit = Math.min(c.end, c.apex + EXIT_M);
+      if (c.end - exit < 30) exit = c.end;          // too short for a stretch: left to the corner
+      out.push(Object.assign({}, c, { end: exit }));
+      pieces(exit, Math.min(c.end, L));
+    }
+    return out;
   }
 
   function cornerRun(g, c) {
     const s = Math.round(c.start / STEP), e = Math.min(g.d.length - 1, Math.round(c.end / STEP));
     const out = { time: g.t[e] - g.t[s] };
     if (!c.number) {
-      return { ...out, kind: 'flat', brake: 0, entry: g.v[s], apex: g.v[s], exit: g.v[e], apexAt: 0 };
+      // The start, or a stretch: its speeds in and out, and the lowest in it.
+      let low = g.v[s];
+      for (let i = s; i <= e; i++) low = Math.min(low, g.v[i]);
+      return { ...out, kind: 'flat', brake: 0, entry: g.v[s], apex: c.stretch ? low : g.v[s], exit: g.v[e], apexAt: 0 };
     }
     let apexI = s, low = Infinity;
     for (let i = s; i <= e; i++) {
@@ -689,7 +728,7 @@
           return;
         }
         notes.push(t('{course}: {run} alone on its road (or in its direction), shown by itself.', { course: name, run: group[0].label }));
-        const data = report(solo.kept, name, group[0].settings.activate_kmh);
+        const data = report(solo.kept, name, group[0].settings.activate_kmh, options.stretch);
         data.solo = true;
         courses.push(data);
         return;
@@ -738,7 +777,7 @@
           if (car === bestOwn.run.car) course = mine;
         }
       }
-      const data = report(res.kept, course ? course.name : name, group[0].settings.activate_kmh);
+      const data = report(res.kept, course ? course.name : name, group[0].settings.activate_kmh, options.stretch);
       if (course) {
         data.courseName = course.name;
         data.courseCar = carOf(course);
@@ -749,12 +788,12 @@
     return { courses, notes };
   }
 
-  function report(kept, title, threshold) {
+  function report(kept, title, threshold, stretch = 200) {
     kept.sort((a, b) => a.run.date - b.run.date);
     const bestK = kept.reduce((a, b) => (b.grid.time < a.grid.time ? b : a));
     const best = bestK.grid;
     const L = best.d[best.d.length - 1];
-    const corners = findCorners(best);
+    const corners = findCorners(best, Number(stretch) || 0);
     const bounds = Array.from({ length: SECTORS + 1 }, (_, k) => L * k / SECTORS);
     const runs = [], cornerRuns = {}, times = {};
     const bestWays = corners.map((c) => cornerRun(best, c));
@@ -799,7 +838,7 @@
     return {
       title, length: Number(L.toFixed(1)), threshold: threshold || null, runs, focus,
       corners: corners.map((c) => ({ number: c.number, name: c.name, label: c.label, start: c.start, apex: c.apex,
-        end: c.end })),
+        end: c.end, stretch: !!c.stretch })),
       cornerRuns, sectors: { best: bestSectors, times },
     };
   }

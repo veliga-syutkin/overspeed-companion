@@ -450,6 +450,13 @@
       // Corner limits and names.
       ctx.save();
       for (const c of data.corners || []) {
+        if (c.stretch && c.start >= d0 && c.start <= d1) {        // stretches: a fainter limit, named when zoomed in
+          ctx.strokeStyle = '#26232f'; ctx.setLineDash([2, 4]);
+          ctx.beginPath(); ctx.moveTo(X(c.start), PAD.t); ctx.lineTo(X(c.start), height - PAD.b); ctx.stroke();
+          ctx.setLineDash([]);
+          if (cornerNames && d1 - d0 < 2500) { ctx.fillStyle = '#6a6a80'; ctx.fillText(c.name, X(c.apex) - 6, PAD.t + 10); }
+          continue;
+        }
         if (!c.number || c.apex < d0 || c.apex > d1) continue;
         ctx.strokeStyle = '#3a3150'; ctx.setLineDash([3, 3]);
         ctx.beginPath(); ctx.moveTo(X(c.start), PAD.t); ctx.lineTo(X(c.start), height - PAD.b); ctx.stroke();
@@ -774,9 +781,13 @@
         const lost = r.time - b.time;
         const tone = lost >= 0.2 ? 'lost2' : lost >= 0.05 ? 'lost1' : lost <= -0.05 ? 'gain' : '';
         if (!c.number) {
-          return el('tr', {}, el('td', {}, t('Start')), el('td', {}, `0–${(c.end / 1000).toFixed(2)}`), el('td'),
-            el('td', {}, b.entry.toFixed(0)), el('td'), el('td', {}, b.exit.toFixed(0)), el('td'),
-            el('td', {}, signed(r.entry - b.entry, 0)), el('td'), el('td', {}, signed(r.exit - b.exit, 0)), el('td'),
+          // The start, or a stretch (its lowest speed in the apex column).
+          const low = c.stretch;
+          return el('tr', zoomOn(c), el('td', { class: low ? 'dim' : '' }, `${c.name} ${low ? c.label : ''}`.trim()),
+            el('td', {}, `${(c.start / 1000).toFixed(2)}–${(c.end / 1000).toFixed(2)}`), el('td'),
+            el('td', {}, b.entry.toFixed(0)), el('td', {}, low ? b.apex.toFixed(0) : ''), el('td', {}, b.exit.toFixed(0)), el('td'),
+            el('td', {}, signed(r.entry - b.entry, 0)), el('td', {}, low ? signed(r.apex - b.apex, 0) : ''),
+            el('td', {}, signed(r.exit - b.exit, 0)), el('td'),
             ...(extra ? [el('td'), el('td')] : []), el('td', { class: tone }, signed(lost)));
         }
         const brakeText = (w, ref) => {
@@ -790,10 +801,7 @@
         };
         const m = Math.abs(r.inside).toFixed(1);
         const line = Math.abs(r.inside) < 0.5 ? t('same') : r.inside > 0 ? t('{m} m tighter', { m }) : t('{m} m wider', { m });
-        return el('tr', {
-          style: 'cursor:pointer', title: t('click: zoom on this corner'),
-          onclick: () => { state.zoom = [Math.max(0, c.start), Math.min(L, c.end)]; drawAlong(); zoomMapOn(c); },
-        },
+        return el('tr', zoomOn(c),
         el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brakeText(b)),
         el('td', {}, b.entry.toFixed(0)), el('td', {}, b.apex.toFixed(0)), el('td', {}, b.exit.toFixed(0)),
         el('td', {}, brakeText(r, b)), el('td', {}, signed(r.entry - b.entry, 0)),
@@ -813,6 +821,12 @@
       );
     }
 
+    // A row of the corners table: a click zooms on its stretch of road.
+    function zoomOn(c) {
+      return { style: 'cursor:pointer', title: t('click: zoom on this corner'),
+        onclick: () => { state.zoom = [Math.max(0, c.start), Math.min(L, c.end)]; drawAlong(); zoomMapOn(c); } };
+    }
+
     // One run: how it took each corner, nothing to compare it with.
     function soloCorners(rows) {
       const extra = rows.some((w) => w.slipMax !== null && w.slipMax !== undefined);
@@ -823,15 +837,14 @@
       const body = data.corners.map((c, k) => {
         const w = rows[k];
         if (!c.number) {
-          return el('tr', {}, el('td', {}, t('Start')), el('td', {}, `0–${(c.end / 1000).toFixed(2)}`), el('td'),
-            el('td', {}, w.entry.toFixed(0)), el('td'), el('td', {}, w.exit.toFixed(0)), ...(extra ? [el('td'), el('td')] : []));
+          return el('tr', zoomOn(c), el('td', { class: c.stretch ? 'dim' : '' }, `${c.name} ${c.stretch ? c.label : ''}`.trim()),
+            el('td', {}, `${(c.start / 1000).toFixed(2)}–${(c.end / 1000).toFixed(2)}`), el('td'),
+            el('td', {}, w.entry.toFixed(0)), el('td', {}, c.stretch ? w.apex.toFixed(0) : ''), el('td', {}, w.exit.toFixed(0)),
+            ...(extra ? [el('td'), el('td')] : []));
         }
         const kind = { brake: t('brake'), lift: t('lift') }[w.kind] || w.kind;
         const brake = w.kind === 'flat' ? t('flat out') : t('{kind} at km {km}', { kind, km: (w.brake / 1000).toFixed(2) });
-        return el('tr', {
-          style: 'cursor:pointer', title: t('click: zoom on this corner'),
-          onclick: () => { state.zoom = [Math.max(0, c.start), Math.min(L, c.end)]; drawAlong(); zoomMapOn(c); },
-        }, el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brake),
+        return el('tr', zoomOn(c), el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brake),
         el('td', {}, w.entry.toFixed(0)), el('td', {}, w.apex.toFixed(0)), el('td', {}, w.exit.toFixed(0)),
         ...(extra ? [el('td', {}, deg(w.slipMax)), el('td', {}, yn(w.handbrake))] : []));
       });
@@ -841,7 +854,7 @@
     }
 
     function zoomMapOn(c) {
-      const d0 = Math.max(0, c.apex - 250), d1 = Math.min(L, c.apex + 200);
+      const d0 = c.number ? Math.max(0, c.apex - 250) : Math.max(0, c.start - 50), d1 = c.number ? Math.min(L, c.apex + 200) : Math.min(L, c.end + 50);
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       for (let i = 0; i < best.d.length; i++) {
         if (best.d[i] < d0 || best.d[i] > d1) continue;

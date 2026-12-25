@@ -309,4 +309,10 @@ OC.I18N.ru = {
   "same as the dashboard's": "как у приборной панели",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "При приближении участка (протяни по графику или нажми на поворот) призраки начинают его вместе: видно, кто проходит его лучше.",
   "map and track number": "карта и номер трассы",
+  "Stretches between corners": "Участки между поворотами",
+  "none": "нет",
+  "straight": "прямая",
+  "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Между поворотами (и в дугах, пройденных в пол, которые поворотами не считаются) дорога режется на участки не длиннее этого, у каждого своя строка",
+  "curve left {deg}°": "дуга влево {deg}°",
+  "curve right {deg}°": "дуга вправо {deg}°",
 };

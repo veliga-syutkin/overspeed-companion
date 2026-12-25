@@ -309,4 +309,10 @@ OC.I18N.fr = {
   "same as the dashboard's": "comme le tableau de bord",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "Zoomé sur un tronçon (en glissant sur un graphique, ou en cliquant un virage), les fantômes le commencent ensemble : on voit qui le passe le mieux.",
   "map and track number": "carte et n° de circuit",
+  "Stretches between corners": "Tronçons entre les virages",
+  "none": "aucun",
+  "straight": "ligne droite",
+  "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Entre les virages (et dans les courbes passées à fond, qui n'en font pas), la route est coupée en tronçons de cette longueur au plus, chacun avec sa ligne",
+  "curve left {deg}°": "courbe gauche {deg}°",
+  "curve right {deg}°": "courbe droite {deg}°",
 };

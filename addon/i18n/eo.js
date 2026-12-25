@@ -309,4 +309,10 @@ OC.I18N.eo = {
   "same as the dashboard's": "kiel la instrumentpanelo",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "Zomite al vojparto (tirante sur grafikaĵo aŭ alklakante kurbon), la fantomoj komencas ĝin kune: oni vidas, kiu trapasas ĝin plej bone.",
   "map and track number": "mapo kaj numero de la kurso",
+  "Stretches between corners": "Vojpartoj inter kurboj",
+  "none": "neniu",
+  "straight": "rekta",
+  "Between the corners (and the curves taken flat out, which make none), the road is cut in stretches of at most this length, each with its own row": "Inter la kurboj (kaj en la plengasaj kurboj, kiuj ne fariĝas kurboj), la vojo estas tranĉita en vojpartojn de maksimume ĉi tiu longo, ĉiu kun sia vico",
+  "curve left {deg}°": "kurbo maldekstren {deg}°",
+  "curve right {deg}°": "kurbo dekstren {deg}°",
 };
