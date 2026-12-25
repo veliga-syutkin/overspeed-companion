@@ -349,4 +349,11 @@ OC.I18N.ja = {
   "Regularity: how much the time of each corner varies between the runs (redder: less regular).": "安定性：各コーナーのタイムがラン間でどれだけ変わるか（赤いほど不安定）。",
   "Fastest: the run with the best time through each corner or stretch.": "最速：各コーナーまたは区間でベストタイムのラン。",
   "From the last moment standing still. The game's world is not at real scale: these times compare runs with each other, not with a real car.": "最後に停止していた瞬間から。ゲームの世界は実寸ではないため、これらのタイムはラン同士の比較用で、実車との比較ではありません。",
+  "View": "表示",
+  "by car and track": "車とコース別",
+  "flat list": "シンプルな一覧",
+  "{n} runs": "{n} ラン",
+  "unknown car": "不明な車",
+  "unknown place": "不明な場所",
+  "{n} run": "{n} ラン",
 };

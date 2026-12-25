@@ -349,4 +349,11 @@ OC.I18N.es = {
   "Regularity: how much the time of each corner varies between the runs (redder: less regular).": "Regularidad: cuánto varía el tiempo de cada curva entre los runs (más rojo: menos regular).",
   "Fastest: the run with the best time through each corner or stretch.": "El más rápido: el run con el mejor tiempo en cada curva o tramo.",
   "From the last moment standing still. The game's world is not at real scale: these times compare runs with each other, not with a real car.": "Desde el último instante parado. El mundo del juego no está a escala real: estos tiempos comparan los runs entre sí, no con un coche real.",
+  "View": "Vista",
+  "by car and track": "por coche y circuito",
+  "flat list": "lista simple",
+  "{n} runs": "{n} runs",
+  "unknown car": "coche desconocido",
+  "unknown place": "lugar desconocido",
+  "{n} run": "{n} run",
 };

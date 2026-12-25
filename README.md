@@ -128,7 +128,8 @@ its browser's manifest keys.
   parked) is deleted when it stops.
 - **Analysis page** (*Analyse runs…* in the panel), no Python needed: tick
   one run or more (yours, imported ones, or log files opened from the
-  disk) and compare them; a single circuit race is enough, its laps are
+  disk) and compare them (the list is a tree, car then map and track, where
+  a car's or a track's box ticks all its runs at once; a flat list on demand); a single circuit race is enough, its laps are
   compared with each other, and a run alone on its road (a sprint, a free
   run) is shown by itself: map, speed, pedals, steering, slip, corners and
   sectors, without the comparisons. The corners table also cuts the road

@@ -349,4 +349,11 @@ OC.I18N.ru = {
   "Regularity: how much the time of each corner varies between the runs (redder: less regular).": "Стабильность: насколько время каждого поворота меняется между заездами (краснее — менее стабильно).",
   "Fastest: the run with the best time through each corner or stretch.": "Самый быстрый: заезд с лучшим временем в каждом повороте или участке.",
   "From the last moment standing still. The game's world is not at real scale: these times compare runs with each other, not with a real car.": "С последнего момента на месте. Мир игры не в реальном масштабе: эти времена сравнивают заезды между собой, а не с настоящей машиной.",
+  "View": "Вид",
+  "by car and track": "по машине и трассе",
+  "flat list": "простой список",
+  "{n} runs": "заездов: {n}",
+  "unknown car": "неизвестная машина",
+  "unknown place": "неизвестное место",
+  "{n} run": "заездов: {n}",
 };

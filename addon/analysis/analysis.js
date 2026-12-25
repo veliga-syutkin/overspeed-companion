@@ -86,26 +86,71 @@
 
   function showList() {
     const list = $('list');
-    const checked = new Set([...list.querySelectorAll('input:checked')].map((i) => i.value));
+    const checked = new Set([...list.querySelectorAll('label input:checked')].map((i) => i.value));
     list.replaceChildren();
     if (!entries.length) {
       list.append(el('div', { class: 'empty' }, t('No run stored yet: log a few runs in the game (the Logs part of the '
         + 'panel), or open log files exported earlier.')));
       return;
     }
-    for (const e of entries) {
+    const row = (e) => {
       const box = el('input', { type: 'checkbox', value: e.key });
       box.checked = checked.has(e.key) || e.checked === true;
       e.checked = undefined;
-      list.append(el('label', {}, box, el('span', {}, longDate(e.when)), el('span', {}, who(e.player)),
+      return el('label', {}, box, el('span', {}, longDate(e.when)), el('span', {}, who(e.player)),
         el('span', {}, e.car || ''), el('span', { class: 'dim', title: t('map and track number') }, e.place || ''),
         el('span', { class: 'dim' }, e.kind === 'free run' ? t('free run') : e.kind), el('span', { class: 'dim' },
-          e.lines === null ? '' : t('{n} min', { n: Math.round(e.lines / 20 / 60 * 10) / 10 }))));
+          e.lines === null ? '' : t('{n} min', { n: Math.round(e.lines / 20 / 60 * 10) / 10 })));
+    };
+    if ($('view').value === 'flat') { for (const e of entries) list.append(row(e)); return; }
+    // The tree: car, then place (map and track), then the runs; a group's box
+    // ticks or unticks all the runs under it. Groups in the order of their
+    // latest run (the entries come newest first).
+    const groupBy = (items, keyOf) => {
+      const groups = new Map();
+      for (const e of items) {
+        const k = keyOf(e);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(e);
+      }
+      return groups;
+    };
+    const branch = (title, items, inner, depth) => {
+      const box = el('input', { type: 'checkbox' });
+      const body = el('div', { class: 'branch' }, ...inner);
+      const node = el('details', { class: `tree d${depth}` }, el('summary', {}, box, el('b', {}, title),
+        el('span', { class: 'dim' }, ` ${t(items.length === 1 ? '{n} run' : '{n} runs', { n: items.length })}`)), body);
+      node.open = open.has(`${depth}:${title}`) || (open.size === 0 && depth === 0);
+      node.addEventListener('toggle', () => { if (node.open) open.add(`${depth}:${title}`); else open.delete(`${depth}:${title}`); });
+      box.addEventListener('click', (ev) => ev.stopPropagation());
+      box.addEventListener('change', () => {
+        body.querySelectorAll('input').forEach((i) => { i.checked = box.checked; i.indeterminate = false; });
+        syncTree();
+      });
+      return node;
+    };
+    for (const [car, byCar] of groupBy(entries, (e) => e.car || t('unknown car'))) {
+      const places = [...groupBy(byCar, (e) => e.place || t('unknown place'))].map(([place, runs]) =>
+        branch(place, runs, runs.map(row), 1));
+      list.append(branch(car, byCar, places, 0));
+    }
+    syncTree();
+  }
+  // Tree view: the folders' boxes ticked, unticked or half, from their runs.
+  const open = new Set();
+  function syncTree() {
+    const nodes = [...$('list').querySelectorAll('details.tree')].reverse();     // the deepest first
+    for (const node of nodes) {
+      const runs = [...node.querySelectorAll('.branch label input')];
+      const on = runs.filter((i) => i.checked).length;
+      const box = node.querySelector(':scope > summary input');
+      box.checked = on > 0 && on === runs.length;
+      box.indeterminate = on > 0 && on < runs.length;
     }
   }
 
   async function compare() {
-    const picked = [...$('list').querySelectorAll('input:checked')].map((i) => entries.find((e) => e.key === i.value));
+    const picked = [...$('list').querySelectorAll('label input:checked')].map((i) => entries.find((e) => e.key === i.value));
     // One race is enough: its laps are compared with each other.
     if (!picked.length) { $('status').textContent = t('Pick a run or more (the laps of a circuit race are compared with each other).'); return; }
     $('compare').disabled = true;
@@ -297,8 +342,12 @@
     }
   }
 
-  $('all').addEventListener('click', () => $('list').querySelectorAll('input').forEach((i) => { i.checked = true; }));
-  $('none').addEventListener('click', () => $('list').querySelectorAll('input').forEach((i) => { i.checked = false; }));
+  $('all').addEventListener('click', () => { $('list').querySelectorAll('input').forEach((i) => { i.checked = true; }); syncTree(); });
+  $('none').addEventListener('click', () => { $('list').querySelectorAll('input').forEach((i) => { i.checked = false; }); syncTree(); });
+  $('list').addEventListener('change', (ev) => { if (ev.target.value) syncTree(); });
+  $('view').value = recall('view') === 'flat' ? 'flat' : 'tree';
+  if (entries.length) showList();
+  $('view').addEventListener('change', () => { remember('view', $('view').value); showList(); });
   $('files').addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', () => { addFiles([...$('fileInput').files]); $('fileInput').value = ''; });
   $('compare').addEventListener('click', compare);
@@ -345,7 +394,8 @@
       if (OCEngine.sameRoad(source, { label: e.label, text: await e.load(), own: true, file: e.file }, $('laps').value)) other = e;
     }
     const pick = new Set([latest.key].concat(other ? [other.key] : []));
-    $('list').querySelectorAll('input').forEach((i) => { i.checked = pick.has(i.value); });
+    $('list').querySelectorAll('label input').forEach((i) => { i.checked = pick.has(i.value); });
+    syncTree();
     if (!other) {
       $('status').textContent = t('Your latest run is alone on its course: nothing to compare it with yet.');
       return;

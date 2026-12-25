@@ -349,4 +349,11 @@ OC.I18N.eo = {
   "Regularity: how much the time of each corner varies between the runs (redder: less regular).": "Reguleco: kiom la tempo de ĉiu kurbo varias inter la veturoj (pli ruĝa: malpli regula).",
   "Fastest: the run with the best time through each corner or stretch.": "La plej rapida: la veturo kun la plej bona tempo en ĉiu kurbo aŭ vojparto.",
   "From the last moment standing still. The game's world is not at real scale: these times compare runs with each other, not with a real car.": "Ekde la lasta momento senmova. La mondo de la ludo ne estas laŭ reala skalo: ĉi tiuj tempoj komparas la veturojn inter si, ne kun vera aŭto.",
+  "View": "Vido",
+  "by car and track": "laŭ aŭto kaj cirkvito",
+  "flat list": "simpla listo",
+  "{n} runs": "{n} veturoj",
+  "unknown car": "nekonata aŭto",
+  "unknown place": "nekonata loko",
+  "{n} run": "{n} veturo",
 };

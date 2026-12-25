@@ -11,11 +11,17 @@ button.primary { background: #4b3a8f; border-color: #6b55c9; }
 button.primary:hover { background: #5a47a8; }
 button:disabled { opacity: .5; cursor: default; }
 #status { color: #9a9aae; }
-#list { max-height: 260px; overflow: auto; font: 12px/1.7 "DejaVu Sans Mono", Consolas, monospace; }
+#list { max-height: 420px; overflow: auto; font: 12px/1.7 "DejaVu Sans Mono", Consolas, monospace; }
 #list label { display: grid; grid-template-columns: 20px 170px 110px 120px 130px 1fr auto; gap: 8px; padding: 0 6px;
   border-radius: 4px; cursor: pointer; }
 #list label:hover { background: #20202a; }
 #list .dim { color: #9a9aae; }
+#list details.tree > summary { cursor: pointer; padding: 0 6px; border-radius: 4px; list-style-position: inside; }
+#list details.tree > summary:hover { background: #20202a; }
+#list details.tree > summary input { margin-right: 8px; }
+#list details.d0 > summary b { color: #c9b8ff; }
+#list details.d1 { margin-left: 22px; }
+#list details.d1 .branch { margin-left: 6px; }
 #list .empty { color: #9a9aae; font-family: system-ui, sans-serif; }
 #tabs { display: flex; gap: 6px; margin: 0 16px; flex-wrap: wrap; }
 #tabs button.on { background: #4b3a8f; border-color: #6b55c9; }
