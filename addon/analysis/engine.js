@@ -93,6 +93,7 @@
       throw new Error(t('{run}: no positions (an old log?)', { run: label }));
     }
     const t0 = kept[0].t, d0 = kept[0].dist, t1 = kept[kept.length - 1].t;
+    const launch = launchOf(rows, moving[0]);
     const flags = {};
     for (const k of ['z', 'thr', 'brk', 'gear', 'hb', 'steer', 'nos', 'slip', 'wet', 'spin']) {
       flags[k] = kept.every((r) => r[k] !== null && r[k] !== undefined && !Number.isNaN(r[k]));
@@ -126,8 +127,33 @@
       gear: has('gear') ? kept.map((r) => r.gear) : null,
       hb: col('hb'), steer: col('steer'), nos: col('nos'), slip: col('slip'), wet: col('wet'), off: col('off'),
       spin: col('spin'),
-      gameLap,
+      gameLap, launch,
     };
+  }
+
+  // A standing start just before the run: the times from moving off to 100
+  // and 200 km/h and to 400 m, from the log's lines (null when the run starts
+  // rolling). The game's world is not at real scale: for comparing runs.
+  function launchOf(rows, first) {
+    let i0 = -1;
+    for (let i = first; i >= 0; i--) if (rows[i].kmh < 3) { i0 = i; break; }
+    if (i0 < 0 || first - i0 > 400) return null;
+    while (i0 + 1 < rows.length && rows[i0 + 1].kmh < 1) i0++;       // the last line standing still
+    const r0 = rows[i0], out = { t100: null, t200: null, t400: null };
+    for (let i = i0 + 1; i < rows.length && rows[i].t - r0.t < 60; i++) {
+      const a = rows[i - 1], b = rows[i];
+      const cross = (key, level) => a[key] < level && b[key] >= level
+        ? a.t + (b.t - a.t) * (level - a[key]) / (b[key] - a[key] || 1) - r0.t : null;
+      if (out.t100 === null) out.t100 = cross('kmh', 100);
+      if (out.t200 === null) out.t200 = cross('kmh', 200);
+      if (out.t400 === null && a.dist !== null && b.dist !== null && r0.dist !== null) {
+        out.t400 = a.dist - r0.dist < 400 && b.dist - r0.dist >= 400
+          ? a.t + (b.t - a.t) * (r0.dist + 400 - a.dist) / (b.dist - a.dist || 1) - r0.t : null;
+      }
+      if (out.t200 !== null && out.t400 !== null) break;
+      if (b.kmh < 3) break;            // stopped again: no clean launch
+    }
+    return out.t100 === null ? null : out;
   }
 
   // The water cup's level at each of `rows` from the log's CUP events: 100 at
@@ -284,7 +310,7 @@
     const z = run.pts[0].length > 2 ? col(run.pts.map((p) => p[2])) : null;
     const thr = col(run.thr), brk = col(run.brk);
     const hb = col(run.hb), steer = col(run.steer), nos = col(run.nos), slip = col(run.slip), off = col(run.off);
-    const spin = col(run.spin);
+    const spin = col(run.spin), gearCol = col(run.gear);
     const L = d1 - d0;
     const count = Math.floor(L / STEP) + 1;
     const grid = Array.from({ length: count }, (_, k) => k * STEP);
@@ -301,10 +327,11 @@
     // The cup's level: the step of the reading before, not a blend of two.
     const cupCol = col(run.cup);
     const cup = cupCol ? grid.map((g) => cupCol[bisect(ds, d0 + g)]) : null;
+    const gear = gearCol ? grid.map((g) => gearCol[bisect(ds, d0 + g)]) : null;    // a step, never between two
     return {
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
       hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off), spin: at(spin),
-      time: gt[gt.length - 1] - t0, marks, cup, spills: placed(run.spills), hits: placed(run.hits),
+      time: gt[gt.length - 1] - t0, marks, cup, gear, spills: placed(run.spills), hits: placed(run.hits),
     };
   }
 
@@ -458,7 +485,8 @@
     if (g.slip) { slipMax = 0; for (let i = at; i <= last; i++) slipMax = Math.max(slipMax, Math.abs(g.slip[i])); }
     if (g.hb) { handbrake = false; for (let i = at; i <= last; i++) if (g.hb[i] >= 0.5) handbrake = true; }
     return { ...out, kind, brake: g.d[at], entry: g.v[at], apex: g.v[apexI], apexAt: g.d[apexI],
-      exit: interp(g.d.slice(s, e + 1), g.v.slice(s, e + 1), exitD), slipMax, handbrake };
+      exit: interp(g.d.slice(s, e + 1), g.v.slice(s, e + 1), exitD), slipMax, handbrake,
+      gear: g.gear ? g.gear[apexI] : null };
   }
 
   // Metres to the left of the best line at grid index i.
@@ -813,6 +841,8 @@
         spills: g.spills.map(([d, ml]) => [Number(d.toFixed(1)), Number(ml.toFixed(1))]),
         hits: g.hits.map(([d, dv]) => [Number(d.toFixed(1)), Number(dv.toFixed(1))]),
         gameLap: k.run.gameLap ?? null,
+        gear: g.gear || undefined,
+        launch: k.run.launch ? Object.fromEntries(Object.entries(k.run.launch).map(([key, v]) => [key, v === null ? null : Number(v.toFixed(2))])) : null,
       });
       cornerRuns[id] = corners.map((c, ci) => {
         const w = cornerRun(g, c);
@@ -823,7 +853,7 @@
         }
         return { kind: w.kind, brake: w.brake, entry: w.entry, apex: w.apex, exit: w.exit, time: w.time, inside,
           slipMax: w.slipMax === null || w.slipMax === undefined ? null : Number(w.slipMax.toFixed(1)),
-          handbrake: w.handbrake ?? null };
+          handbrake: w.handbrake ?? null, gear: w.gear ?? null };
       });
       const ts = bounds.map((b) => interp(g.d, g.t, b));
       times[id] = ts.slice(1).map((t, s) => Number((t - ts[s]).toFixed(3)));

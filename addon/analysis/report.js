@@ -53,6 +53,15 @@
       border-radius: 6px; padding: 6px 8px; font: 12px/1.45 "DejaVu Sans Mono", Consolas, monospace; z-index: 10;
       display: none; }
     .ocr .advice li { margin: 2px 0; }
+    .ocr details.show { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px;
+      margin: 0 0 14px; }
+    .ocr details.show summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    .ocr .showgroups { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 4px; }
+    .ocr .showgroup { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+    .ocr .showgroup b { color: var(--dim); font-weight: 600; margin-right: 2px; }
+    .ocr .showgroup label { cursor: pointer; white-space: nowrap; }
+    .ocr .gear { color: var(--dim); font-size: 11px; }
+    .ocr td.dim { color: var(--dim); }
   `;
 
   // ---- small helpers ------------------------------------------------------
@@ -151,6 +160,16 @@
     // The sectors' limits along the road (equal parts of it).
     const nSectors = data.sectors ? data.sectors.best.length : 0;
     const sectorAt = (k) => L * k / nSectors;
+    // The best of each corner and stretch, whoever did it, end to end.
+    const fastestOf = (data.corners || []).map((_, k) => {
+      let who = null;
+      for (const r of runs) {
+        const w = ((data.cornerRuns || {})[r.id] || [])[k];
+        if (w && (!who || w.time < who.time)) who = { run: r, time: w.time };
+      }
+      return who;
+    });
+    const fineIdeal = !solo && fastestOf.length && fastestOf.every(Boolean) ? fastestOf.reduce((a, w) => a + w.time, 0) : null;
     page.append(
       el('h1', {}, data.title || t('Runs of one course')),
       el('div', { class: 'chips' },
@@ -158,10 +177,52 @@
         el('span', { class: 'chip' }, t('runs') + ' ', el('b', {}, runs.length)),
         el('span', { class: 'chip' }, t('best') + ' ', el('b', {}, fmt(best.time)), ` (${best.label})`),
         ideal !== null && !solo && el('span', { class: 'chip' }, t('best sectors together') + ' ', el('b', {}, fmt(ideal))),
+        fineIdeal !== null && el('span', { class: 'chip', title: t('the best time of each corner and stretch, whoever did it, put end to end') },
+          t('ideal lap (corners and stretches)') + ' ', el('b', {}, fmt(fineIdeal))),
         data.record !== undefined && data.record !== null &&
           el('span', { class: 'chip' }, t('record') + ' ', el('b', {}, fmt(data.record))),
       ),
     );
+
+    // What is shown: map layers, charts and tables, remembered between visits.
+    const SHOW = {
+      map: [t('Map'), true], lossColour: [t('time lost or gained, in colour'), true], sectors: [t('sectors'), true],
+      stretches: [t('stretches'), true], brakes: [t('braking points'), false], events: [t('contacts, spills, off the road'), true],
+      speed: [t('speed'), true], gap: [t('gap'), true], gear: [t('gears'), false], cup: [t('water cup'), true],
+      pedals: [t('pedals'), true], steer: [t('steering'), true], slip: [t('slip'), true],
+      corners: [t('corners'), true], consistency: [t('regularity per corner'), false], fastest: [t('fastest through each'), false],
+      sectorTable: [t('sector times'), true], launches: [t('standing starts'), true],
+    };
+    const show = {};
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('ocr.show') || '{}'); } catch (e) { /* none yet */ }
+    for (const [k, [, on]] of Object.entries(SHOW)) show[k] = typeof saved[k] === 'boolean' ? saved[k] : on;
+    const hasGear = runs.some((r) => r.gear);
+    const hasLaunch = runs.some((r) => r.launch);
+    const groups = [
+      [t('Map'), ['map', 'lossColour', 'sectors', 'stretches', 'brakes', 'events']],
+      [t('Charts'), ['speed', 'gap', 'gear', 'cup', 'pedals', 'steer', 'slip']],
+      [t('Tables'), ['corners', 'consistency', 'fastest', 'sectorTable', 'launches']],
+    ];
+    const pointless = new Set([
+      ...(solo ? ['lossColour', 'gap', 'consistency', 'fastest'] : []), ...(runs.length < 3 ? ['consistency'] : []),
+      ...(hasGear ? [] : ['gear']), ...(hasLaunch ? [] : ['launches']),
+    ]);
+    page.append(el('details', { class: 'show' }, el('summary', {}, t('Show…')),
+      el('div', { class: 'showgroups' }, ...groups.map(([name, keys]) => el('div', { class: 'showgroup' }, el('b', {}, name),
+        ...keys.filter((k) => !pointless.has(k)).map((k) => {
+          const box = el('input', { type: 'checkbox' });
+          box.checked = show[k];
+          box.addEventListener('change', () => {
+            show[k] = box.checked;
+            try { localStorage.setItem('ocr.show', JSON.stringify(show)); } catch (e) { /* private window */ }
+            applyShow();
+          });
+          return el('label', {}, box, ' ' + SHOW[k][0]);
+        })))),
+      el('div', { class: 'note' }, t('Tick what to show; the choice is kept for the next reports.'))));
+    const cards = {};
+    const card = (key, ...children) => (cards[key] = el('div', { class: 'card' }, ...children));
 
     // Runs list.
     const runRows = [];
@@ -205,11 +266,12 @@
       el('div', { class: 'card' }, el('h2', {}, t('Runs')), runsBox,
         el('div', { class: 'note' }, t('Tick to show or hide a run; click a run to detail it against the best one. '
           + 'While the ghosts race, the gaps are live.'))),
-      el('div', { class: 'card' }, el('h2', {}, t('Map and ghosts')), mapCanvas,
+      card('map', el('h2', {}, t('Map and ghosts')), mapCanvas,
         el('div', { class: 'controls' }, playButton, speedSelect, slider, clock),
         el('div', { class: 'note' }, t('Wheel: zoom, drag: move, double-click: whole course. '
           + 'Hover a chart below to see the place on the map.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
-          + 'the ghosts start it together: who gets through it best.'))),
+          + 'the ghosts start it together: who gets through it best.') + (solo ? '' : ' ' + t('The detailed run\'s line is coloured by '
+          + 'the time it loses (red) or gains (green) on the best run, metre by metre.')))),
     ));
 
     const speedCanvas = el('canvas');
@@ -218,6 +280,8 @@
     const steerCanvas = el('canvas');
     const slipCanvas = el('canvas');
     const cupCanvas = el('canvas');
+    const gearCanvas = el('canvas');
+    const launchBox = el('div', { class: 'scroll' });
     const hasCup = runs.some((r) => r.cup);
     const hasHits = runs.some((r) => r.hits && r.hits.length);
     const hasSteer = runs.some((r) => r.steer);
@@ -225,28 +289,31 @@
     const cornersBox = el('div');
     const sectorsBox = el('div', { class: 'scroll' });
     page.append(el('div', { class: 'stack' },
-      el('div', { class: 'card' }, el('h2', {}, t('Speed along the road')), speedCanvas,
+      card('speed', el('h2', {}, t('Speed along the road')), speedCanvas,
         el('div', { class: 'note' }, t('Drag to zoom on a stretch, double-click to see it all.')
           + (runs.some((r) => r.marks && r.marks.length) ? ' ' + t('Flags (and diamonds on the map): the moments you marked '
           + 'with the mark hotkey.') : ''))),
-      !solo && el('div', { class: 'card' }, el('h2', {}, t('Time gap to the best run (going up: losing time)')), gapCanvas),
-      hasCup && el('div', { class: 'card' }, el('h2', {}, t('Water cup (% left)')), cupCanvas,
+      !solo && card('gap', el('h2', {}, t('Time gap to the best run (going up: losing time)')), gapCanvas),
+      hasGear && card('gear', el('h2', {}, t('Gear')), gearCanvas,
+        el('div', { class: 'note' }, solo ? t('The gear engaged along the road.') : t('The gear engaged along the road: best run (white halo) and the detailed run.'))),
+      hasCup && card('cup', el('h2', {}, t('Water cup (% left)')), cupCanvas,
         el('div', { class: 'note' }, t('Dots: the spills, bigger for more water; the ml of the detailed run\'s.')
           + (hasHits ? ' ' + t('On the map, red rings: contacts (walls, cars), bigger when harder; blue drops: spills.') : ''))),
-      el('div', { class: 'card' }, el('h2', {}, solo ? (runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous') : t('Pedals'))
+      card('pedals', el('h2', {}, solo ? (runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous') : t('Pedals'))
         : runs.some((r) => r.hb) ? t('Pedals, handbrake and nitrous: best run (top) and the detailed run (bottom)')
         : t('Pedals: best run (top) and the detailed run (bottom)')), pedalCanvas,
         runs.some((r) => r.nos && r.nos.some((v) => v >= 1.2)) && el('div', { class: 'note' },
           t('Nitrous: turquoise ×1.0, amber ×1.4 (more than 1.4 bottles left), red ×1.7 (more than 1.7).'))),
-      hasSteer && el('div', { class: 'card' }, el('h2', {}, t('Steering (up: right)')), steerCanvas,
+      hasSteer && card('steer', el('h2', {}, t('Steering (up: right)')), steerCanvas,
         el('div', { class: 'note' }, solo ? t('The steering asked for, full left to full right. Several waves in one corner: corrections.')
           : t('The steering asked for, full left to full right: best run (white halo) and the '
           + 'detailed run. Several waves in one corner: corrections.'))),
-      hasSlip && el('div', { class: 'card' }, el('h2', {}, t('Slip angle (°, up: sliding to the left)')), slipCanvas,
+      hasSlip && card('slip', el('h2', {}, t('Slip angle (°, up: sliding to the left)')), slipCanvas,
         el('div', { class: 'note' }, t('How far the car travels sideways from where it points: near 0, it grips; a few '
           + 'degrees, it works its tyres; much more, it drifts.'))),
-      el('div', { class: 'card' }, cornersBox),
-      data.sectors && el('div', { class: 'card' }, el('h2', {}, t('Sector times')), sectorsBox),
+      card('corners', cornersBox),
+      data.sectors && card('sectorTable', el('h2', {}, t('Sector times')), sectorsBox),
+      hasLaunch && card('launches', el('h2', {}, t('Standing starts')), launchBox),
     ), tip);
 
     // ---- map --------------------------------------------------------------
@@ -302,6 +369,29 @@
       return placeAt(run, s.off[run.id] + Math.min(state.time, s.len[run.id]));
     }
 
+    // The detailed run's line coloured by the time it loses (red) or gains
+    // (green) on the best run per metre, smoothed over about 40 m.
+    function lossLine(ctx, run, width, height) {
+      const n = Math.min(run.gap.length, run.d.length), H = 4;
+      const pts = run.x.map((x, k) => toScreen(x, run.y[k], width, height));
+      ctx.beginPath();
+      pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 7; ctx.stroke();
+      ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (let k = 1; k < n; k++) {
+        const a = Math.max(0, k - H), b = Math.min(n - 1, k + H);
+        const rate = (run.gap[b] - run.gap[a]) / ((run.d[b] - run.d[a]) || 1) * 100;    // s per 100 m
+        const f = Math.max(-1, Math.min(1, rate / 0.15));
+        const mix = (c0, c1, u) => Math.round(c0 + (c1 - c0) * u);
+        const [r0, g0, b0] = [138, 138, 150];
+        const [r1, g1, b1] = f > 0 ? [255, 74, 61] : [61, 220, 132];
+        const u = Math.abs(f);
+        ctx.strokeStyle = `rgb(${mix(r0, r1, u)},${mix(g0, g1, u)},${mix(b0, b1, u)})`;
+        ctx.beginPath(); ctx.moveTo(pts[k - 1][0], pts[k - 1][1]); ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+
     function drawMap() {
       if (!state.map) fitMap();
       const before = segKey;
@@ -327,7 +417,11 @@
       };
       order.forEach((r) => drawLine(r, 1.2, 0.45));
       if (state.visible.has(best.id)) drawLine(best, 3, 1, '#ffffffaa');
-      if (state.visible.has(runs[state.focus].id)) drawLine(runs[state.focus], 2, 1, '#000000');
+      const focusRun = runs[state.focus];
+      if (state.visible.has(focusRun.id)) {
+        if (show.lossColour && !solo && !focusRun.best) lossLine(ctx, focusRun, width, height);
+        else drawLine(focusRun, 2, 1, '#000000');
+      }
 
       // Start, finish, corners.
       ctx.font = 'bold 11px system-ui, sans-serif';
@@ -347,21 +441,21 @@
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
         return { px, py, nx: -(p1[1] - p0[1]) / len, ny: (p1[0] - p0[0]) / len };
       };
-      for (let k = 1; k < nSectors; k++) {
+      for (let k = 1; k < nSectors && show.sectors; k++) {
         const { px, py, nx, ny } = across(sectorAt(k));
         ctx.strokeStyle = '#3ee6d0'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px - nx * 9, py - ny * 9); ctx.lineTo(px + nx * 9, py + ny * 9); ctx.stroke();
       }
       ctx.save();
       ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let k = 0; k < nSectors; k++) {
+      for (let k = 0; k < nSectors && show.sectors; k++) {
         const { px, py, nx, ny } = across((sectorAt(k) + sectorAt(k + 1)) / 2);
         const x = px - nx * 18, y = py - ny * 18;
         ctx.fillStyle = '#0b0b0fcc'; ctx.fillRect(x - 12, y - 8, 24, 16);
         ctx.fillStyle = '#3ee6d0'; ctx.fillText(`S${k + 1}`, x, y);
       }
       // Stretches: named once the map is zoomed in close enough to read them.
-      if (state.map.scale >= 0.9) {
+      if (show.stretches && state.map.scale >= 0.9) {
         ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = '#8a8aa0';
         for (const c of data.corners || []) {
           if (!c.stretch) continue;
@@ -370,11 +464,24 @@
         }
       }
       ctx.restore();
+      // Braking points: where each run starts braking or lifting for each corner.
+      if (show.brakes) {
+        for (const r of runs) {
+          if (!state.visible.has(r.id)) continue;
+          (data.corners || []).forEach((c, k) => {
+            const w = ((data.cornerRuns || {})[r.id] || [])[k];
+            if (!c.number || !w || w.kind === 'flat') return;
+            const [px, py] = toScreen(interp(r.d, r.x, w.brake), interp(r.d, r.y, w.brake), width, height);
+            ctx.fillStyle = r.colour; ctx.strokeStyle = w.kind === 'brake' ? '#ff4a3d' : '#ffb020'; ctx.lineWidth = 2;
+            ctx.fillRect(px - 3.5, py - 3.5, 7, 7); ctx.strokeRect(px - 3.5, py - 3.5, 7, 7);
+          });
+        }
+      }
       mark(0, t('start'), '#3ddc84');
       mark(L, t('finish'), '#ff6b6b');
       (data.corners || []).forEach((c) => { if (c.number) mark(c.apex, c.name, '#9b7bff'); });
       // Off the road (two wheels or more): orange dots.
-      for (const r of runs) {
+      for (const r of show.events ? runs : []) {
         if (!state.visible.has(r.id) || !r.off) continue;
         ctx.fillStyle = '#ff9f1c';
         for (let i = 0; i < r.off.length; i += 2) {
@@ -384,7 +491,7 @@
         }
       }
       // Contacts: red rings, bigger when harder; spills: blue drops.
-      for (const r of runs) {
+      for (const r of show.events ? runs : []) {
         if (!state.visible.has(r.id)) continue;
         for (const [d, dv] of r.hits || []) {
           const [px, py] = toScreen(interp(r.d, r.x, d), interp(r.d, r.y, d), width, height);
@@ -485,7 +592,7 @@
       // Sector limits and names (under the corners').
       ctx.save();
       ctx.font = '10px system-ui, sans-serif';
-      for (let k = 0; k < nSectors; k++) {
+      for (let k = 0; k < nSectors && show.sectors; k++) {
         const a = sectorAt(k), b = sectorAt(k + 1);
         if (k && a >= d0 && a <= d1) {
           ctx.strokeStyle = '#1f4a46'; ctx.lineWidth = 1;
@@ -498,6 +605,7 @@
       // Corner limits and names.
       ctx.save();
       for (const c of data.corners || []) {
+        if (c.stretch && !show.stretches) continue;
         if (c.stretch && c.start >= d0 && c.start <= d1) {        // stretches: a fainter limit, named when zoomed in
           ctx.strokeStyle = '#26232f'; ctx.setLineDash([2, 4]);
           ctx.beginPath(); ctx.moveTo(X(c.start), PAD.t); ctx.lineTo(X(c.start), height - PAD.b); ctx.stroke();
@@ -689,6 +797,27 @@
       if (showFocus && !focus.best && focus[key]) lineOf(ctx, focus, X, Y, focus[key], 1.6, 1, '#000000');
       hoverLine(ctx, X, height);
     }
+    function drawGear() {
+      if (!hasGear || !show.gear) return;
+      const { ctx, width, height } = setupCanvas(gearCanvas, 130);
+      const top = Math.max(...runs.filter((r) => r.gear).map((r) => Math.max(...r.gear)));
+      const { X, Y } = axes(ctx, width, height, 0.5, top + 0.5, '', (v) => v.toFixed(0), false);
+      const steps = (r, lw, halo) => {
+        if (!r.gear) return;
+        ctx.beginPath();
+        let first = true;
+        inZoom(r, (i) => {
+          if (first) { ctx.moveTo(X(r.d[i]), Y(r.gear[i])); first = false; return; }
+          ctx.lineTo(X(r.d[i]), Y(r.gear[i - 1])); ctx.lineTo(X(r.d[i]), Y(r.gear[i]));
+        });
+        if (halo) { ctx.strokeStyle = halo; ctx.lineWidth = lw + 3; ctx.stroke(); }
+        ctx.strokeStyle = r.colour; ctx.lineWidth = lw; ctx.stroke();
+      };
+      const { focus, showFocus, showBest } = shown();
+      if (showBest) steps(best, 2, '#ffffff88');
+      if (showFocus && !focus.best) steps(focus, 1.6, '#000000');
+      hoverLine(ctx, X, height);
+    }
     function drawSteer() {
       if (hasSteer) drawSigned(steerCanvas, 'steer', -1.05, 1.05, '',
         (v) => (Math.abs(v) < 1e-9 ? '0' : `${v > 0 ? t('R') : t('L')} ${Math.abs(v).toFixed(1)}`));
@@ -711,7 +840,7 @@
       const f = (clientX - rect.left - PAD.l) / (rect.width - PAD.l - PAD.r);
       return Math.min(d1, Math.max(d0, d0 + f * (d1 - d0)));
     }
-    for (const canvas of [speedCanvas, gapCanvas, cupCanvas, pedalCanvas, steerCanvas, slipCanvas]) {
+    for (const canvas of [speedCanvas, gapCanvas, gearCanvas, cupCanvas, pedalCanvas, steerCanvas, slipCanvas]) {
       canvas.addEventListener('mousemove', (e) => {
         state.hoverD = chartD(canvas, e.clientX);
         if (selecting && canvas === speedCanvas) {
@@ -758,7 +887,16 @@
       tip.style.top = Math.min(y, window.innerHeight - tip.offsetHeight - 8) + 'px';
     }
 
-    function drawAlong() { drawSpeed(); drawGap(); drawCup(); drawPedals(); drawSteer(); drawSlip(); }
+    // Charts hidden by the Show menu are not drawn (a hidden canvas has no width).
+    function drawAlong() {
+      if (show.speed) drawSpeed();
+      if (show.gap) drawGap();
+      drawGear();
+      if (show.cup) drawCup();
+      if (show.pedals) drawPedals();
+      if (show.steer) drawSteer();
+      if (show.slip) drawSlip();
+    }
 
     // ---- ghosts -------------------------------------------------------------
 
@@ -814,10 +952,25 @@
       const bestRows = data.cornerRuns[best.id];
       if (solo) { soloCorners(rows); return; }
       const extra = rows.some((w) => w.slipMax !== null && w.slipMax !== undefined);
+      const reg = show.consistency && runs.length >= 3, fast = show.fastest;
+      const spreadOf = (k) => {
+        const ts = runs.map((r) => data.cornerRuns[r.id][k].time);
+        const mean = ts.reduce((a, b) => a + b, 0) / ts.length;
+        return Math.sqrt(ts.reduce((a, b) => a + (b - mean) ** 2, 0) / ts.length);
+      };
+      const spreads = reg ? data.corners.map((_, k) => spreadOf(k)) : [];
+      const worst = Math.max(0.01, ...spreads);
+      const tail = (k) => [
+        ...(reg ? [el('td', { style: `background: rgba(255,107,107,${(0.1 + 0.6 * spreads[k] / worst).toFixed(2)})` }, '±' + spreads[k].toFixed(2))] : []),
+        ...(fast ? [el('td', { title: fastestOf[k].run.label },
+          el('span', { class: 'sw', style: `display:inline-block;vertical-align:middle;background:${fastestOf[k].run.colour}` }))] : []),
+      ];
       const head = el('tr', {}, ...[t('corner'), 'km', t('best: braking'), t('entry'), t('apex'), t('exit'),
         t('{run}: braking', { run: focus.label }), t('entry'), t('apex'), t('exit'), t('apex line')]
-        .concat(extra ? [t('slip, best → this'), t('handbrake')] : [], [t('time lost')])
+        .concat(extra ? [t('slip, best → this'), t('handbrake')] : [], [t('time lost')], reg ? [t('regularity')] : [],
+          fast ? [t('fastest')] : [])
         .map((h) => el('th', {}, h)));
+      const gearOf = (w) => (show.gear && w.gear ? el('span', { class: 'gear', title: t('gear at the apex') }, ` ⚙${w.gear}`) : null);
       const extraCells = (b, r) => {
         if (!extra) return [];
         const yn = (v) => (v === null || v === undefined ? '—' : v ? t('yes') : t('no'));
@@ -825,6 +978,7 @@
         return [el('td', {}, `${deg(b.slipMax)} → ${deg(r.slipMax)}`), el('td', {}, `${yn(b.handbrake)} → ${yn(r.handbrake)}`)];
       };
       const body = data.corners.map((c, k) => {
+        if (c.stretch && !show.stretches) return null;
         const b = bestRows[k], r = rows[k];
         const lost = r.time - b.time;
         const tone = lost >= 0.2 ? 'lost2' : lost >= 0.05 ? 'lost1' : lost <= -0.05 ? 'gain' : '';
@@ -836,7 +990,7 @@
             el('td', {}, b.entry.toFixed(0)), el('td', {}, low ? b.apex.toFixed(0) : ''), el('td', {}, b.exit.toFixed(0)), el('td'),
             el('td', {}, signed(r.entry - b.entry, 0)), el('td', {}, low ? signed(r.apex - b.apex, 0) : ''),
             el('td', {}, signed(r.exit - b.exit, 0)), el('td'),
-            ...(extra ? [el('td'), el('td')] : []), el('td', { class: tone }, signed(lost)));
+            ...(extra ? [el('td'), el('td')] : []), el('td', { class: tone }, signed(lost)), ...tail(k));
         }
         const brakeText = (w, ref) => {
           // w.kind: 'brake' or 'lift' (lifting off), 'flat' (flat out).
@@ -851,10 +1005,10 @@
         const line = Math.abs(r.inside) < 0.5 ? t('same') : r.inside > 0 ? t('{m} m tighter', { m }) : t('{m} m wider', { m });
         return el('tr', zoomOn(c),
         el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brakeText(b)),
-        el('td', {}, b.entry.toFixed(0)), el('td', {}, b.apex.toFixed(0)), el('td', {}, b.exit.toFixed(0)),
+        el('td', {}, b.entry.toFixed(0)), el('td', {}, b.apex.toFixed(0), gearOf(b)), el('td', {}, b.exit.toFixed(0)),
         el('td', {}, brakeText(r, b)), el('td', {}, signed(r.entry - b.entry, 0)),
-        el('td', {}, signed(r.apex - b.apex, 0)), el('td', {}, signed(r.exit - b.exit, 0)), el('td', {}, line),
-        ...extraCells(b, r), el('td', { class: tone }, signed(lost)));
+        el('td', {}, signed(r.apex - b.apex, 0), gearOf(r)), el('td', {}, signed(r.exit - b.exit, 0)), el('td', {}, line),
+        ...extraCells(b, r), el('td', { class: tone }, signed(lost)), ...tail(k));
       });
       const total = rows.reduce((s, r, k) => s + r.time - bestRows[k].time, 0);
       const costly = data.corners.map((c, k) => ({ c, lost: rows[k].time - bestRows[k].time }))
@@ -863,9 +1017,12 @@
         el('h2', {}, t('Corners: {run} against the best run ({best})', { run: focus.label, best: best.label })),
         ...(costly.length ? [el('ul', { class: 'advice' }, ...costly.map((x) =>
           el('li', {}, `${x.c.name}${x.c.number ? ' (' + x.c.label + ')' : ''}: ${signed(x.lost)} s`)))] : []),
-        el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body,
-          el('tr', {}, el('td', { colspan: extra ? 13 : 11 }, t('all corners')), el('td', {}, signed(total)))))),
-        el('div', { class: 'note' }, t('Click a corner to zoom on it, in the charts and on the map.')),
+        el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body.filter(Boolean),
+          el('tr', {}, el('td', { colspan: extra ? 13 : 11 }, t('all corners')), el('td', {}, signed(total)),
+            ...(reg ? [el('td')] : []), ...(fast ? [el('td')] : []))))),
+        el('div', { class: 'note' }, t('Click a corner to zoom on it, in the charts and on the map.')
+          + (reg ? ' ' + t('Regularity: how much the time of each corner varies between the runs (redder: less regular).') : '')
+          + (fast ? ' ' + t('Fastest: the run with the best time through each corner or stretch.') : '')),
       );
     }
 
@@ -883,6 +1040,7 @@
       const head = el('tr', {}, ...[t('corner'), 'km', t('braking'), t('entry'), t('apex'), t('exit')]
         .concat(extra ? [t('slip'), t('handbrake')] : []).map((h) => el('th', {}, h)));
       const body = data.corners.map((c, k) => {
+        if (c.stretch && !show.stretches) return null;
         const w = rows[k];
         if (!c.number) {
           return el('tr', zoomOn(c), el('td', { class: c.stretch ? 'dim' : '' }, `${c.name} ${c.stretch ? c.label : ''}`.trim()),
@@ -893,9 +1051,10 @@
         const kind = { brake: t('brake'), lift: t('lift') }[w.kind] || w.kind;
         const brake = w.kind === 'flat' ? t('flat out') : t('{kind} at km {km}', { kind, km: (w.brake / 1000).toFixed(2) });
         return el('tr', zoomOn(c), el('td', {}, `${c.name} ${c.label}`), el('td', {}, (c.apex / 1000).toFixed(2)), el('td', {}, brake),
-        el('td', {}, w.entry.toFixed(0)), el('td', {}, w.apex.toFixed(0)), el('td', {}, w.exit.toFixed(0)),
+        el('td', {}, w.entry.toFixed(0)), el('td', {}, w.apex.toFixed(0), show.gear && w.gear ? el('span', { class: 'gear' }, ` ⚙${w.gear}`) : null),
+        el('td', {}, w.exit.toFixed(0)),
         ...(extra ? [el('td', {}, deg(w.slipMax)), el('td', {}, yn(w.handbrake))] : []));
-      });
+      }).filter(Boolean);
       cornersBox.replaceChildren(el('h2', {}, t('Corners: {run}', { run: runs[0].label })),
         el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body))),
         el('div', { class: 'note' }, t('Speeds at the entry, apex and exit of each corner. Click a corner to zoom on it, in the charts and on the map.')));
@@ -957,9 +1116,33 @@
 
     function drawAll() { drawAlong(); drawMap(); }
 
+    function applyShow() {
+      for (const [k, box] of Object.entries(cards)) if (box) box.style.display = show[k] ? '' : 'none';
+      drawCorners();
+      if (show.map) drawMap();
+      drawAlong();
+    }
+
+    // Standing starts: from moving off to 100 and 200 km/h and to 400 m.
+    function drawLaunches() {
+      if (!hasLaunch) return;
+      const list = runs.filter((r) => r.launch);
+      const keys = ['t100', 't200', 't400'];
+      const bestOf = Object.fromEntries(keys.map((k) => [k, Math.min(...list.map((r) => r.launch[k] ?? Infinity))]));
+      launchBox.replaceChildren(el('table', {},
+        el('thead', {}, el('tr', {}, ...[t('run'), '0–100 km/h', '0–200 km/h', '0–400 m'].map((h) => el('th', {}, h)))),
+        el('tbody', {}, ...list.map((r) => el('tr', {}, el('td', { style: `color:${r.colour}` }, r.label),
+          ...keys.map((k) => el('td', { class: list.length > 1 && r.launch[k] === bestOf[k] ? 'best' : '' },
+            r.launch[k] === null || r.launch[k] === undefined ? '—' : r.launch[k].toFixed(2) + ' s')))))),
+        el('div', { class: 'note' }, t('From the last moment standing still. The game\'s world is not at real scale: '
+          + 'these times compare runs with each other, not with a real car.')));
+    }
+
     window.addEventListener('resize', () => { state.map = null; drawAll(); }, { signal });
     drawSectors();
+    drawLaunches();
     refreshFocus();
+    applyShow();
     updateClock();
   }
 

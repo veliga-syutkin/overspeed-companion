@@ -138,7 +138,14 @@ its browser's manifest keys.
   a time and a gap of their own. The sectors are marked on the map
   (turquoise bars and S1…S8) and in the charts, a click on S1, S2… in the
   sector table zooms on one, and the stretches are named on the map once
-  zoomed in. The runs are sorted by course, same road and same
+  zoomed in. A **Show…** menu at the top of each report picks what is
+  drawn (map layers, charts, tables) and remembers it. Beyond the defaults
+  it offers: the detailed run's line coloured by the time it loses (red) or
+  gains (green) on the best run, metre by metre; each run's braking points
+  on the map; a gear chart and the gear at each apex; the regularity of each
+  corner over the runs and the fastest run through it; the standing starts
+  (0–100, 0–200 km/h, 0–400 m). The header also gives an ideal lap from the
+  best time of each corner and stretch. The runs are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map (zoomed on a stretch, by a drag on a chart or a corner clicked,

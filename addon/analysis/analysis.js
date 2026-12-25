@@ -304,6 +304,8 @@
   $('compare').addEventListener('click', compare);
   $('laps').value = recall('laps') === 'all' ? 'all' : 'flying';
   $('laps').addEventListener('change', () => remember('laps', $('laps').value));
+  if (['0', '100', '200', '300'].includes(recall('stretch'))) $('stretch').value = recall('stretch');
+  $('stretch').addEventListener('change', () => remember('stretch', $('stretch').value));
   $('carFilter').addEventListener('change', () => {
     const v = $('carFilter').value;
     carShown = v === '\u0000' ? null : v;
