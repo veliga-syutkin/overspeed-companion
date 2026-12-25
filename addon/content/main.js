@@ -447,6 +447,9 @@
       delta: st.lap && st.lap.delta != null ? Math.round(st.lap.delta * 100) / 100 : null,
       gapAhead: typeof race.gapAheadMs === 'number' ? Math.round(race.gapAheadMs / 100) / 10 : null,
       gapBehind: typeof race.gapBehindMs === 'number' ? Math.round(race.gapBehindMs / 100) / 10 : null,
+      // The launch bug (content/launch.js): going on, or the time it won.
+      launchOn: !!OC.launch.live, launchRatio: OC.launch.live ? Math.round(OC.launch.live.ratio * 100) / 100 : 0,
+      launchGain: OC.launch.last ? Math.round(OC.launch.last.gain * 10) / 10 : null,
     };
   };
 

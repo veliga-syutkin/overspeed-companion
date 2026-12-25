@@ -161,10 +161,18 @@ OC.launch = {
     root.appendChild(this.el);
   },
 
+  // For the dashboards: the bug going on (its ratio), or the time it won in
+  // this race; both forgotten at the next race's countdown.
+  live: null,
+  last: null,
+
   update(m) {
     const kmh = 3.6 * (Number(m.speed) || 0);
+    if (m.state && m.state.countdown) { this.live = null; this.last = null; }
     for (const ev of this.det.feed(m, performance.now() / 1000)) {
       if (OC.logger.active) OC.logger.event(ev.text, kmh);
+      if (ev.kind === 'start') { this.live = { ratio: ev.ratio }; this.last = null; }
+      else if (ev.kind === 'end') { this.live = null; this.last = { gain: ev.gain }; }
       if (!OC.settings.launchAlert || !this.el) continue;
       if (ev.kind === 'start') this.show(`${OC.t('Launch bug')} ×${ev.ratio.toFixed(2)}`, 8000);
       else if (ev.kind === 'end') this.show(`${OC.t('Launch bug over')}: +${ev.gain.toFixed(1)} s`, 6000);

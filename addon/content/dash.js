@@ -151,6 +151,20 @@ OC.DASH = (() => {
     g.stroke();
   }
 
+  // The launch bug tell-tale: a stopwatch running ahead, speed lines behind it.
+  function fastClock(g, cx, cy, fg) {
+    g.strokeStyle = fg;
+    g.fillStyle = fg;
+    g.lineWidth = 1.3;
+    const x = cx + 3;
+    g.beginPath(); g.arc(x, cy + 1, 5, 0, 2 * Math.PI); g.stroke();
+    g.fillRect(x - 1.5, cy - 6.5, 3, 2);            // the crown
+    g.beginPath();                                  // the hand, well ahead
+    g.moveTo(x, cy + 1); g.lineTo(x + 3, cy - 1.5);
+    for (const [y, w] of [[-2, 5], [1, 7], [4, 5]]) { g.moveTo(x - 7, cy + y); g.lineTo(x - 7 - w, cy + y); }
+    g.stroke();
+  }
+
   // d: see OC.dashData() in main.js
   // Luxe adds a column on the left for the compass.
   const LUXE_COL = 72;
@@ -221,13 +235,15 @@ OC.DASH = (() => {
     // Warning lamps.
     lamp(g, 16, 92, 'OVERSPEED', d.ringing ? L(overLit) : null, d.armed && overLit);
     lamp(g, 114, 52, 'N₂O', feed && d.nitrousOn ? L(nosLit) : null);
-    iconLamp(g, 172, 64, parkingBrake, feed && d.handbrake ? L(C.red) : null);
-    lamp(g, 240, 62, 'IMPACT', feed && d.impact ? L(C.red) : null);
+    iconLamp(g, 172, 34, parkingBrake, feed && d.handbrake ? L(C.red) : null);
+    lamp(g, 210, 62, 'IMPACT', feed && d.impact ? L(C.red) : null);
     // Wheelspin, like a traction control lamp (amber).
-    iconLamp(g, 306, 32, skidding, feed && d.spin ? L(C.amber) : null);
+    iconLamp(g, 276, 32, skidding, feed && d.spin ? L(C.amber) : null);
+    // The launch bug (online races): amber while the car runs ahead of its speed.
+    iconLamp(g, 312, 32, fastClock, feed && d.launchOn ? L(C.amber) : null);
     // Headlights: dipped beam (green) and main beam (blue).
-    iconLamp(g, 342, 32, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
-    iconLamp(g, 376, 32, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
+    iconLamp(g, 348, 30, headlamp(false), feed && d.lights >= 1 ? L(C.green) : null);
+    iconLamp(g, 380, 30, headlamp(true), feed && d.lights === 2 ? L(C.highBeam) : null);
     if (d.mark) text(g, '▲ MARK', 412, 142.5, L(C.amber), 8, 'left');
     else if (d.rec) text(g, '● REC', 412, 142.5, C.red, 8, 'left');
     if (d.message) text(g, d.message, 170, 88, C.red, 14);
@@ -247,14 +263,19 @@ OC.DASH = (() => {
     const odo = String(Math.floor(d.odo)).padStart(6, '0');
     const trip = d.trip.toFixed(1).padStart(5, ' ');
     if (d.mode === 'luxe') {
-      field('ODO', odo, 10, 72);
-      field('TRIP', trip, 86, 64);
-      field('AVG', String(Math.round(d.avg)).padStart(3, ' '), 154, 50);
+      field('ODO', odo, 10, 64);
+      field('TRIP', trip, 78, 56);
+      field('AVG', String(Math.round(d.avg)).padStart(3, ' '), 138, 44);
       const t = Math.floor(d.tripTime);
-      field('TIME', `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, 208, 74);
+      field('TIME', `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, 186, 66);
       const clock = d.hour === null ? '--:--' : `${String(Math.floor(d.hour)).padStart(2, '0')}:${String(Math.floor(d.hour % 1 * 60)).padStart(2, '0')}`;
-      field('CLOCK', clock, 286, 70);
-      field('MAX', String(Math.round(d.tripMax)).padStart(3, ' '), 360, 90);
+      field('CLOCK', clock, 256, 58);
+      field('MAX', String(Math.round(d.tripMax)).padStart(3, ' '), 318, 48);
+      // The launch bug: its ratio while it goes on, then the time it won.
+      field('LAUNCH', '', 370, 80);
+      if (feed && (d.launchOn || d.launchGain !== null)) {
+        text(g, d.launchOn ? `×${d.launchRatio.toFixed(2)}` : `+${d.launchGain.toFixed(1)}s`, 447, 170.5, L(C.amber), 10, 'right');
+      } else text(g, '--', 447, 170.5, feed ? lit : C.ghost, 10, 'right');
     } else {
       text(g, d.unitDist, W - 12, 170.5, C.label, 7, 'right');
       field('ODO', odo, 10, 120);
@@ -479,7 +500,7 @@ OC.dash = {
       x -= OC.settings.dashMode === 'luxe' ? OC.DASH.LUXE_COL * s : 0;
       if (x - r.left > 412 * s && y - r.top < 24 * s) OC.set({ panelOpen: !OC.settings.panelOpen });
       // A click on TRIP sets it back to 0.
-      const tx = OC.settings.dashMode === 'luxe' ? [86, 150] : [140, 240];
+      const tx = OC.settings.dashMode === 'luxe' ? [78, 134] : [140, 240];
       if (y - r.top > 160 * s && x - r.left > tx[0] * s && x - r.left < tx[1] * s && OC.resetTrip) OC.resetTrip();
     });
   },
