@@ -205,7 +205,8 @@
       el('div', { class: 'card' }, el('h2', {}, t('Map and ghosts')), mapCanvas,
         el('div', { class: 'controls' }, playButton, speedSelect, slider, clock),
         el('div', { class: 'note' }, t('Wheel: zoom, drag: move, double-click: whole course. '
-          + 'Hover a chart below to see the place on the map.'))),
+          + 'Hover a chart below to see the place on the map.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
+          + 'the ghosts start it together: who gets through it best.'))),
     ));
 
     const speedCanvas = el('canvas');
@@ -273,8 +274,36 @@
       return { d, x: interp(run.d, run.x, d), y: interp(run.d, run.y, d) };
     }
 
+    // The ghosts race the stretch the charts are zoomed on (a corner clicked,
+    // a drag on a chart; the whole course otherwise): all start it together,
+    // each from the time it reached its start, and each stops at its end.
+    let segKey = null, seg = null;
+    function segment() {
+      const key = state.zoom.join();
+      if (key !== segKey) {
+        segKey = key;
+        const [d0, d1] = state.zoom;
+        const at = (run, d) => interp(run.d, run.t, Math.max(0, Math.min(d, run.d[run.d.length - 1])));
+        const off = {}, len = {};
+        for (const run of runs) { off[run.id] = at(run, d0); len[run.id] = at(run, d1) - off[run.id]; }
+        seg = { d0, d1, off, len, max: Math.max(...runs.map((r) => len[r.id])) };
+        state.time = 0;
+        if (state.playing) setPlaying(false);
+        slider.max = Math.ceil(seg.max * 100);
+      }
+      return seg;
+    }
+    // Where a ghost is at the replay's clock.
+    function ghostAt(run) {
+      const s = segment();
+      return placeAt(run, s.off[run.id] + Math.min(state.time, s.len[run.id]));
+    }
+
     function drawMap() {
       if (!state.map) fitMap();
+      const before = segKey;
+      segment();
+      if (segKey !== before && before !== null) updateClock();   // a new stretch: the clock back to 0
       const { ctx, width, height } = setupCanvas(mapCanvas, mapHeight());
       ctx.clearRect(0, 0, width, height);
       const order = runs.filter((r) => state.visible.has(r.id) && !r.best && r !== runs[state.focus]);
@@ -361,7 +390,7 @@
       if (state.time > 0) {
         for (const run of runs) {
           if (!state.visible.has(run.id)) continue;
-          const p = placeAt(run, state.time);
+          const p = ghostAt(run);
           const [px, py] = toScreen(p.x, p.y, width, height);
           ctx.fillStyle = run.colour;
           ctx.strokeStyle = '#000';
@@ -681,33 +710,37 @@
     let last = null;
     function tick(now) {
       if (!state.playing) return;
-      if (last !== null) state.time = Math.min(maxTime, state.time + (now - last) / 1000 * state.speed);
+      const end = segment().max;
+      if (last !== null) state.time = Math.min(end, state.time + (now - last) / 1000 * state.speed);
       last = now;
       updateClock();
       drawMap();
-      if (state.time >= maxTime) { setPlaying(false); return; }
+      if (state.time >= end) { setPlaying(false); return; }
       requestAnimationFrame(tick);
     }
     function setPlaying(on) {
       state.playing = on;
       playButton.textContent = on ? '❚❚ ' + t('pause') : '▶ ' + t('play');
       if (on) {
-        if (state.time >= maxTime) state.time = 0;
+        if (state.time >= segment().max) state.time = 0;
         last = null;
         requestAnimationFrame(tick);
       } else updateClock();
     }
     function updateClock() {
+      const s = segment();
       clock.textContent = fmt(state.time);
       slider.value = Math.round(state.time * 100);
-      // Live gaps: where each ghost is, against the best run at that place.
+      // Live gaps: where each ghost is, against the best run at that place
+      // (both counted from the start of the stretch).
       runs.forEach((run, i) => {
         const { gap } = runRows[i];
         if (state.time <= 0) { gap.textContent = run.best ? t('best') : signed(run.time - best.time); return; }
-        if (run.best) { gap.textContent = state.time >= run.time ? t('finished') : '—'; return; }
-        const p = placeAt(run, state.time);
-        gap.textContent = state.time >= run.time ? signed(run.time - best.time)
-          : signed(state.time - interp(best.d, best.t, p.d));
+        const done = state.time >= s.len[run.id];
+        if (run.best) { gap.textContent = done ? t('finished') : '—'; return; }
+        const p = ghostAt(run);
+        gap.textContent = done ? signed(s.len[run.id] - s.len[best.id])
+          : signed(state.time - (interp(best.d, best.t, p.d) - s.off[best.id]));
       });
     }
     playButton.addEventListener('click', () => setPlaying(!state.playing));

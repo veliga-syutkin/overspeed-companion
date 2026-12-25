@@ -307,4 +307,5 @@ OC.I18N.pt = {
   "Course cut in {n} equal parts.": "Percurso dividido em {n} partes iguais.",
   "The steering asked for, full left to full right. Several waves in one corner: corrections.": "O esterço pedido, de todo à esquerda a todo à direita. Várias ondas numa curva: correções.",
   "same as the dashboard's": "como o painel",
+  "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "Com zoom num trecho (arrastando num gráfico ou clicando numa curva), os fantasmas o começam juntos: vê-se quem passa melhor.",
 };

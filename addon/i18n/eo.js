@@ -307,4 +307,5 @@ OC.I18N.eo = {
   "Course cut in {n} equal parts.": "Kurso dividita en {n} egalajn partojn.",
   "The steering asked for, full left to full right. Several waves in one corner: corrections.": "La petita stirado, de plene maldekstre ĝis plene dekstre. Pluraj ondoj en unu kurbo: korektoj.",
   "same as the dashboard's": "kiel la instrumentpanelo",
+  "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "Zomite al vojparto (tirante sur grafikaĵo aŭ alklakante kurbon), la fantomoj komencas ĝin kune: oni vidas, kiu trapasas ĝin plej bone.",
 };

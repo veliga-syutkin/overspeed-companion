@@ -134,7 +134,8 @@ its browser's manifest keys.
   sectors, without the comparisons. They are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
-  on the map, speed, time gap and pedals along the road (hover, drag to
+  on the map (zoomed on a stretch, by a drag on a chart or a corner clicked,
+  they start it together: who gets through it best), speed, time gap and pedals along the road (hover, drag to
   zoom), your **corners** against the best run (braking point, entry, apex
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity

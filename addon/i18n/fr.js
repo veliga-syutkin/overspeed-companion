@@ -307,4 +307,5 @@ OC.I18N.fr = {
   "Course cut in {n} equal parts.": "Parcours coupé en {n} parts égales.",
   "The steering asked for, full left to full right. Several waves in one corner: corrections.": "Le braquage demandé, de tout à gauche à tout à droite. Plusieurs vagues dans un virage : des corrections.",
   "same as the dashboard's": "comme le tableau de bord",
+  "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "Zoomé sur un tronçon (en glissant sur un graphique, ou en cliquant un virage), les fantômes le commencent ensemble : on voit qui le passe le mieux.",
 };
