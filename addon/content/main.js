@@ -151,6 +151,11 @@
   const BINS = 200;
   let bestLaps = {};
   OC.api.storage.local.get('laps').then((r) => { bestLaps = Object.assign(r.laps || {}, bestLaps); }).catch(() => {});
+  // Mini-sectors: the lap cut in MINI equal parts; the best time ever of
+  // each (valid laps only), per track and car like the best laps.
+  const MINI = 20, PER = BINS / MINI;
+  let miniBest = {};
+  OC.api.storage.local.get('miniSectors').then((r) => { miniBest = Object.assign(r.miniSectors || {}, miniBest); }).catch(() => {});
   function lapRef(m) {
     const race = m.race || {};
     const car = Number(m.carKey) ? `k${m.carKey}` : `m${m.carModel || '?'}`;
@@ -158,6 +163,16 @@
   }
   function closeLap(cur, time) {
     if (!cur.key || !cur.valid || !(time > 0)) return;
+    // The last mini-sector ends on the line; then the records of this lap.
+    const lastStart = cur.bins[BINS - PER];
+    if (lastStart != null && cur.miniT[MINI - 1] == null) cur.miniT[MINI - 1] = time - lastStart;
+    const rec = miniBest[cur.key] || new Array(MINI).fill(null);
+    let better = false;
+    cur.miniT.forEach((v, k) => { if (v > 0 && (rec[k] == null || v < rec[k])) { rec[k] = Math.round(v * 1000) / 1000; better = true; } });
+    if (better) {
+      miniBest[cur.key] = rec;
+      if (OC.alive()) OC.api.storage.local.set({ miniSectors: miniBest }).catch(() => {});
+    }
     const filled = cur.bins.filter((t) => t != null).length;
     const best = bestLaps[cur.key];
     if (filled < BINS * 0.9 || (best && best.t <= time)) return;
@@ -180,7 +195,8 @@
         if (finishes !== cur.finishes) closeLap(cur, race.laps > 1 ? Number(race.lastLap) : Number((m.events || {}).finishTime) || Number(race.lastLap));
         else if (lap === cur.lap + 1) closeLap(cur, Number(race.lastLap));
       }
-      st.lap = { key, lap, finishes, valid: !s.finished, bins: new Array(BINS).fill(null), delta: null };
+      st.lap = { key, lap, finishes, valid: !s.finished, bins: new Array(BINS).fill(null), delta: null,
+        miniT: new Array(MINI).fill(null), mini: new Array(MINI).fill(null) };
     }
     const l = st.lap;
     const t = Number(race.lapTime) || 0;
@@ -198,9 +214,21 @@
       } else if (l.bins[Math.floor(x)] == null) l.bins[Math.floor(x)] = t;
       l.px = x; l.pt = t;
     }
+    const best = bestLaps[key];
+    // Mini-sectors done: purple for a record, green when faster than the
+    // best lap there, amber when slower.
+    for (let k = 0; k < MINI - 1 && (k + 1) * PER <= x; k++) {
+      if (l.mini[k] !== null) continue;
+      const a = k === 0 ? 0 : l.bins[k * PER], b = l.bins[(k + 1) * PER];
+      if (a == null || b == null) { l.mini[k] = 'none'; continue; }
+      const v = b - a, rec = (miniBest[key] || [])[k];
+      const ra = best && (k === 0 ? 0 : best.bins[k * PER]), rb = best && best.bins[(k + 1) * PER];
+      const ref = ra != null && rb != null ? rb - ra : null;
+      l.miniT[k] = v;
+      l.mini[k] = rec == null || v < rec ? 'record' : ref != null && v < ref ? 'better' : 'slower';
+    }
     // The best lap's time at this very point, between its two marks; then
     // smoothed over about half a second, so the hundredths stay readable.
-    const best = bestLaps[key];
     const b0 = Math.floor(x), r0 = best && best.bins[b0], r1 = best && best.bins[b0 + 1];
     const ref = r0 == null ? null : r1 == null ? r0 : r0 + (r1 - r0) * (x - b0);
     const raw = ref != null && t > 0 ? t - ref : null;
@@ -445,6 +473,10 @@
       lapTime: Math.floor(n(race.lapTime) * 10) / 10, lastLap: n(race.lastLap),
       bestLap: n(race.bestLap) || (st.lap && st.lap.best) || 0,
       delta: st.lap && st.lap.delta != null ? Math.round(st.lap.delta * 100) / 100 : null,
+      // The lap time it is heading for (best lap + delta), and the mini-sectors.
+      predicted: st.lap && st.lap.delta != null && st.lap.best > 0 ? Math.round((st.lap.best + st.lap.delta) * 100) / 100 : null,
+      mini: st.lap ? st.lap.mini : null,
+      miniAt: st.lap && st.lap.px != null ? Math.min(MINI - 1, Math.floor(st.lap.px / PER)) : -1,
       gapAhead: typeof race.gapAheadMs === 'number' ? Math.round(race.gapAheadMs / 100) / 10 : null,
       gapBehind: typeof race.gapBehindMs === 'number' ? Math.round(race.gapBehindMs / 100) / 10 : null,
       // The launch bug (content/launch.js): going on, or the time it won.

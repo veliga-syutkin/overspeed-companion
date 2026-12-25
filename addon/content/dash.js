@@ -11,7 +11,7 @@ OC.DASH = (() => {
     green: '#6dff8e', ghost: '#0b170e', label: '#3e6b49',
     nos: '#6ff5cf', nosGhost: '#0b1715',
     red: '#ff4a3d', redGhost: '#2a1414',
-    amber: '#ffb000', amberGhost: '#1c1505', highBeam: '#3d7bff',
+    amber: '#ffb000', amberGhost: '#1c1505', highBeam: '#3d7bff', purple: '#c27bff',
     lampArmed: ['#3d2c0c', '#8a6a1a'], lampOff: ['#15151a', '#34343e'],
   };
   const SEGMENTS = {
@@ -354,10 +354,24 @@ OC.DASH = (() => {
     }
     g.fillStyle = C.label;
     g.fillRect(382.5, 57, 1, 12);
+    // The lap time it is heading for: the best lap plus the delta.
+    label('PRED', 314, 50);
+    text(g, inRace && d.predicted > 0 ? lapClock(d.predicted) : '-:--.--', 376, 50, inRace && d.predicted > 0 ? L(C.amber) : C.ghost, 8, 'right');
     const gap = (v, sign) => (v === null || !inRace ? '--.-' : `${sign}${v.toFixed(1)}`);
     label('AHEAD', 314, 82); value(gap(d.gapAhead, '−'), 452, 82, 12, lit);
     label('BEHIND', 314, 99); value(gap(d.gapBehind, '+'), 452, 99, 12, lit);
     label('RPM', 314, 116); value(feed ? String(d.rpm) : '----', 452, 116, 12, atLimit ? L(C.red) : lit);
+
+    // Mini-sectors across the dash: purple a record, green faster than the
+    // best lap, amber slower; the one being driven outlined.
+    const mini = inRace && d.mini ? d.mini : [];
+    const n = 20, x0 = 16, cell = (452 - x0) / n;
+    const tone = { record: L(C.purple), better: L(C.green), slower: L(C.amber) };
+    for (let k = 0; k < n; k++) {
+      g.fillStyle = tone[mini[k]] || C.ghost;
+      g.fillRect(x0 + k * cell, 128, cell - 2, 3);
+      if (inRace && k === d.miniAt) { g.fillStyle = C.label; g.fillRect(x0 + k * cell, 132, cell - 2, 1); }
+    }
   }
 
   function draw(g, d) {

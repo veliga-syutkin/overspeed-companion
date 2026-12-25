@@ -231,6 +231,14 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
 - At night the lit segments dim by *Night dim*, like a real dashboard with
   the headlights on: the game's own night sky, or the sun below the horizon
   with the Daytime mod (read from the game's view feed).
+- **Track layout** (*Layout* setting), for races: shift lights, lap,
+  position, last and best laps, the lap clock, the gaps to the cars around,
+  and the **DELTA** to your best lap on this track with this car (green
+  ahead, red behind), smoothed so the hundredths stay readable. Under it,
+  **PRED**: the lap time you are heading for (best lap + delta). Across the
+  dash, **20 mini-sectors** fill in as you drive: purple for a record of
+  that mini-sector (valid laps, kept between sessions), green when faster
+  than your best lap there, amber when slower.
 
 ### The water cup
 
@@ -479,6 +487,14 @@ and red where on the track.
   (in %), `--focus`, `--no-detail`, `--html`, `--courses`, `--no-courses`, `--courses-list`,
   `--rename`. Times are measured on the stretch of road all the runs cover, so
   a lap 1 started behind the line is timed from the line.
+
+- **`launch_replay.js`** (Node.js): replays logs through the launch bug
+  detector and prints the events it would write, to check it on logs where
+  the bug is known to be there or not:
+
+  ```
+  node tools/launch_replay.js Launch_bug.log run2.log
+  ```
 
 ## Choosing a threshold
 
