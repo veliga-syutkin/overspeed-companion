@@ -88,7 +88,8 @@
 
   async function compare() {
     const picked = [...$('list').querySelectorAll('input:checked')].map((i) => entries.find((e) => e.key === i.value));
-    if (picked.length < 2) { $('status').textContent = t('Pick two runs or more.'); return; }
+    // One race is enough: its laps are compared with each other.
+    if (!picked.length) { $('status').textContent = t('Pick a run or more (the laps of a circuit race are compared with each other).'); return; }
     $('compare').disabled = true;
     $('status').textContent = t('Comparing {n} runs…', { n: picked.length });
     await new Promise((r) => setTimeout(r, 30));   // let the status show

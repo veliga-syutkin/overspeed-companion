@@ -111,7 +111,6 @@ OC.I18N.eo = {
   "file: {name}": "dosiero: {name}",
   "No run stored yet: log a few runs in the game (the Logs part of the panel), or open log files exported earlier.": "Ankoraŭ neniu konservita veturo: protokolu kelkajn veturojn en la ludo (parto Protokoloj de la panelo), aŭ malfermu protokolajn dosierojn eksportitajn antaŭe.",
   "{n} min": "{n} min",
-  "Pick two runs or more.": "Elektu du veturojn aŭ pli.",
   "Comparing {n} runs…": "Komparado de {n} veturoj…",
   "Nothing to compare (see the notes).": "Nenio por kompari (vidu la notojn).",
   "Analysis failed: {error}": "La analizo malsukcesis: {error}",
@@ -297,4 +296,5 @@ OC.I18N.eo = {
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Retaj vetkuroj: la aŭto trairas pli da vojo ol ĝia rapido donas (ĉirkaŭ 1,2-oble, la unuajn ĉirkaŭ 25 s). Ĉiam notita en la protokolo",
   "Launch bug ×{ratio}": "Starta cimo ×{ratio}",
   "Launch bug over: {s} s ahead": "Fino de la starta cimo: {s} s da antaŭo",
+  "Pick a run or more (the laps of a circuit race are compared with each other).": "Elektu unu veturon aŭ pli (la rondoj de cirkvita vetkuro estas komparataj inter si).",
 };

@@ -278,7 +278,7 @@ OC.cup = (() => {
 
   cup.applyLayout = () => {
     if (!el) return;
-    const s = OC.clamp(OC.settings.dashScale, 25, 400) / 100, dpr = window.devicePixelRatio || 1;
+    const s = OC.clamp(OC.settings.cupScale ?? OC.settings.dashScale, 25, 400) / 100, dpr = window.devicePixelRatio || 1;
     canvas.style.width = `${W * s}px`;
     canvas.style.height = `${H * s}px`;
     canvas.width = Math.round(W * s * dpr);
@@ -290,7 +290,7 @@ OC.cup = (() => {
   };
 
   OC.onChange((changes) => {
-    if (['dashScale', 'dashOpacity', 'cupPos', 'cupVisible', 'dashVisible', 'panelOpen', 'cupFreeboard'].some((k) => k in changes)) cup.applyLayout();
+    if (['dashScale', 'cupScale', 'dashOpacity', 'cupPos', 'cupVisible', 'dashVisible', 'panelOpen', 'cupFreeboard'].some((k) => k in changes)) cup.applyLayout();
   });
 
   return cup;

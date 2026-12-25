@@ -111,7 +111,6 @@ OC.I18N.ru = {
   "file: {name}": "файл: {name}",
   "No run stored yet: log a few runs in the game (the Logs part of the panel), or open log files exported earlier.": "Сохранённых заездов пока нет: запиши несколько заездов в игре (раздел «Логи» на панели) или открой ранее экспортированные логи.",
   "{n} min": "{n} мин",
-  "Pick two runs or more.": "Выбери два заезда или больше.",
   "Comparing {n} runs…": "Сравниваем заезды: {n}…",
   "Nothing to compare (see the notes).": "Нечего сравнивать (см. заметки).",
   "Analysis failed: {error}": "Разбор не удался: {error}",
@@ -297,4 +296,5 @@ OC.I18N.ru = {
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Онлайн-гонки: машина проходит больше, чем позволяет её скорость (примерно в 1,2 раза, первые ~25 с). В лог записывается всегда",
   "Launch bug ×{ratio}": "Баг старта ×{ratio}",
   "Launch bug over: {s} s ahead": "Баг старта закончился: {s} с форы",
+  "Pick a run or more (the laps of a circuit race are compared with each other).": "Выбери один заезд или больше (круги кольцевой гонки сравниваются между собой).",
 };

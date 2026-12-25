@@ -111,7 +111,6 @@ OC.I18N.ja = {
   "file: {name}": "ファイル：{name}",
   "No run stored yet: log a few runs in the game (the Logs part of the panel), or open log files exported earlier.": "保存された走行はまだありません：ゲームで何本か記録するか（パネルのログ欄）、以前エクスポートしたログファイルを開いてください。",
   "{n} min": "{n} 分",
-  "Pick two runs or more.": "走行を2本以上選んでください。",
   "Comparing {n} runs…": "{n} 本の走行を比較中…",
   "Nothing to compare (see the notes).": "比較するものがありません（メモを参照）。",
   "Analysis failed: {error}": "分析に失敗しました：{error}",
@@ -297,4 +296,5 @@ OC.I18N.ja = {
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "オンラインレース：車が速度から計算される以上の距離を進む（約1.2倍、最初の約25秒）。ログには常に記録されます",
   "Launch bug ×{ratio}": "スタートバグ ×{ratio}",
   "Launch bug over: {s} s ahead": "スタートバグ終了：{s}秒先行",
+  "Pick a run or more (the laps of a circuit race are compared with each other).": "走行を1本以上選んでください（サーキットレースは周回どうしを比べます）。",
 };

@@ -127,8 +127,9 @@ its browser's manifest keys.
   to keep as files. A log in which the car never reached 20 km/h (menus,
   parked) is deleted when it stops.
 - **Analysis page** (*Analyse runs…* in the panel), no Python needed: tick
-  two runs or more (yours, imported ones, or log files opened from the
-  disk) and compare them. They are sorted by course, same road and same
+  one run or more (yours, imported ones, or log files opened from the
+  disk) and compare them; a single circuit race is enough, its laps are
+  compared with each other. They are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map, speed, time gap and pedals along the road (hover, drag to
@@ -217,7 +218,8 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
 ### The water cup
 
 A paper cup of water in its own little window (drag it where you want; it
-follows the dashboard's size, opacity and lock, and hides with the
+has its own size in its tab (the dashboard's until set), follows the
+dashboard's opacity and lock, and hides with the
 *nothing* view). Drive smoothly enough not to spill it.
 
 - **When**: filled at the start of each race of the kinds ticked in the

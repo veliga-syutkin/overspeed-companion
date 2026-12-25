@@ -111,7 +111,6 @@ OC.I18N.es = {
   "file: {name}": "archivo: {name}",
   "No run stored yet: log a few runs in the game (the Logs part of the panel), or open log files exported earlier.": "Aún no hay pasadas guardadas: registra algunas en el juego (parte Registros del panel), o abre archivos de registro exportados antes.",
   "{n} min": "{n} min",
-  "Pick two runs or more.": "Elige dos pasadas o más.",
   "Comparing {n} runs…": "Comparando {n} pasadas…",
   "Nothing to compare (see the notes).": "Nada que comparar (mira las notas).",
   "Analysis failed: {error}": "El análisis falló: {error}",
@@ -297,4 +296,5 @@ OC.I18N.es = {
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Carreras en línea: el coche recorre más terreno del que da su velocidad (unas 1,2 veces, los primeros 25 s más o menos). Siempre anotado en el registro",
   "Launch bug ×{ratio}": "Bug de salida ×{ratio}",
   "Launch bug over: {s} s ahead": "Fin del bug de salida: {s} s de ventaja",
+  "Pick a run or more (the laps of a circuit race are compared with each other).": "Elige una pasada o más (las vueltas de una carrera en circuito se comparan entre sí).",
 };
