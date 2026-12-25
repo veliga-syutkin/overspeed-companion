@@ -295,6 +295,6 @@ OC.I18N.es = {
   "Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning": "Masa, relaciones de cambio, ajustes del dyno y piezas, tal como los da el juego: quien reciba el registro verá tu reglaje",
   "Warn me of the launch bug": "Avisarme del bug de salida",
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Carreras en línea: el coche recorre más terreno del que da su velocidad (unas 1,2 veces, los primeros 25 s más o menos). Siempre anotado en el registro",
-  "Launch bug": "Bug de salida",
-  "Launch bug over": "Fin del bug de salida",
+  "Launch bug ×{ratio}": "Bug de salida ×{ratio}",
+  "Launch bug over: {s} s ahead": "Fin del bug de salida: {s} s de ventaja",
 };

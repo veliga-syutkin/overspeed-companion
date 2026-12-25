@@ -330,7 +330,10 @@ Tab-separated, one line per sample, the columns named in the header:
   … base=<ratio>` (base: the ratio outside the bug, 1.000 for a game at 60
   frames a second). Jumps of position (a reset, the menu), pauses, cut scenes,
   autopilot and slow speeds are left out. A banner over the game says it too,
-  unless "Warn me of the launch bug" is unticked.
+  unless "Warn me of the launch bug" is unticked, and the dashboards show it:
+  an amber stopwatch tell-tale while it goes on, and a LAUNCH field (luxe and
+  track) with the ratio, then the time the car was put ahead (−4.8s, with a
+  minus like the track delta's) until the next race.
 - With "Write the car's tuning in my logs" ticked (off by default), a
   `# car_info:` line (see above) is written; unticked, nothing of the car's
   tuning goes in the log.

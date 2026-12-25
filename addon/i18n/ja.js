@@ -295,6 +295,6 @@ OC.I18N.ja = {
   "Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning": "車重、ギア比、ダイノの設定とパーツ（ゲームが出すとおり）。ログを渡した相手にセッティングが見えます",
   "Warn me of the launch bug": "スタートバグを知らせる",
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "オンラインレース：車が速度から計算される以上の距離を進む（約1.2倍、最初の約25秒）。ログには常に記録されます",
-  "Launch bug": "スタートバグ",
-  "Launch bug over": "スタートバグ終了",
+  "Launch bug ×{ratio}": "スタートバグ ×{ratio}",
+  "Launch bug over: {s} s ahead": "スタートバグ終了：{s}秒先行",
 };

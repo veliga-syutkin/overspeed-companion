@@ -295,6 +295,6 @@ OC.I18N.eo = {
   "Mass, gear ratios, dyno settings and parts, as the game gives them: anyone you share the log with sees your tuning": "Maso, rapidumaj proporcioj, agordoj de la dinamometro kaj partoj, kiel la ludo donas ilin: kiu ajn ricevas la protokolon vidas viajn agordojn",
   "Warn me of the launch bug": "Averti min pri la starta cimo",
   "Online races: the car covering more ground than its speed gives (about 1.2 times, the first 25 s or so). Always noted in the log": "Retaj vetkuroj: la aŭto trairas pli da vojo ol ĝia rapido donas (ĉirkaŭ 1,2-oble, la unuajn ĉirkaŭ 25 s). Ĉiam notita en la protokolo",
-  "Launch bug": "Starta cimo",
-  "Launch bug over": "Fino de la starta cimo",
+  "Launch bug ×{ratio}": "Starta cimo ×{ratio}",
+  "Launch bug over: {s} s ahead": "Fino de la starta cimo: {s} s da antaŭo",
 };

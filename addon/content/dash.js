@@ -260,6 +260,14 @@ OC.DASH = (() => {
       text(g, label, x + 3, 170.5, C.label, 6, 'left');
       text(g, value, x + w - 3, 170.5, feed ? lit : C.ghost, 10, 'right');
     };
+    // The launch bug: its ratio while it goes on, then the time it put the
+    // car ahead, with a minus like the Track delta's (until the next race).
+    const launchField = (x, w) => {
+      field('LAUNCH', '', x, w);
+      const on = feed && (d.launchOn || d.launchGain !== null);
+      text(g, !on ? '--' : d.launchOn ? `×${d.launchRatio.toFixed(2)}` : `−${d.launchGain.toFixed(1)}s`,
+        x + w - 3, 170.5, on ? L(C.amber) : feed ? lit : C.ghost, 10, 'right');
+    };
     const odo = String(Math.floor(d.odo)).padStart(6, '0');
     const trip = d.trip.toFixed(1).padStart(5, ' ');
     if (d.mode === 'luxe') {
@@ -271,15 +279,12 @@ OC.DASH = (() => {
       const clock = d.hour === null ? '--:--' : `${String(Math.floor(d.hour)).padStart(2, '0')}:${String(Math.floor(d.hour % 1 * 60)).padStart(2, '0')}`;
       field('CLOCK', clock, 256, 58);
       field('MAX', String(Math.round(d.tripMax)).padStart(3, ' '), 318, 48);
-      // The launch bug: its ratio while it goes on, then the time it won.
-      field('LAUNCH', '', 370, 80);
-      if (feed && (d.launchOn || d.launchGain !== null)) {
-        text(g, d.launchOn ? `×${d.launchRatio.toFixed(2)}` : `+${d.launchGain.toFixed(1)}s`, 447, 170.5, L(C.amber), 10, 'right');
-      } else text(g, '--', 447, 170.5, feed ? lit : C.ghost, 10, 'right');
+      launchField(370, 80);
     } else {
       text(g, d.unitDist, W - 12, 170.5, C.label, 7, 'right');
       field('ODO', odo, 10, 120);
       field('TRIP', trip, 140, 100);
+      if (d.mode === 'track') launchField(250, 110);
     }
 
     // Panel button, top right.

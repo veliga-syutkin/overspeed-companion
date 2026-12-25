@@ -174,8 +174,9 @@ OC.launch = {
       if (ev.kind === 'start') { this.live = { ratio: ev.ratio }; this.last = null; }
       else if (ev.kind === 'end') { this.live = null; this.last = { gain: ev.gain }; }
       if (!OC.settings.launchAlert || !this.el) continue;
-      if (ev.kind === 'start') this.show(`${OC.t('Launch bug')} ×${ev.ratio.toFixed(2)}`, 8000);
-      else if (ev.kind === 'end') this.show(`${OC.t('Launch bug over')}: +${ev.gain.toFixed(1)} s`, 6000);
+      const num = (v, d) => v.toLocaleString(OC.lang(), { minimumFractionDigits: d, maximumFractionDigits: d });
+      if (ev.kind === 'start') this.show(OC.t('Launch bug ×{ratio}', { ratio: num(ev.ratio, 2) }), 8000);
+      else if (ev.kind === 'end') this.show(OC.t('Launch bug over: {s} s ahead', { s: num(ev.gain, 1) }), 6000);
     }
     if (this.el && this.hideAt && performance.now() > this.hideAt) { this.el.style.display = 'none'; this.hideAt = 0; }
   },
