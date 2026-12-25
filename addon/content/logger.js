@@ -87,6 +87,7 @@ OC.logger = {
     if (entry) {
       entry.lines = cur.meta.lines;
       if (cur.meta.car) entry.car = cur.meta.car;
+      if (cur.meta.place) entry.place = cur.meta.place;
       entry.chunks = cur.chunk + 1;
       await this.saveIndex(index);
     }
@@ -111,7 +112,8 @@ OC.logger = {
       if (car) {
         cur.meta.car = car;
         cur.text += `# car: ${car}\n` + (m.carKey ? `# car_key: ${m.carKey}\n` : '');
-        cur.text += `# place: map=${m.map || '-'} track=${Number(m.track) || 0}${m.mode && m.mode.canyon && m.mode.canyon.on ? ' canyon' : ''}\n`;
+        cur.meta.place = `map=${m.map || '-'} track=${Number(m.track) || 0}${m.mode && m.mode.canyon && m.mode.canyon.on ? ' canyon' : ''}`;
+        cur.text += `# place: ${cur.meta.place}\n`;
       }
     }
     // The car's sheet from the feed's car-info, as one JSON comment line:
@@ -287,6 +289,7 @@ OC.logger = {
     const kind = (/_\d\d-\d\d-\d\d_([a-z]+)\.log$/.exec(base) || [])[1] || 'free run';
     const first = /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)/m.exec(text);
     const car = (/^# car: (.+)$/m.exec(text) || [])[1];
+    const place = (/^# place: (.+)$/m.exec(text) || [])[1];
     const id = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
     const chunks = [];
     for (let i = 0; i < text.length; i += CHUNK) chunks.push(text.slice(i, i + CHUNK));
@@ -296,6 +299,7 @@ OC.logger = {
     const index = await this.index();
     index.push({
       id, name: base, player, kind, own: false, chunks: chunks.length, car: car ? car.trim() : undefined,
+      place: place ? place.trim() : undefined,
       start: first ? new Date(first[1].replace(' ', 'T')).getTime() : Date.now(),
       lines: text.split('\n').length,
     });

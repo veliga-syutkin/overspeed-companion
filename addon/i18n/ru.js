@@ -308,4 +308,5 @@ OC.I18N.ru = {
   "The steering asked for, full left to full right. Several waves in one corner: corrections.": "Запрошенный поворот руля, от упора влево до упора вправо. Несколько волн в одном повороте: корректировки.",
   "same as the dashboard's": "как у приборной панели",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "При приближении участка (протяни по графику или нажми на поворот) призраки начинают его вместе: видно, кто проходит его лучше.",
+  "map and track number": "карта и номер трассы",
 };

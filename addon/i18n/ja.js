@@ -308,4 +308,5 @@ OC.I18N.ja = {
   "The steering asked for, full left to full right. Several waves in one corner: corrections.": "入力したステアリング（左いっぱいから右いっぱいまで）。1つのコーナーで何度も波打つのは修正舵です。",
   "same as the dashboard's": "ダッシュボードと同じ",
   "Zoomed on a stretch (a drag on a chart, a corner clicked), the ghosts start it together: who gets through it best.": "区間を拡大すると（グラフをドラッグ、またはコーナーをクリック）、ゴーストがその区間を同時にスタートし、誰がうまく抜けるかが見えます。",
+  "map and track number": "マップとコース番号",
 };

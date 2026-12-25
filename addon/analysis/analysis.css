@@ -12,7 +12,7 @@ button.primary:hover { background: #5a47a8; }
 button:disabled { opacity: .5; cursor: default; }
 #status { color: #9a9aae; }
 #list { max-height: 260px; overflow: auto; font: 12px/1.7 "DejaVu Sans Mono", Consolas, monospace; }
-#list label { display: grid; grid-template-columns: 20px 170px 110px 120px 1fr auto; gap: 8px; padding: 0 6px;
+#list label { display: grid; grid-template-columns: 20px 170px 110px 120px 130px 1fr auto; gap: 8px; padding: 0 6px;
   border-radius: 4px; cursor: pointer; }
 #list label:hover { background: #20202a; }
 #list .dim { color: #9a9aae; }

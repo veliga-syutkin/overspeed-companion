@@ -41,19 +41,30 @@
     return keys.map((k) => got[k] || '').join('');
   }
 
+  // Where a log was driven, from its "# place: map=… track=…" line: the
+  // map and the game's track number (several courses on one map).
+  function placeOf(text) {
+    const m = /^# place: map=(\S+) track=(\d+)( canyon)?/m.exec(text || '');
+    return m ? [m[1] === '-' ? '' : m[1], m[2] === '0' ? '' : m[2], m[3] ? 'canyon' : ''].filter(Boolean).join(' ') : '';
+  }
+
   async function loadStored() {
     const index = (await api.storage.local.get('logs:index'))['logs:index'] || [];
+    // Logs from before the place was kept in the index: read in their first chunk.
+    const missing = index.filter((e) => !e.place).map((e) => `log:${e.id}:0`);
+    const heads = missing.length ? await api.storage.local.get(missing) : {};
     for (const e of [...index].sort((a, b) => b.start - a.start)) {
       const when = new Date(e.start);
       entries.push({
         key: `s${e.id}`, label: `${who(e.player || 'Me')} ${shortDate(when)}`, when, kind: e.kind || '',
         player: e.player || 'Me', own: e.own !== false && (e.player || 'Me') === 'Me', file: e.name,
-        car: e.car || '', lines: e.lines || 0, start: e.start, load: () => storedText(e),
+        car: e.car || '', place: placeOf(e.place ? `# place: ${e.place}` : heads[`log:${e.id}:0`]),
+        lines: e.lines || 0, start: e.start, load: () => storedText(e),
       });
     }
   }
 
-  function addFiles(files) {
+  async function addFiles(files) {
     for (const file of files) {
       const name = file.name.replace(/\.log$/, '');
       const player = name.includes('__') ? name.split('__')[0] : 'Me';
@@ -61,8 +72,14 @@
       const when = m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : new Date(file.lastModified);
       entries.unshift({
         key: `f${file.name}${file.size}`, label: `${who(player)} ${shortDate(when)}`, when, kind: t('file: {name}', { name: file.name }),
-        player, own: !name.includes('__'), file: file.name, car: '', lines: null, load: () => file.text(), checked: true,
+        player, own: !name.includes('__'), file: file.name, car: '', place: '', lines: null, load: () => file.text(), checked: true,
       });
+      // The car and the place from the file's head.
+      try {
+        const head = await file.slice(0, 4096).text();
+        entries[0].car = ((/^# car: (.+)$/m.exec(head) || [])[1] || '').trim();
+        entries[0].place = placeOf(head);
+      } catch (e) { /* unreadable: left blank */ }
     }
     showList();
   }
@@ -81,7 +98,8 @@
       box.checked = checked.has(e.key) || e.checked === true;
       e.checked = undefined;
       list.append(el('label', {}, box, el('span', {}, longDate(e.when)), el('span', {}, who(e.player)),
-        el('span', {}, e.car || ''), el('span', { class: 'dim' }, e.kind === 'free run' ? t('free run') : e.kind), el('span', { class: 'dim' },
+        el('span', {}, e.car || ''), el('span', { class: 'dim', title: t('map and track number') }, e.place || ''),
+        el('span', { class: 'dim' }, e.kind === 'free run' ? t('free run') : e.kind), el('span', { class: 'dim' },
           e.lines === null ? '' : t('{n} min', { n: Math.round(e.lines / 20 / 60 * 10) / 10 }))));
     }
   }
