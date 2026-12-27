@@ -356,4 +356,8 @@ OC.I18N.ja = {
   "unknown car": "不明な車",
   "unknown place": "不明な場所",
   "{n} run": "{n} ラン",
+  "Minimap with the ghost (races)": "ゴースト付きミニマップ（レース）",
+  "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "コースを上から表示し、自車とこの車でのベストラップのゴースト、その差を表示します。ゴーストはそのコースの2周目（または2回目のレース）から現れます。",
+  "races only": "レースのみ",
+  "no ghost yet": "ゴーストはまだありません",
 };

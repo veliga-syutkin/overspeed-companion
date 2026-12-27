@@ -356,4 +356,8 @@ OC.I18N.fr = {
   "unknown car": "voiture inconnue",
   "unknown place": "lieu inconnu",
   "{n} run": "{n} run",
+  "Minimap with the ghost (races)": "Mini-carte avec le fantôme (courses)",
+  "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "La piste vue du dessus, ta voiture et le fantôme de ton meilleur tour avec cette voiture, avec l'écart. Le fantôme apparaît dès le deuxième tour (ou la deuxième course) sur une piste.",
+  "races only": "courses seulement",
+  "no ghost yet": "pas encore de fantôme",
 };

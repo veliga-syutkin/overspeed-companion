@@ -175,8 +175,16 @@
     }
     const filled = cur.bins.filter((t) => t != null).length;
     const best = bestLaps[cur.key];
-    if (filled < BINS * 0.9 || (best && best.t <= time)) return;
+    if (filled < BINS * 0.9) return;
+    // The track's shape for the minimap (where the car is at each mark): a
+    // best lap kept before 3.3.1 takes it from this lap, slower or not.
+    const p = cur.pos.filter(Boolean).length >= BINS * 0.9 ? cur.pos : null;
+    if (best && best.t <= time) {
+      if (!best.p && p) { best.p = p; if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps }).catch(() => {}); }
+      return;
+    }
     bestLaps[cur.key] = { t: Math.round(time * 1000) / 1000, bins: cur.bins.map((t) => (t == null ? null : Math.round(t * 1000) / 1000)) };
+    if (p || (best && best.p)) bestLaps[cur.key].p = p || best.p;
     if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps }).catch(() => {});
   }
   function updateDelta(m) {
@@ -195,7 +203,7 @@
         if (finishes !== cur.finishes) closeLap(cur, race.laps > 1 ? Number(race.lastLap) : Number((m.events || {}).finishTime) || Number(race.lastLap));
         else if (lap === cur.lap + 1) closeLap(cur, Number(race.lastLap));
       }
-      st.lap = { key, lap, finishes, valid: !s.finished, bins: new Array(BINS).fill(null), delta: null,
+      st.lap = { key, lap, finishes, valid: !s.finished, bins: new Array(BINS).fill(null), pos: new Array(BINS).fill(null), delta: null,
         miniT: new Array(MINI).fill(null), mini: new Array(MINI).fill(null) };
     }
     const l = st.lap;
@@ -206,13 +214,20 @@
     // Each 0.5 % mark keeps the time the car crossed it, interpolated between
     // two samples of the feed (not the first sample past it).
     const x = frac * BINS;
+    const pos = Array.isArray(m.pos) && m.pos.length >= 2 ? [Number(m.pos[0]) || 0, Number(m.pos[1]) || 0] : null;
+    const dm = (v) => Math.round(v * 10) / 10;
     if (t > 0) {
       if (l.px != null && x > l.px && x - l.px < 20) {
         for (let b = Math.ceil(l.px); b <= x && b < BINS; b++) {
-          if (l.bins[b] == null) l.bins[b] = l.pt + (t - l.pt) * (b - l.px) / (x - l.px);
+          const k = (b - l.px) / (x - l.px);
+          if (l.bins[b] == null) l.bins[b] = l.pt + (t - l.pt) * k;
+          if (l.pos[b] == null && pos && l.pp) l.pos[b] = [dm(l.pp[0] + (pos[0] - l.pp[0]) * k), dm(l.pp[1] + (pos[1] - l.pp[1]) * k)];
         }
-      } else if (l.bins[Math.floor(x)] == null) l.bins[Math.floor(x)] = t;
-      l.px = x; l.pt = t;
+      } else {
+        if (l.bins[Math.floor(x)] == null) l.bins[Math.floor(x)] = t;
+        if (l.pos[Math.floor(x)] == null && pos) l.pos[Math.floor(x)] = [dm(pos[0]), dm(pos[1])];
+      }
+      l.px = x; l.pt = t; l.pp = pos;
     }
     const best = bestLaps[key];
     // Mini-sectors done: purple for a record, green when faster than the
@@ -239,6 +254,44 @@
     l.dt = now;
     l.best = best ? best.t : null;
   }
+
+  // The minimap (content/minimap.js): the track (the best lap's path, else
+  // this lap's so far), the car, and the best lap's ghost where it was at
+  // this lap time; the gap to it in metres along the track (+ ghost ahead).
+  OC.ghostData = () => {
+    const l = st.lap, m = st.car;
+    if (!l || !feedOk() || !m || !Array.isArray(m.pos)) return null;
+    const best = bestLaps[l.key];
+    const path = best && best.p ? best.p : l.pos;
+    const car = [Number(m.pos[0]) || 0, Number(m.pos[1]) || 0, Number(m.yaw) || 0];
+    const out = { path, car, ghost: null, gapM: null, gapS: l.delta, lap: !!(best && best.p) };
+    const t = l.pt;
+    if (!best || !best.p || !(t > 0) || l.px == null) return out;
+    // The ghost: the mark the best lap crossed at this time, between two.
+    let g = BINS;
+    if (t < best.t) {
+      for (let b = 0; b < BINS; b++) {
+        const tb = b === 0 ? 0 : best.bins[b];
+        const tn = b + 1 < BINS ? best.bins[b + 1] : best.t;
+        if (tb == null || tn == null || t >= tn) continue;
+        g = b + (tn > tb ? (t - tb) / (tn - tb) : 0);
+        break;
+      }
+    }
+    const at = (f) => {
+      const i = Math.floor(f), j = i + 1, k = f - i;
+      const a = path[i], b = path[j] || a;
+      return a ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : null;
+    };
+    out.ghost = at(Math.min(g, BINS - 0.001));
+    if (!best.len) {
+      let len = 0;
+      for (let b = 1; b < BINS; b++) if (path[b] && path[b - 1]) len += Math.hypot(path[b][0] - path[b - 1][0], path[b][1] - path[b - 1][1]);
+      Object.defineProperty(best, 'len', { value: len, enumerable: false, configurable: true });
+    }
+    out.gapM = Math.round((g - l.px) / BINS * best.len);
+    return out;
+  };
 
   // Where the car is (map, track) and the canyon mode, in the log when they
   // change: to learn what the feed says around a canyon run.
@@ -522,6 +575,7 @@
     if (!OC.alive()) { shutdown(); return; }
     OC.dash.render(OC.dashData());
     if (!OC.cup.active()) OC.cup.render();
+    OC.minimap.render(OC.ghostData());
     OC.panel.status(feedText(), speedText(), OC.logger.active);
     if (OC.panel.el && OC.settings.panelOpen) OC.panel.showCar(feedOk() && st.car && st.car.car ? st.car.carModel : null);
   };
@@ -620,7 +674,7 @@
 
   const STYLE = `
     :host { all: initial; }
-    .oc-cup { position: fixed; z-index: 2147483647; pointer-events: auto; border: 3px solid #26262e; background: #07090b;
+    .oc-cup, .oc-minimap { position: fixed; z-index: 2147483647; pointer-events: auto; border: 3px solid #26262e; background: #07090b;
       cursor: move; line-height: 0; user-select: none; }
     .oc-dash, .oc-panel { position: fixed; z-index: 2147483647; pointer-events: auto; }
     .oc-dash { border: 3px solid #26262e; background: #07090b; cursor: move; line-height: 0; user-select: none; }
@@ -682,11 +736,12 @@
     }
     OC.dash.create(root);
     OC.cup.create(root);
+    OC.minimap.create(root);
     OC.launch.create(root);
     OC.panel.create(root);
     placeHost();
     document.addEventListener('fullscreenchange', placeHost);
-    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.cup.applyLayout(); OC.panel.applyLayout(); });
+    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.cup.applyLayout(); OC.minimap.applyLayout(); OC.panel.applyLayout(); });
     OC.onChange(() => { OC.panel.fill(); OC.refresh(); });
     st.timer = setInterval(OC.refresh, 50);
   }

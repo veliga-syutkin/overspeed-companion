@@ -356,4 +356,8 @@ OC.I18N.pt = {
   "unknown car": "carro desconhecido",
   "unknown place": "local desconhecido",
   "{n} run": "{n} run",
+  "Minimap with the ghost (races)": "Minimapa com o fantasma (corridas)",
+  "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "A pista vista de cima, o teu carro e o fantasma da tua melhor volta com este carro, com a diferença. O fantasma aparece a partir da segunda volta (ou corrida) numa pista.",
+  "races only": "só corridas",
+  "no ghost yet": "ainda sem fantasma",
 };

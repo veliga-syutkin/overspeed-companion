@@ -241,6 +241,19 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   that mini-sector (valid laps, kept between sessions), green when faster
   than your best lap there, amber when slower.
 
+### The minimap and the ghost
+
+In races, a small window shows the track from above (north up), your car
+(green arrow) and the **ghost** of your best lap on this track with this
+car (purple dot), where it was at the same lap time. Under it, the gap to
+the ghost along the track in metres and in seconds (+ amber when behind,
+− green when ahead). The track's shape is learnt while you drive: the
+first lap draws it, the ghost appears from the next one (or the next race
+there). Only the feed's position and race progress are used; nothing is
+drawn inside the game itself. *Minimap with the ghost (races)* in the
+Dashboard tab turns it off; it follows the dashboard's size, opacity and
+lock, and can be dragged anywhere.
+
 ### The water cup
 
 A paper cup of water in its own little window (drag it where you want; it

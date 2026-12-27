@@ -59,6 +59,9 @@ OC.DEFAULTS = {
   carName: '',               // the car's name in the logs; empty = the game's model name
   logCarInfo: false,         // the car's sheet (car-info: its tuning) in the logs
   launchAlert: true,         // a banner when the launch bug of online races is seen (content/launch.js)
+  // Minimap of the races, with the best lap's ghost (content/minimap.js)
+  minimapVisible: true,
+  minimapPos: null,
   // Water cup (content/cup.js)
   cupVisible: true,
   cupRaces: { circuit: true, sprint: true, drag: false, drift: true, streetx: true, url: true, outrun: true, canyon: true },

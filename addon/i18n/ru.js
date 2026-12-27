@@ -356,4 +356,8 @@ OC.I18N.ru = {
   "unknown car": "неизвестная машина",
   "unknown place": "неизвестное место",
   "{n} run": "заездов: {n}",
+  "Minimap with the ghost (races)": "Мини-карта с призраком (гонки)",
+  "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "Трасса сверху, ваша машина и призрак вашего лучшего круга на этой машине, с отставанием. Призрак появляется со второго круга (или второй гонки) на трассе.",
+  "races only": "только гонки",
+  "no ghost yet": "призрака пока нет",
 };

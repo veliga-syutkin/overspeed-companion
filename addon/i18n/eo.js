@@ -356,4 +356,8 @@ OC.I18N.eo = {
   "unknown car": "nekonata aŭto",
   "unknown place": "nekonata loko",
   "{n} run": "{n} veturo",
+  "Minimap with the ghost (races)": "Minimapo kun la fantomo (vetkuroj)",
+  "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "La vetkurejo vidata de supre, via aŭto kaj la fantomo de via plej bona rondo per ĉi tiu aŭto, kun la diferenco. La fantomo aperas ekde la dua rondo (aŭ vetkuro) sur vetkurejo.",
+  "races only": "nur vetkuroj",
+  "no ghost yet": "ankoraŭ neniu fantomo",
 };

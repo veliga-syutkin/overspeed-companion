@@ -49,6 +49,7 @@ OC.panel = {
           ${h('Night dim')} <input type="number" min="0" max="80" data-f="nightDim"> %</div>
         <div class="oc-row">${h('Speed in')} <select data-f="units"><option value="kmh">km/h</option>
           <option value="mph">mph</option></select></div>
+        <label class="oc-row" title="${h("The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.")}"><input type="checkbox" data-f="minimapVisible"> ${h('Minimap with the ghost (races)')}</label>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
         <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
         </div>
@@ -175,7 +176,7 @@ OC.panel = {
       f.carName.value = f.carName.value.replace(/[\t\n\r]/g, ' ').trim();
       OC.set({ carName: f.carName.value });
     };
-    f.resetPlaces.onclick = () => OC.set({ dashPos: null, panelPos: null, cupPos: null });
+    f.resetPlaces.onclick = () => OC.set({ dashPos: null, panelPos: null, cupPos: null, minimapPos: null });
     number('cupFreeboard', 2, 30);
     f.cupVisible.onchange = () => OC.set({ cupVisible: f.cupVisible.checked });
     f.cupBunta.onchange = () => OC.set({ cupBunta: f.cupBunta.checked });
@@ -218,6 +219,7 @@ OC.panel = {
       box.onchange = () => OC.set({ dashModes: Object.assign({}, s().dashModes, { [box.dataset.mode]: box.checked }) });
     });
     f.dashLocked.onchange = () => OC.set({ dashLocked: f.dashLocked.checked });
+    f.minimapVisible.onchange = () => OC.set({ minimapVisible: f.minimapVisible.checked });
     f.nosDecimals.onchange = () => OC.set(f.nosDecimals.value === 'pts' ? { nosPoints: true }
       : { nosPoints: false, nosDecimals: Number(f.nosDecimals.value) });
     for (const [field, mode] of [['impactGame', 'game'], ['impactHits', 'hits'], ['impactAny', 'any'], ['impactOff', 'off']]) {
@@ -302,6 +304,7 @@ OC.panel = {
       box.disabled = !s.dashAuto;
     });
     f.dashLocked.checked = s.dashLocked;
+    f.minimapVisible.checked = s.minimapVisible !== false;
     f.nosDecimals.value = s.nosPoints ? 'pts' : String(s.nosDecimals);
     const lamp = ['game', 'hits', 'any', 'off'].includes(s.impactLamp) ? s.impactLamp : 'game';
     f.impactGame.checked = lamp === 'game';
