@@ -43,14 +43,16 @@ OC.cup = (() => {
   // holds still then (in a real car pulled down faster than it falls, the
   // water would leave the cup: no fun).
   const UNLOADED = -10;    // m/s², accel up below this: the wheels carry nothing
-  const SPLASH_FROM = 8;   // m/s, landings coming down faster than this splash
-  const SPLASH = 0.012;    // slope per m/s above SPLASH_FROM (26.8 m/s, a big jump: 0.22,
-                           // the rim from a still surface)
-  // The game tags a contact 'landing' when it comes just after the wheels left
-  // the ground, walls included (a 18 m/s side hit coming off a crest). The
-  // direction tells them apart: the ground pushes up, a wall sideways.
-  const LANDING_HIT = 0.3; // a contact on landing pushing up (z of its direction 0.5 or
-                           // more): the share of it that throws the water; sideways: all
+  // When the wheels carry the car again (a landing, the far side of a crest),
+  // the feed's horizontal acceleration bursts for 3 to 6 frames (up to 160
+  // m/s², the game's suspension finding the ground; 40 logs of 24-25 Dec
+  // 2026): too long for the median, it spilled the cup on 22 landings. The cup
+  // holds still a moment longer.
+  const SETTLE_MS = 200;
+  // Landings do not move the water (3.3.3): the ground coming back under the
+  // wheels is not the driver's fault. The game tags a contact 'landing' when
+  // it comes just after the wheels left the ground, walls included (a 18 m/s
+  // side hit coming off a crest): a wall or a car still counts then.
   const SPILL_ML = 0.5;
   // Brushing the rim (within 1.5 mm of it, or going over by less than a
   // spill): the water turns orange a moment, a warning that costs nothing.
@@ -68,7 +70,7 @@ OC.cup = (() => {
     sx: 0, sy: 0, vx: 0, vy: 0,   // surface slope (forward, left) and its rate
     spills: 0, spilling: false, episode: 0,
     hist: [[], []],
-    lastAt: 0,
+    lastAt: 0, airAt: -1e9,   // ms: the wheels last carried nothing
   };
 
   const omega = () => {
@@ -84,7 +86,7 @@ OC.cup = (() => {
 
   cup.start = (source, kind, m) => {
     Object.assign(cup, { state: 'running', source, kind: kind || '', sx: 0, sy: 0, vx: 0, vy: 0,
-      spills: 0, spilling: false, counted: false, episode: 0, warn: 0, hist: [[], []], lastAt: 0 });
+      spills: 0, spilling: false, counted: false, episode: 0, warn: 0, hist: [[], []], lastAt: 0, airAt: -1e9 });
     cup.level = cup.full = fullLevel();
     OC.logger.event(`CUP START ${source === 'race' ? 'race=' + cup.kind : 'free'} rim=${Math.round(1000 * (CUP_H - cup.full))}mm${OC.settings.cupBunta ? ' bunta' : ''}`, speedOf(m));
     cup.render(true);
@@ -136,8 +138,7 @@ OC.cup = (() => {
   const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 
   // Each car message. Only while driving: not on the grid's countdown, in a
-  // pause, a menu or a replay; not in the air (the landing's splash instead), nor
-  // with the wheels unloaded.
+  // pause, a menu or a replay; not in the air, nor with the wheels unloaded.
   cup.update = (m, now) => {
     if (cup.state !== 'running') return;
     const state = m.state || {};
@@ -145,11 +146,13 @@ OC.cup = (() => {
     cup.lastAt = now;
     const acc = m.accel || [0, 0, 0];
     if (!m.car || !state.driving || state.paused || state.replay || dt <= 0) return;
-    if (m.airborne || (Number(acc[2]) || 0) < UNLOADED) return;
+    if (m.airborne || (Number(acc[2]) || 0) < UNLOADED) { cup.airAt = now; cup.hist = [[], []]; return; }
+    if (now - cup.airAt < SETTLE_MS) return;
     for (let k = 0; k < 2; k++) {
       cup.hist[k].push(Number(acc[k]) || 0);
       if (cup.hist[k].length > MEDIAN) cup.hist[k].shift();
     }
+    if (cup.hist[0].length < MEDIAN) return;       // after a landing: the median filled again first
     // The water climbs away from the acceleration.
     const tx = -median(cup.hist[0]) / GAME_G, ty = -median(cup.hist[1]) / GAME_G;
     const n = Math.max(1, Math.ceil(dt / SUBSTEP));
@@ -159,27 +162,19 @@ OC.cup = (() => {
 
   // A contact (the game's impact event): the car's speed changes by dv along
   // dir (car axes x forward, y left, z up) at once; the water keeps going.
-  // On landing, the wheels' contact with the ground: a share of it only.
+  // On landing, the wheels' contact with the ground: nothing.
   // `what`: what was hit, by the game ('wall', 'car', 'other' for a post or
-  // the ground; '' from an older feed): a wall or a car counts in full.
+  // the ground; '' from an older feed): a wall or a car counts, even landing.
   cup.hit = (dv, dir, landing, what = '') => {
     if (cup.state !== 'running' || !Array.isArray(dir)) return;
-    if (landing && what !== 'wall' && what !== 'car') dv *= 1 - (1 - LANDING_HIT) * Math.min(1, Math.abs(Number(dir[2]) || 0) / 0.5);
+    if (landing && what !== 'wall' && what !== 'car') return;
     const w = omega();
     cup.vx -= w * w * dv * (Number(dir[0]) || 0) / GAME_G;
     cup.vy -= w * w * dv * (Number(dir[1]) || 0) / GAME_G;
   };
 
-  // A landing coming down at `down` m/s: the water jumps, along the way it
-  // was already moving (forward if still).
-  cup.land = (down) => {
-    if (cup.state !== 'running' || !(down > SPLASH_FROM)) return;
-    const w = omega(), kick = w * SPLASH * (down - SPLASH_FROM);
-    let ux = cup.vx, uy = cup.vy, n = Math.hypot(ux, uy);
-    if (n < 1e-3) { ux = cup.sx; uy = cup.sy; n = Math.hypot(ux, uy); }
-    if (n < 1e-3) { ux = -1; uy = 0; n = 1; }
-    cup.vx += kick * ux / n; cup.vy += kick * uy / n;
-  };
+  // A landing coming down at `down` m/s: no splash (3.3.3), kept for main.js.
+  cup.land = () => {};
 
   // ------------------------------------------------------------- drawing
   const W = 150, H = 190, VIEW_ELEV = 35 * Math.PI / 180, RING = 48;

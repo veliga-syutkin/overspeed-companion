@@ -281,9 +281,10 @@ and lock, and hides with the
   own impact events) throw it, by how hard they are. Jumps and crests
   are forgiven: the cup holds still while the wheels carry nothing (the
   car's acceleration below -10 m/s² up: the game's downforce keeps pulling
-  the car down at speed even in the air, and the grip drops to nothing), and
-  only a big landing (coming down faster than 8 m/s) splashes it a little,
-  enough to spill a cup already sloshing. The water turns orange when it
+  the car down at speed even in the air, and the grip drops to nothing) and
+  200 ms more once they touch down again (the game's acceleration bursts
+  for a few frames then); a landing never splashes it. A wall or a car hit
+  coming off a jump still counts. The water turns orange when it
   brushes the rim (a warning, free), red when it really goes over. The game's grip is an arcade one (2 to 5 g in fast corners), so the
   cup is scaled to it, and the one or two-frame spikes of the game's
   acceleration (a bump, the physics engine) are filtered out.
