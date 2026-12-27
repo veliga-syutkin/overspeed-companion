@@ -360,4 +360,10 @@ OC.I18N.ru = {
   "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "Трасса сверху, ваша машина и призрак вашего лучшего круга на этой машине, с отставанием. Призрак появляется со второго круга (или второй гонки) на трассе.",
   "races only": "только гонки",
   "no ghost yet": "призрака пока нет",
+  "Saved ghosts": "Сохранённые призраки",
+  "Your best lap on each track with each car: the DELTA, the mini-sectors and the minimap ghost race against it. Forget one (a lap with a shortcut the game did not catch) and the next clean lap there takes its place.": "Ваш лучший круг на каждой трассе на каждой машине: с ним сравниваются DELTA, мини-сектора и призрак на мини-карте. Забудьте один (круг со срезкой, которую игра не заметила), и его место займёт следующий чистый круг.",
+  "No ghost yet: drive a clean lap in a race.": "Призраков пока нет: проедьте чистый круг в гонке.",
+  "no track shape yet (next clean lap)": "трасса ещё не записана (следующий чистый круг)",
+  "Forget": "Забыть",
+  "Forget?": "Забыть?",
 };

@@ -71,7 +71,7 @@ OC.DEFAULTS = {
   cupScale: null,            // percent; null: the dashboard's size (as before 3.2.3)
   // Panel: the tab shown ('' = all folded) and the parts folded inside the tabs
   panelTab: 'dash',
-  folded: { dashView: false, dashColours: true, dashGauges: false, logRec: false, logShare: true },
+  folded: { dashView: false, dashColours: true, dashGauges: false, dashGhosts: true, logRec: false, logShare: true },
   // Hotkeys (KeyboardEvent.code). The game sees them too: keys it does not use.
   keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock', cup: '' },
 };

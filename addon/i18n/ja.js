@@ -360,4 +360,10 @@ OC.I18N.ja = {
   "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "コースを上から表示し、自車とこの車でのベストラップのゴースト、その差を表示します。ゴーストはそのコースの2周目（または2回目のレース）から現れます。",
   "races only": "レースのみ",
   "no ghost yet": "ゴーストはまだありません",
+  "Saved ghosts": "保存したゴースト",
+  "Your best lap on each track with each car: the DELTA, the mini-sectors and the minimap ghost race against it. Forget one (a lap with a shortcut the game did not catch) and the next clean lap there takes its place.": "各コース・各車でのベストラップ。DELTA、ミニセクター、ミニマップのゴーストはこれと比較されます。ゲームが検出しなかったショートカットを含む周回などを忘れさせると、次のクリーンな周回がその代わりになります。",
+  "No ghost yet: drive a clean lap in a race.": "ゴーストはまだありません：レースでクリーンな周回を走ってください。",
+  "no track shape yet (next clean lap)": "コース形状はまだありません（次のクリーンな周回）",
+  "Forget": "忘れる",
+  "Forget?": "忘れる？",
 };

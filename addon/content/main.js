@@ -180,12 +180,29 @@
     // best lap kept before 3.3.1 takes it from this lap, slower or not.
     const p = cur.pos.filter(Boolean).length >= BINS * 0.9 ? cur.pos : null;
     if (best && best.t <= time) {
-      if (!best.p && p) { best.p = p; if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps }).catch(() => {}); }
+      if ((!best.p && p) || (!best.car && cur.car)) {
+        if (p && !best.p) best.p = p;
+        best.car = best.car || cur.car;
+        if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps }).catch(() => {});
+      }
       return;
     }
-    bestLaps[cur.key] = { t: Math.round(time * 1000) / 1000, bins: cur.bins.map((t) => (t == null ? null : Math.round(t * 1000) / 1000)) };
+    bestLaps[cur.key] = { t: Math.round(time * 1000) / 1000, car: cur.car, at: Date.now(),
+      bins: cur.bins.map((t) => (t == null ? null : Math.round(t * 1000) / 1000)) };
     if (p || (best && best.p)) bestLaps[cur.key].p = p || best.p;
     if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps }).catch(() => {});
+    if (OC.panel.el && OC.settings.panelOpen) OC.panel.showGhosts();
+  }
+  // The saved ghosts (best laps), for the panel's list: one forgotten takes
+  // its mini-sector records with it.
+  OC.ghosts = {
+    list: () => Object.entries(bestLaps).map(([key, b]) => ({ key, route: key.split('|')[0],
+      car: b.car || key.split('|')[1] || '?', t: b.t, path: !!b.p })),
+    forget(key) {
+      delete bestLaps[key];
+      delete miniBest[key];
+      if (OC.alive()) OC.api.storage.local.set({ laps: bestLaps, miniSectors: miniBest }).catch(() => {});
+    },
   }
   function updateDelta(m) {
     const race = m.race || {}, s = m.state || {};
@@ -204,7 +221,7 @@
         else if (lap === cur.lap + 1) closeLap(cur, Number(race.lastLap));
       }
       st.lap = { key, lap, finishes, valid: !s.finished, bins: new Array(BINS).fill(null), pos: new Array(BINS).fill(null), delta: null,
-        miniT: new Array(MINI).fill(null), mini: new Array(MINI).fill(null) };
+        miniT: new Array(MINI).fill(null), mini: new Array(MINI).fill(null), car: OC.settings.carName || String(m.carModel || '') };
     }
     const l = st.lap;
     const t = Number(race.lapTime) || 0;

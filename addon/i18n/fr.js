@@ -360,4 +360,10 @@ OC.I18N.fr = {
   "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "La piste vue du dessus, ta voiture et le fantôme de ton meilleur tour avec cette voiture, avec l'écart. Le fantôme apparaît dès le deuxième tour (ou la deuxième course) sur une piste.",
   "races only": "courses seulement",
   "no ghost yet": "pas encore de fantôme",
+  "Saved ghosts": "Fantômes enregistrés",
+  "Your best lap on each track with each car: the DELTA, the mini-sectors and the minimap ghost race against it. Forget one (a lap with a shortcut the game did not catch) and the next clean lap there takes its place.": "Ton meilleur tour sur chaque piste avec chaque voiture : le DELTA, les mini-secteurs et le fantôme de la mini-carte se mesurent à lui. Oublies-en un (un tour avec un raccourci que le jeu n'a pas vu) et le prochain tour propre à cet endroit prend sa place.",
+  "No ghost yet: drive a clean lap in a race.": "Pas encore de fantôme : fais un tour propre en course.",
+  "no track shape yet (next clean lap)": "pas encore de tracé (prochain tour propre)",
+  "Forget": "Oublier",
+  "Forget?": "Oublier ?",
 };

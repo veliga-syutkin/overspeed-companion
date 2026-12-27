@@ -254,6 +254,11 @@ drawn inside the game itself. *Minimap with the ghost (races)* in the
 Dashboard tab turns it off; it follows the dashboard's size, opacity and
 lock, and can be dragged anywhere.
 
+*Saved ghosts* (Dashboard tab) lists your best lap on each track with each
+car, the one the DELTA, the mini-sectors and the ghost race against. Forget
+one (×, then again to confirm), for instance a lap with a shortcut the game
+did not catch, and the next clean lap there takes its place.
+
 ### The water cup
 
 A paper cup of water in its own little window (drag it where you want; it

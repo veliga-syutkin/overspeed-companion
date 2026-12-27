@@ -73,6 +73,10 @@ OC.panel = {
           <label><input type="radio" name="oc-impact" value="any" data-f="impactAny"> ${h('any contact')}</label>
           <label><input type="radio" name="oc-impact" value="off" data-f="impactOff"> ${h('off')}</label></div>
         </div>
+        <h4 data-s="dashGhosts">${h('Saved ghosts')}</h4><div data-sec="dashGhosts">
+        <div class="oc-note">${h('Your best lap on each track with each car: the DELTA, the mini-sectors and the minimap ghost race against it. Forget one (a lap with a shortcut the game did not catch) and the next clean lap there takes its place.')}</div>
+        <div class="oc-logs" data-f="ghosts"></div>
+        </div>
         </div>
 
         <div class="oc-pane" data-pane="cup">
@@ -126,7 +130,10 @@ OC.panel = {
       b.onclick = () => OC.set({ panelTab: OC.settings.panelTab === b.dataset.tab ? '' : b.dataset.tab });
     });
     el.querySelectorAll('h4[data-s]').forEach((h) => {
-      h.onclick = () => OC.set({ folded: Object.assign({}, OC.settings.folded, { [h.dataset.s]: !OC.settings.folded[h.dataset.s] }) });
+      h.onclick = () => {
+        OC.set({ folded: Object.assign({}, OC.settings.folded, { [h.dataset.s]: !OC.settings.folded[h.dataset.s] }) });
+        if (h.dataset.s === 'dashGhosts') this.showGhosts();
+      };
     });
     this.f.keyNote.textContent = OC.t('The game sees these keys too: use keys it does not use ({keys}).', { keys: OC.FREE_KEYS });
     this.wire();
@@ -384,6 +391,37 @@ OC.panel = {
     return true;
   },
 
+  showGhosts() {
+    const box = this.f.ghosts;
+    if (!box || !OC.ghosts) return;
+    const list = OC.ghosts.list().sort((a, b) => a.route.localeCompare(b.route) || a.car.localeCompare(b.car));
+    box.replaceChildren();
+    if (!list.length) {
+      box.textContent = OC.t('No ghost yet: drive a clean lap in a race.');
+      return;
+    }
+    const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+    for (const g of list) {
+      const row = document.createElement('div');
+      row.className = 'oc-log';
+      const label = document.createElement('span');
+      label.textContent = `${clock(g.t)} ${g.route.replace(/:/g, ' ')} · ${g.car}`;
+      label.title = g.path ? `${g.route} · ${g.car}` : `${g.route} · ${g.car} — ${OC.t('no track shape yet (next clean lap)')}`;
+      const del = document.createElement('button');
+      del.textContent = '×';
+      del.title = OC.t('Forget');
+      del.onclick = () => {
+        // Two clicks, like the logs.
+        if (del.dataset.sure) { OC.ghosts.forget(g.key); this.showGhosts(); return; }
+        del.dataset.sure = '1';
+        del.textContent = OC.t('Forget?');
+        setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = '×'; } }, 3000);
+      };
+      row.append(label, del);
+      box.appendChild(row);
+    }
+  },
+
   async showLogs() {
     const box = this.f.logs;
     const index = (await OC.logger.index()).sort((a, b) => b.start - a.start);
@@ -429,7 +467,7 @@ OC.panel = {
   applyLayout() {
     if (!this.el) return;
     const open = OC.settings.panelOpen;
-    if (open && this.el.style.display === 'none') this.showLogs();
+    if (open && this.el.style.display === 'none') { this.showLogs(); this.showGhosts(); }
     this.el.style.display = open ? 'block' : 'none';
     OC.placeAt(this.el, OC.settings.panelPos, [520, 40]);
   },

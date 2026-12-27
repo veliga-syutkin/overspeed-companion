@@ -360,4 +360,10 @@ OC.I18N.eo = {
   "The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.": "La vetkurejo vidata de supre, via aŭto kaj la fantomo de via plej bona rondo per ĉi tiu aŭto, kun la diferenco. La fantomo aperas ekde la dua rondo (aŭ vetkuro) sur vetkurejo.",
   "races only": "nur vetkuroj",
   "no ghost yet": "ankoraŭ neniu fantomo",
+  "Saved ghosts": "Konservitaj fantomoj",
+  "Your best lap on each track with each car: the DELTA, the mini-sectors and the minimap ghost race against it. Forget one (a lap with a shortcut the game did not catch) and the next clean lap there takes its place.": "Via plej bona rondo sur ĉiu vetkurejo per ĉiu aŭto: la DELTA, la mini-sektoroj kaj la fantomo de la minimapo kompariĝas kun ĝi. Forgesu unu (rondon kun ŝparvojo, kiun la ludo ne rimarkis), kaj la sekva pura rondo tie anstataŭos ĝin.",
+  "No ghost yet: drive a clean lap in a race.": "Ankoraŭ neniu fantomo: veturu puran rondon en vetkuro.",
+  "no track shape yet (next clean lap)": "ankoraŭ neniu formo de la vetkurejo (sekva pura rondo)",
+  "Forget": "Forgesi",
+  "Forget?": "Ĉu forgesi?",
 };
