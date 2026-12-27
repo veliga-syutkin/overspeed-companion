@@ -49,6 +49,14 @@ OC.cup = (() => {
   // 2026): too long for the median, it spilled the cup on 22 landings. The cup
   // holds still a moment longer.
   const SETTLE_MS = 200;
+  // In a slide (the car sliding 6° or more off where it points for 0.3 s,
+  // and 0.5 s after), the water is 1.4 times more sensitive: the way a slide
+  // ends shows. On 233 slides of 30 logs (24-25 Dec 2026, replayed): 3 % of
+  // the slides caught cleanly spill, 14 % of those sliding again the same
+  // way, 23 % of the overcorrections (the car thrown the other way); nothing
+  // changes outside slides. From the car's own motion (feed velLocal), never
+  // from the player's keys.
+  const SLIDE_DEG = 6, SLIDE_OUT_DEG = 3, SLIDE_MS = 300, SLIDE_AFTER_MS = 500, SLIDE_G = GAME_G / 1.4;
   // Landings do not move the water (3.3.3): the ground coming back under the
   // wheels is not the driver's fault. The game tags a contact 'landing' when
   // it comes just after the wheels left the ground, walls included (a 18 m/s
@@ -71,6 +79,7 @@ OC.cup = (() => {
     spills: 0, spilling: false, episode: 0,
     hist: [[], []],
     lastAt: 0, airAt: -1e9,   // ms: the wheels last carried nothing
+    over: 0, slideAt: -1e9,   // ms: sliding past SLIDE_DEG since, last in a slide
   };
 
   const omega = () => {
@@ -86,7 +95,7 @@ OC.cup = (() => {
 
   cup.start = (source, kind, m) => {
     Object.assign(cup, { state: 'running', source, kind: kind || '', sx: 0, sy: 0, vx: 0, vy: 0,
-      spills: 0, spilling: false, counted: false, episode: 0, warn: 0, hist: [[], []], lastAt: 0, airAt: -1e9 });
+      spills: 0, spilling: false, counted: false, episode: 0, warn: 0, hist: [[], []], lastAt: 0, airAt: -1e9, over: 0, slideAt: -1e9 });
     cup.level = cup.full = fullLevel();
     OC.logger.event(`CUP START ${source === 'race' ? 'race=' + cup.kind : 'free'} rim=${Math.round(1000 * (CUP_H - cup.full))}mm${OC.settings.cupBunta ? ' bunta' : ''}`, speedOf(m));
     cup.render(true);
@@ -154,7 +163,12 @@ OC.cup = (() => {
     }
     if (cup.hist[0].length < MEDIAN) return;       // after a landing: the median filled again first
     // The water climbs away from the acceleration.
-    const tx = -median(cup.hist[0]) / GAME_G, ty = -median(cup.hist[1]) / GAME_G;
+    const vl = m.velLocal || [0, 0, 0];
+    const slip = (m.speed || 0) > 3 ? Math.abs(Math.atan2(Number(vl[1]) || 0, Math.abs(Number(vl[0]) || 0))) * 180 / Math.PI : 0;
+    if (slip > SLIDE_DEG) { if (!cup.over) cup.over = now; } else if (slip < SLIDE_OUT_DEG) cup.over = 0;
+    if (cup.over && now - cup.over >= SLIDE_MS) cup.slideAt = now;
+    const scale = now - cup.slideAt < SLIDE_AFTER_MS ? SLIDE_G : GAME_G;
+    const tx = -median(cup.hist[0]) / scale, ty = -median(cup.hist[1]) / scale;
     const n = Math.max(1, Math.ceil(dt / SUBSTEP));
     for (let i = 0; i < n && cup.state === 'running'; i++) step(dt / n, tx, ty, m);
     if (cup.state === 'over') endEpisode(m);

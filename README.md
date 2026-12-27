@@ -287,7 +287,12 @@ and lock, and hides with the
   the car down at speed even in the air, and the grip drops to nothing) and
   200 ms more once they touch down again (the game's acceleration bursts
   for a few frames then); a landing never splashes it. A wall or a car hit
-  coming off a jump still counts. The water turns orange when it
+  coming off a jump still counts. In a slide (the car sliding 6° or more
+  off where it points for 0.3 s, and half a second after) the water is 1.4
+  times more sensitive, so the way a slide ends shows: caught cleanly, it
+  rarely spills (3 % on replayed logs); sliding again the same way or thrown
+  the other way by an overcorrection, it does far more often (14 and 23 %).
+  The water turns orange when it
   brushes the rim (a warning, free), red when it really goes over. The game's grip is an arcade one (2 to 5 g in fast corners), so the
   cup is scaled to it, and the one or two-frame spikes of the game's
   acceleration (a bump, the physics engine) are filtered out.
