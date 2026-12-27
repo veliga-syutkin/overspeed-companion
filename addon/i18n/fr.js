@@ -366,4 +366,10 @@ OC.I18N.fr = {
   "no track shape yet (next clean lap)": "pas encore de tracé (prochain tour propre)",
   "Forget": "Oublier",
   "Forget?": "Oublier ?",
+  "jumps (speed gained on landing)": "sauts (vitesse gagnée à la réception)",
+  "jumps": "sauts",
+  "Jumps": "Sauts",
+  "at": "à",
+  "{s} s in the air": "{s} s en l'air",
+  "The speed gained on landing (from just before the wheels touch down to just after), for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green for 10 km/h or more, red when the landing cost speed.": "La vitesse gagnée à la réception (de juste avant que les roues touchent le sol à juste après), pour chaque réception après 0,15 s ou plus en l'air ; survole pour le temps en l'air. Sur la carte, triangles : verts à partir de 10 km/h, rouges quand la réception a coûté de la vitesse.",
 };

@@ -145,7 +145,10 @@ its browser's manifest keys.
   gains (green) on the best run, metre by metre; each run's braking points
   on the map; a gear chart and the gear at each apex; the regularity of each
   corner over the runs and the fastest run through it; the standing starts
-  (0–100, 0–200 km/h, 0–400 m). The header also gives an ideal lap from the
+  (0–100, 0–200 km/h, 0–400 m); the **jumps**: on the map a triangle where
+  each run landed (green when the landing gave 10 km/h or more, red when it
+  cost), and a table of the speed each landing gained, jump by jump and run
+  by run (from the log's `LANDING` lines, older logs included). The header also gives an ideal lap from the
   best time of each corner and stretch. The runs are sorted by course, same road and same
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other

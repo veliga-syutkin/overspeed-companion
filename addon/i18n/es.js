@@ -366,4 +366,10 @@ OC.I18N.es = {
   "no track shape yet (next clean lap)": "aún sin trazado (próxima vuelta limpia)",
   "Forget": "Olvidar",
   "Forget?": "¿Olvidar?",
+  "jumps (speed gained on landing)": "saltos (velocidad ganada al aterrizar)",
+  "jumps": "saltos",
+  "Jumps": "Saltos",
+  "at": "a",
+  "{s} s in the air": "{s} s en el aire",
+  "The speed gained on landing (from just before the wheels touch down to just after), for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green for 10 km/h or more, red when the landing cost speed.": "La velocidad ganada al aterrizar (de justo antes de que las ruedas toquen el suelo a justo después), para cada aterrizaje tras 0,15 s o más en el aire; pasa el ratón para ver el tiempo en el aire. En el mapa, triángulos: verdes desde 10 km/h, rojos cuando el aterrizaje costó velocidad.",
 };

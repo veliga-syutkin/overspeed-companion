@@ -366,4 +366,10 @@ OC.I18N.ja = {
   "no track shape yet (next clean lap)": "コース形状はまだありません（次のクリーンな周回）",
   "Forget": "忘れる",
   "Forget?": "忘れる？",
+  "jumps (speed gained on landing)": "ジャンプ（着地で得た速度）",
+  "jumps": "ジャンプ",
+  "Jumps": "ジャンプ",
+  "at": "位置",
+  "{s} s in the air": "滞空 {s} 秒",
+  "The speed gained on landing (from just before the wheels touch down to just after), for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green for 10 km/h or more, red when the landing cost speed.": "着地で得た速度（タイヤが接地する直前から直後まで）。0.15 秒以上滞空した各着地について表示。カーソルを合わせると滞空時間を表示。地図の三角：10 km/h 以上は緑、着地で速度を失ったときは赤。",
 };

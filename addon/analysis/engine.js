@@ -109,6 +109,13 @@
     }
     const cup = waterOf(parsed.events, kept);
     const within = (re) => parsed.events.filter(([tm, text]) => re.test(text) && tm >= t0 && tm <= t1);
+    // Jumps: each landing after 0.15 s or more in the air, and the speed it
+    // gained (the game's landing gives up to 20-40 km/h): from 0.35 s before
+    // the game counts the landing to 0.15 s after (the wheels' burst between).
+    const kt = kept.map((r) => r.t), kv = kept.map((r) => r.kmh);
+    const jumps = within(/^LANDING /).map(([tm, text]) => [tm, Number((/air=([\d.]+)/.exec(text) || [])[1]) || 0])
+      .filter(([tm, air]) => air >= 0.15 && tm - 0.35 >= t0 && tm + 0.15 <= t1)
+      .map(([tm, air]) => [tm - t0, interp(kt, kv, tm + 0.15) - interp(kt, kv, tm - 0.35), air]);
     return {
       label, source, settings, date: new Date(t0 * 1000), car: String(source.car || parsed.car || ''),
       // The water cup: % left at each reading (NaN while no cup runs), and its
@@ -119,6 +126,7 @@
         .map(([tm, text]) => [tm - t0, Number((/dv=([\d.]+)/.exec(text) || [])[1]) || 0]),
       // The moments marked with the "mark" hotkey, s from the start.
       marks: parsed.events.filter(([t, text]) => /^MARK\b/.test(text) && t >= t0 && t <= t1).map(([t]) => t - t0),
+      jumps,      // [s from the start, km/h gained, s in the air]
       t: kept.map((r) => r.t - t0), v: kept.map((r) => r.kmh),
       odo: kept.map((r) => r.dist - d0),
       pts: kept.map((r) => (has('z') ? [r.x, r.y, r.z] : [r.x, r.y])),
@@ -322,8 +330,8 @@
     const along = (tm) => aligned[Math.max(0, Math.min(aligned.length - 1, bisect(run.t, tm)))];
     const marks = (run.marks || []).map(along).filter((a) => !Number.isNaN(a) && a >= d0 && a <= d1).map((a) => a - d0);
     // Spills and contacts, where they are along the stretch: [m, ml or dv].
-    const placed = (list) => (list || []).map(([tm, amount]) => [along(tm), amount])
-      .filter(([a]) => !Number.isNaN(a) && a >= d0 && a <= d1).map(([a, amount]) => [a - d0, amount]);
+    const placed = (list) => (list || []).map(([tm, ...rest]) => [along(tm), ...rest])
+      .filter(([a]) => !Number.isNaN(a) && a >= d0 && a <= d1).map(([a, ...rest]) => [a - d0, ...rest]);
     // The cup's level: the step of the reading before, not a blend of two.
     const cupCol = col(run.cup);
     const cup = cupCol ? grid.map((g) => cupCol[bisect(ds, d0 + g)]) : null;
@@ -332,6 +340,7 @@
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
       hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off), spin: at(spin),
       time: gt[gt.length - 1] - t0, marks, cup, gear, spills: placed(run.spills), hits: placed(run.hits),
+      jumps: placed(run.jumps),
     };
   }
 
@@ -840,6 +849,7 @@
         cupLeft: g.cup ? (g.cup.filter((v) => !Number.isNaN(v)).pop() ?? null) : null,
         spills: g.spills.map(([d, ml]) => [Number(d.toFixed(1)), Number(ml.toFixed(1))]),
         hits: g.hits.map(([d, dv]) => [Number(d.toFixed(1)), Number(dv.toFixed(1))]),
+        jumps: g.jumps.map(([d, gain, air]) => [Number(d.toFixed(1)), Number(gain.toFixed(1)), Number(air.toFixed(2))]),
         gameLap: k.run.gameLap ?? null,
         gear: g.gear || undefined,
         launch: k.run.launch ? Object.fromEntries(Object.entries(k.run.launch).map(([key, v]) => [key, v === null ? null : Number(v.toFixed(2))])) : null,

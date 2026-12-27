@@ -188,10 +188,11 @@
     const SHOW = {
       map: [t('Map'), true], lossColour: [t('time lost or gained, in colour'), true], sectors: [t('sectors'), true],
       stretches: [t('stretches'), true], brakes: [t('braking points'), false], events: [t('contacts, spills, off the road'), true],
+      jumps: [t('jumps (speed gained on landing)'), true],
       speed: [t('speed'), true], gap: [t('gap'), true], gear: [t('gears'), false], cup: [t('water cup'), true],
       pedals: [t('pedals'), true], steer: [t('steering'), true], slip: [t('slip'), true],
       corners: [t('corners'), true], consistency: [t('regularity per corner'), false], fastest: [t('fastest through each'), false],
-      sectorTable: [t('sector times'), true], launches: [t('standing starts'), true],
+      sectorTable: [t('sector times'), true], launches: [t('standing starts'), true], jumpTable: [t('jumps'), true],
     };
     const show = {};
     let saved = {};
@@ -199,14 +200,15 @@
     for (const [k, [, on]] of Object.entries(SHOW)) show[k] = typeof saved[k] === 'boolean' ? saved[k] : on;
     const hasGear = runs.some((r) => r.gear);
     const hasLaunch = runs.some((r) => r.launch);
+    const hasJumps = runs.some((r) => r.jumps && r.jumps.length);
     const groups = [
-      [t('Map'), ['map', 'lossColour', 'sectors', 'stretches', 'brakes', 'events']],
+      [t('Map'), ['map', 'lossColour', 'sectors', 'stretches', 'brakes', 'events', 'jumps']],
       [t('Charts'), ['speed', 'gap', 'gear', 'cup', 'pedals', 'steer', 'slip']],
-      [t('Tables'), ['corners', 'consistency', 'fastest', 'sectorTable', 'launches']],
+      [t('Tables'), ['corners', 'consistency', 'fastest', 'sectorTable', 'launches', 'jumpTable']],
     ];
     const pointless = new Set([
       ...(solo ? ['lossColour', 'gap', 'consistency', 'fastest'] : []), ...(runs.length < 3 ? ['consistency'] : []),
-      ...(hasGear ? [] : ['gear']), ...(hasLaunch ? [] : ['launches']),
+      ...(hasGear ? [] : ['gear']), ...(hasLaunch ? [] : ['launches']), ...(hasJumps ? [] : ['jumps', 'jumpTable']),
     ]);
     page.append(el('details', { class: 'show' }, el('summary', {}, t('Show…')),
       el('div', { class: 'showgroups' }, ...groups.map(([name, keys]) => el('div', { class: 'showgroup' }, el('b', {}, name),
@@ -282,6 +284,7 @@
     const cupCanvas = el('canvas');
     const gearCanvas = el('canvas');
     const launchBox = el('div', { class: 'scroll' });
+    const jumpBox = el('div', { class: 'scroll' });
     const hasCup = runs.some((r) => r.cup);
     const hasHits = runs.some((r) => r.hits && r.hits.length);
     const hasSteer = runs.some((r) => r.steer);
@@ -314,6 +317,7 @@
       card('corners', cornersBox),
       data.sectors && card('sectorTable', el('h2', {}, t('Sector times')), sectorsBox),
       hasLaunch && card('launches', el('h2', {}, t('Standing starts')), launchBox),
+      hasJumps && card('jumpTable', el('h2', {}, t('Jumps')), jumpBox),
     ), tip);
 
     // ---- map --------------------------------------------------------------
@@ -506,6 +510,26 @@
           ctx.quadraticCurveTo(px + size * 1.2, py - size * 0.4, px, py + size * 0.6);
           ctx.quadraticCurveTo(px - size * 1.2, py - size * 0.4, px, py - size * 2.2);
           ctx.fill(); ctx.stroke();
+        }
+      }
+      // Jumps: a triangle where the car landed, green when the landing gave
+      // 10 km/h or more, grey for little, red when it cost; the detailed
+      // run's gain written beside it.
+      for (const r of show.jumps ? runs : []) {
+        if (!state.visible.has(r.id)) continue;
+        const detailed = r === runs[state.focus];
+        for (const [d, gain] of r.jumps || []) {
+          const [px, py] = toScreen(interp(r.d, r.x, d), interp(r.d, r.y, d), width, height);
+          ctx.fillStyle = gain >= 10 ? '#3ddc84' : gain <= -2 ? '#ff4a3d' : '#9a9aac';
+          ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(px, py - 7); ctx.lineTo(px + 6, py + 4); ctx.lineTo(px - 6, py + 4); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          if (detailed) {
+            ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+            const label = `${gain >= 0 ? '+' : '−'}${Math.abs(gain).toFixed(0)}`;
+            ctx.strokeText(label, px + 8, py); ctx.fillText(label, px + 8, py);
+          }
         }
       }
       for (const r of runs) {
@@ -1138,9 +1162,40 @@
           + 'these times compare runs with each other, not with a real car.')));
     }
 
+    // The jumps, run by run: the same jump of each run (landings within 40 m
+    // of each other along the road), the speed it gained; best in green.
+    function drawJumps() {
+      if (!hasJumps) return;
+      const list = runs.filter((r) => r.jumps && r.jumps.length);
+      const all = list.flatMap((r) => r.jumps.map(([d]) => d)).sort((a, b) => a - b);
+      const spots = [];
+      for (const d of all) {
+        const last = spots[spots.length - 1];
+        if (last && d - last.end <= 40) { last.end = d; last.n++; } else spots.push({ start: d, end: d, n: 1 });
+      }
+      const cell = (r, sp) => {
+        const j = r.jumps.filter(([d]) => d >= sp.start - 1 && d <= sp.end + 1);
+        return j.length ? j.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
+      };
+      jumpBox.replaceChildren(el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, t('at')), ...list.map((r) => el('th', { style: `color:${r.colour}` }, r.label)))),
+        el('tbody', {}, ...spots.map((sp) => {
+          const cells = list.map((r) => cell(r, sp));
+          const best = Math.max(...cells.filter(Boolean).map((c) => c[1]));
+          return el('tr', {}, el('td', {}, `${Math.round((sp.start + sp.end) / 2)} m`),
+            ...cells.map((c) => el('td', { class: c && cells.filter(Boolean).length > 1 && c[1] === best ? 'best' : '',
+              title: c ? t('{s} s in the air', { s: c[2].toFixed(2) }) : '' },
+            c ? `${c[1] >= 0 ? '+' : '−'}${Math.abs(c[1]).toFixed(1)} km/h` : '—')));
+        }))),
+        el('div', { class: 'note' }, t('The speed gained on landing (from just before the wheels touch down to just after), '
+          + 'for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green '
+          + 'for 10 km/h or more, red when the landing cost speed.')));
+    }
+
     window.addEventListener('resize', () => { state.map = null; drawAll(); }, { signal });
     drawSectors();
     drawLaunches();
+    drawJumps();
     refreshFocus();
     applyShow();
     updateClock();

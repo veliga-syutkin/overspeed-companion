@@ -366,4 +366,10 @@ OC.I18N.eo = {
   "no track shape yet (next clean lap)": "ankoraŭ neniu formo de la vetkurejo (sekva pura rondo)",
   "Forget": "Forgesi",
   "Forget?": "Ĉu forgesi?",
+  "jumps (speed gained on landing)": "saltoj (rapido gajnita ĉe la surteriĝo)",
+  "jumps": "saltoj",
+  "Jumps": "Saltoj",
+  "at": "ĉe",
+  "{s} s in the air": "{s} s en la aero",
+  "The speed gained on landing (from just before the wheels touch down to just after), for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green for 10 km/h or more, red when the landing cost speed.": "La rapido gajnita ĉe la surteriĝo (de tuj antaŭ ol la radoj tuŝas la teron ĝis tuj poste), por ĉiu surteriĝo post 0,15 s aŭ pli en la aero; ŝvebu por la tempo en la aero. Sur la mapo, trianguloj: verdaj ekde 10 km/h, ruĝaj kiam la surteriĝo kostis rapidon.",
 };

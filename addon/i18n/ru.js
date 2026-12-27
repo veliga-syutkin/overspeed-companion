@@ -366,4 +366,10 @@ OC.I18N.ru = {
   "no track shape yet (next clean lap)": "трасса ещё не записана (следующий чистый круг)",
   "Forget": "Забыть",
   "Forget?": "Забыть?",
+  "jumps (speed gained on landing)": "прыжки (скорость, набранная при приземлении)",
+  "jumps": "прыжки",
+  "Jumps": "Прыжки",
+  "at": "на",
+  "{s} s in the air": "{s} с в воздухе",
+  "The speed gained on landing (from just before the wheels touch down to just after), for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green for 10 km/h or more, red when the landing cost speed.": "Скорость, набранная при приземлении (от момента перед касанием колёс до момента после), для каждого приземления после 0,15 с или больше в воздухе; наведите курсор, чтобы увидеть время в воздухе. На карте треугольники: зелёные от 10 км/ч, красные, когда приземление стоило скорости.",
 };
