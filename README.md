@@ -207,7 +207,9 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
 - **Speed** in km/h or mph, in its **overspeed colour while the chime rings**; **gear** (`n`
   neutral, `r` reverse). *Colours* setting: speed (green), overspeed
   (turquoise: the speed while the chime rings and the `OVERSPEED` lamp) and
-  gear (amber), each red, amber, green or turquoise.
+  gear (amber); every coloured part of the dashboard (speed, overspeed,
+  gear, the rev counter's four zones, the nitrous' three levels) can take
+  any of the colours: green, amber, red, turquoise or blue.
 - **N₂O**: nitrous left, in bottles; the gauge is full at 2 bottles, 0.1
   bottle a square. The game's nitrous pushes harder with more than 1.4
   bottles left (×1.4) and more than 1.7 (×1.7): squares 15 to 17 are

@@ -9,6 +9,7 @@ OC.panel = {
     const el = document.createElement('div');
     el.className = 'oc-panel';
     const h = (text, vars) => OC.t(text, vars).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const colourOptions = OC.COLOURS.map((c) => `<option value="${c}">${h(c)}</option>`).join('');
     const langs = [['auto', OC.t('browser language')]].concat(OC.LANGS)
       .map(([c, name]) => `<option value="${c}">${h(name)}</option>`).join('');
     // Built from static text (translations escaped by h()), parsed apart and
@@ -56,16 +57,16 @@ OC.panel = {
         <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
         </div>
         <h4 data-s="dashColours">${h('Colours')}</h4><div data-sec="dashColours">
-        <div class="oc-row">${h('Colours:')} ${h('speed')} <select data-f="colSpeed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ${h('overspeed')} <select data-f="colOverspeed" title="${h('The speed while the chime rings, and the OVERSPEED lamp')}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ${h('gear')} <select data-f="colGear">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
-        <div class="oc-row">${h('rev counter')} <select data-f="colRpm">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ${h('under the peak torque')} <select data-f="colRpmLow">${['blue', 'green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ${h('past the red line')} <select data-f="colRpmRed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ${h('limit')} <select data-f="colRpmLimit" title="${h("The last two bars before the engine's limit")}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
-        <div class="oc-row" title="${h('The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)')}">${h('nitrous')} ×1.0 <select data-f="colNos">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ×1.4 <select data-f="colNos14">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ×1.7 <select data-f="colNos17">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
+        <div class="oc-row">${h('Colours:')} ${h('speed')} <select data-f="colSpeed">${colourOptions}</select>
+          ${h('overspeed')} <select data-f="colOverspeed" title="${h('The speed while the chime rings, and the OVERSPEED lamp')}">${colourOptions}</select>
+          ${h('gear')} <select data-f="colGear">${colourOptions}</select></div>
+        <div class="oc-row">${h('rev counter')} <select data-f="colRpm">${colourOptions}</select>
+          ${h('under the peak torque')} <select data-f="colRpmLow">${colourOptions}</select>
+          ${h('past the red line')} <select data-f="colRpmRed">${colourOptions}</select>
+          ${h('limit')} <select data-f="colRpmLimit" title="${h("The last two bars before the engine's limit")}">${colourOptions}</select></div>
+        <div class="oc-row" title="${h('The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)')}">${h('nitrous')} ×1.0 <select data-f="colNos">${colourOptions}</select>
+          ×1.4 <select data-f="colNos14">${colourOptions}</select>
+          ×1.7 <select data-f="colNos17">${colourOptions}</select></div>
         </div>
         <h4 data-s="dashGauges">${h('Gauges and lamps')}</h4><div data-sec="dashGauges">
         <div class="oc-row">${h('Nitrous stock')} <select data-f="nosDecimals">

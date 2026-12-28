@@ -36,7 +36,7 @@ OC.DEFAULTS = {
   nosPoints: false,          // nitrous stock in game points (1 bottle = 1500) instead of bottles
   units: 'kmh',              // speeds shown in 'kmh' or 'mph' (stored in km/h)
   lang: 'auto',              // the panel and analysis language (OC.LANGS), 'auto' = the browser's
-  // Dashboard colours: 'red', 'amber', 'green' or 'turquoise'. overspeed = the
+  // Dashboard colours: one of OC.COLOURS for each part. overspeed = the
   // speed while the chime rings, and the OVERSPEED lamp.
   // rpm = the tachometer's bars, rpmRed = past the red line, rpmLimit = its last two bars before the engine's
   // limit, rpmLow = under the peak torque (revBands).
@@ -79,6 +79,8 @@ OC.DEFAULTS = {
 
 // Where the dashboard can be shown (dashModes): free roam, the game's race
 // kinds (race.kind) and the canyon runs.
+// The dashboard's colours, every one offered for every coloured part (dash.js PALETTE).
+OC.COLOURS = ['green', 'amber', 'red', 'turquoise', 'blue'];
 OC.DASH_MODES = ['roam', 'circuit', 'sprint', 'drag', 'drift', 'streetx', 'url', 'outrun', 'canyon', 'dyno'];
 
 OC.settings = JSON.parse(JSON.stringify(OC.DEFAULTS));

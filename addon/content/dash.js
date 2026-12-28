@@ -63,7 +63,7 @@ OC.DASH = (() => {
     }
   }
 
-  // The colours the player can pick for the speed, the overspeed and the gear:
+  // The colours the player can pick (OC.COLOURS), each for every coloured part:
   // [lit, unlit segment].
   const PALETTE = {
     red: [C.red, C.redGhost], amber: [C.amber, C.amberGhost],
