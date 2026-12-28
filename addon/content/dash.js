@@ -411,16 +411,14 @@ OC.DASH = (() => {
     const [warnLit, warnGhost] = pick(colors.rpmRed, 'amber');
     const [limLit, limGhost] = pick(colors.rpmLimit, 'red');
     const [lowLit, lowGhost] = pick(colors.rpmLow, 'blue');
-    // From the torque curve: under the peak torque in rpmLow, the rpmRed
-    // colour from the best shift out of this gear (the red line in the top
-    // gear); a bar takes the colour of the rpm it starts at.
-    const W = feed && d.shiftAt > 0 ? Math.min(d.shiftAt, M - 2 * per) : R;
+    // From the torque curve: the bars wholly under the peak torque in
+    // rpmLow; the end of the scale stays as it is.
     const low = feed && d.torquePeak > 0 ? d.torquePeak : 0;
     for (let i = 0; i < n; i++) {
       const rpm = start + i * per;
       if (rpm < 0) continue;
       const h = 8 + 16 * i / n;
-      const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= W - 1 ? [warnLit, warnGhost]
+      const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= R - 1 ? [warnLit, warnGhost]
         : rpm + per <= low ? [lowLit, lowGhost] : [revLit, revGhost];
       g.fillStyle = feed && d.rpm > rpm && rpm < M ? L(lit) : ghost;
       g.fillRect(x0 + i * step, base - h, step - 2, h);
