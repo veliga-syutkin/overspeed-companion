@@ -225,9 +225,11 @@ OC.logger = {
 
   // Every log in one zip file (stored, not compressed): one download, which
   // the Python tools read as it is (tools/compare_logs.py logs.zip).
-  async exportAll() {
+  // ids: only these logs (a selection), every log otherwise.
+  async exportAll(ids) {
     if (this.current) await this.flush();
-    const index = await this.index();
+    let index = await this.index();
+    if (ids) index = index.filter((e) => ids.has(e.id));
     if (!index.length) return 0;
     const enc = new TextEncoder();
     const files = [];

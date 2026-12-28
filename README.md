@@ -108,8 +108,10 @@ its browser's manifest keys.
     latest run against your best one on the same course, in one click),
     the list of
     logs with **Export** (a file the Python tools read, to keep or to send
-    to a friend) and delete, **Export all** (every log in one zip file,
-    which the Python tools read as it is), and **Import** of other
+    to a friend) and delete, a tick box on each log to **export** the
+    ticked ones in one zip file or **delete** them together (two clicks;
+    the log being written is kept), **Export all** (every log in one zip
+    file, which the Python tools read as it is), and **Import** of other
     players' logs: several log files at once, or a friend's *Export all*
     zip file. Type their name first; a file named `<player>__speed_….log`
     keeps its player's name, and logs already imported are skipped; **Analyse runs…** opens the analysis page (below);

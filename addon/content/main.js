@@ -729,6 +729,9 @@
     .oc-log { display: flex; gap: 6px; align-items: center; white-space: pre; }
     .oc-log span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
     .oc-log button { padding: 0 6px; font-size: 11px; }
+    .oc-log input[type=checkbox] { margin: 0; }
+    .oc-logbar { border-bottom: 1px solid #444; padding-bottom: 3px; margin-bottom: 3px; white-space: normal; }
+    .oc-logbar span { opacity: .8; }
     .oc-note { color: #aaaabd; font-size: 12px; }
     .oc-launch { position: fixed; top: 12%; left: 50%; transform: translateX(-50%); padding: 6px 16px;
       background: rgba(20, 20, 32, .88); color: #ffb020; border: 1px solid #ffb020; border-radius: 6px;

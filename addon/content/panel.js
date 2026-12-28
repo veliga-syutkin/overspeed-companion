@@ -430,9 +430,69 @@ OC.panel = {
       box.textContent = OC.t('No log yet.');
       return;
     }
+    // The ticked logs, kept while the list is drawn again.
+    const sel = this.logSel = this.logSel || new Set();
+    for (const id of [...sel]) if (!index.some((e) => e.id === id)) sel.delete(id);
+    const bar = document.createElement('div');
+    bar.className = 'oc-log oc-logbar';
+    const all = document.createElement('input');
+    all.type = 'checkbox';
+    all.title = OC.t('Select all');
+    const count = document.createElement('span');
+    const exp = document.createElement('button');
+    exp.textContent = OC.t('Export');
+    exp.title = OC.t('The ticked logs in one zip file');
+    const delSel = document.createElement('button');
+    delSel.textContent = '×';
+    delSel.title = OC.t('Delete the ticked logs');
+    const boxes = [];
+    const update = () => {
+      all.checked = sel.size === index.length;
+      all.indeterminate = sel.size > 0 && sel.size < index.length;
+      count.textContent = sel.size ? OC.tn('{n} log ticked', '{n} logs ticked', sel.size) : OC.t('Tick logs to export or delete them together');
+      exp.disabled = delSel.disabled = !sel.size;
+      delete delSel.dataset.sure;
+      delSel.textContent = '×';
+    };
+    all.onchange = () => {
+      for (const e of index) if (all.checked) sel.add(e.id); else sel.delete(e.id);
+      for (const c of boxes) c.checked = all.checked;
+      update();
+    };
+    exp.onclick = async () => {
+      const n = await OC.logger.exportAll(sel);
+      this.f.logNote.textContent = OC.tn('{n} log exported in one zip file.', '{n} logs exported in one zip file.', n);
+    };
+    delSel.onclick = async () => {
+      // Two clicks, as for one log; the log being written is kept.
+      if (delSel.dataset.sure) {
+        const keep = OC.logger.current && sel.has(OC.logger.current.id);
+        let n = 0;
+        for (const id of [...sel]) {
+          if (OC.logger.current && OC.logger.current.id === id) continue;
+          await OC.logger.remove(id);
+          sel.delete(id);
+          n++;
+        }
+        this.f.logNote.textContent = OC.tn('{n} log deleted.', '{n} logs deleted.', n)
+          + (keep ? ' ' + OC.t('The log being written is kept.') : '');
+        this.showLogs();
+      } else {
+        delSel.dataset.sure = '1';
+        delSel.textContent = OC.t('Delete {n}?', { n: sel.size });
+        setTimeout(() => { if (delSel.isConnected && delSel.dataset.sure) update(); }, 3000);
+      }
+    };
+    bar.append(all, count, exp, delSel);
+    box.appendChild(bar);
     for (const entry of index) {
       const row = document.createElement('div');
       row.className = 'oc-log';
+      const tick = document.createElement('input');
+      tick.type = 'checkbox';
+      tick.checked = sel.has(entry.id);
+      tick.onchange = () => { if (tick.checked) sel.add(entry.id); else sel.delete(entry.id); update(); };
+      boxes.push(tick);
       const date = new Date(entry.start);
       const when = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')} `
         + `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -459,9 +519,10 @@ OC.panel = {
           setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = '×'; } }, 3000);
         }
       };
-      row.append(label, save, del);
+      row.append(tick, label, save, del);
       box.appendChild(row);
     }
+    update();
   },
 
   applyLayout() {
