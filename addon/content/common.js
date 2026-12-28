@@ -42,7 +42,7 @@ OC.DEFAULTS = {
   // limit, rpmLow = under the peak torque (revBands).
   colors: { speed: 'green', overspeed: 'turquoise', gear: 'amber', nos: 'turquoise', nos14: 'amber', nos17: 'red',
     rpm: 'green', rpmRed: 'amber', rpmLimit: 'red', rpmLow: 'blue' },
-  revBands: true,            // rev counter from car-info's torque curve: rpmLow under the peak torque, the shift lights up to the best shift
+  revBands: true,            // rev counter from car-info's torque curve: rpmLow under the peak torque
   dashLocked: false,
   dashPos: null,             // [x, y] in pixels from the top-left corner
   panelPos: null,
@@ -153,7 +153,7 @@ OC.wheelSlip = (m, rearShare = 1) => {
 // little faster than the road, so wheelspin counts from 15 % of the car's
 // speed, and at least 1.5 m/s (a standing start, a burnout).
 OC.carInfo = null;                   // the feed's last car-info (for the speed log)
-OC.engine = null;                    // OC.engineOf(car-info): peak torque, best shifts
+OC.engine = null;                    // OC.engineOf(car-info): peak torque and power
 OC.nitrousMax = null;                // from car-info: 2 with nitrous fitted, 0 without
 OC.rearShare = 1;                    // from car-info; rear-wheel drive until known
 OC.SPIN_MIN = 1.5;
@@ -175,12 +175,10 @@ OC.stamp = function (date) {
 // The car's name written in the logs: the player's name for it, or the
 // game's model name, or '' while unknown.
 // The engine from car-info's torque curve (9 points, idle to the most the
-// engine turns, turbo in): { peak, peakTorque, power, powerRpm, shift }.
-// The curve is drawn smooth through its points (Catmull-Rom) and read every
-// 10 rpm. shift[g - 1]: the rpm to leave gear g for gear g + 1, where the
-// wheels get more torque in the next gear (torque × ratio, the final drive
-// being the same); the end of the curve when they never do. Nitrous scales
-// the whole curve, so it does not move these points. null without a curve.
+// engine turns, turbo in): { peak, peakTorque, power, powerRpm }. The curve
+// is drawn smooth through its points (Catmull-Rom) and read every 10 rpm.
+// Nitrous scales the whole curve, so it does not move these points. null
+// without a curve.
 OC.engineOf = function (info) {
   const c = info && info.curve;
   if (!c || !Array.isArray(c.rpm) || !Array.isArray(c.torque) || c.rpm.length < 3 || c.rpm.length !== c.torque.length) return null;
@@ -201,17 +199,7 @@ OC.engineOf = function (info) {
     if (t > peakTorque) { peakTorque = t; peak = r; }
     if (w > power) { power = w; powerRpm = r; }
   }
-  const g = (Array.isArray(info.gearRatios) ? info.gearRatios : []).map(Number).filter((x) => x > 0);
-  const shift = [];
-  for (let k = 0; k + 1 < g.length; k++) {
-    const drop = g[k + 1] / g[k];
-    let at = R[n - 1];
-    for (let r = peak; r <= R[n - 1]; r += 10) {
-      if (tq(r * drop) * g[k + 1] > tq(r) * g[k]) { at = r; break; }
-    }
-    shift.push(at);
-  }
-  return { peak, peakTorque, power, powerRpm, shift };
+  return { peak, peakTorque, power, powerRpm };
 };
 
 OC.carName = function (model) {

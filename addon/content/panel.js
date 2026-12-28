@@ -50,7 +50,7 @@ OC.panel = {
         <div class="oc-row">${h('Speed in')} <select data-f="units"><option value="kmh">km/h</option>
           <option value="mph">mph</option></select></div>
         <label class="oc-row" title="${h("The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.")}"><input type="checkbox" data-f="minimapVisible"> ${h('Minimap with the ghost (races)')}</label>
-        <label class="oc-row" title="${h("From the car's torque curve (the game gives it): the rev counter in blue under the peak torque, and the Track layout's shift lights up to the best shift into the next gear (where the next gear pulls harder)")}"><input type="checkbox" data-f="revBands"> ${h('Rev counter from the torque curve')}</label>
+        <label class="oc-row" title="${h("From the car's torque curve (the game gives it): the rev counter and the Track layout's shift lights in blue under the peak torque, out of the power band. Your gear ratios do not come into it")}"><input type="checkbox" data-f="revBands"> ${h('Rev counter from the torque curve')}</label>
         <div class="oc-note" data-f="engineNote"></div>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
         <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
@@ -440,7 +440,6 @@ OC.panel = {
     const rpm = (r) => (Math.round(r / 10) * 10).toLocaleString(OC.lang());
     const parts = [OC.t('peak torque {t} N·m at {r} rpm', { t: Math.round(e.peakTorque), r: rpm(e.peak) }),
       OC.t('peak power {p} kW at {r} rpm', { p: Math.round(e.power / 1000), r: rpm(e.powerRpm) })];
-    if (e.shift.length) parts.push(OC.t('best shifts: {list} rpm', { list: e.shift.map((r, k) => `${k + 1}→${k + 2} ${rpm(r)}`).join(', ') }));
     box.textContent = parts.join(' · ');
   },
 

@@ -303,22 +303,34 @@ OC.DASH = (() => {
     const m = Math.floor(t / 60), sec = t - m * 60;
     return `${m}:${sec.toFixed(cs).padStart(3 + cs, '0')}`;
   };
+  // A tachometer bar's (or shift light's) colours, [lit, unlit], for the rpm
+  // it starts at, `width` rpm wide: the last 500 rpm before the engine's
+  // limit (rpmMax) in rpmLimit, from the red line (at least 1000 under the
+  // limit: the feed's is often only 500 under it, where the game's own dial
+  // turns red about 1000 under) in rpmRed, the bars wholly under the peak
+  // torque (torquePeak, from the torque curve) in rpmLow, else rpm.
+  function revZone(d, colors, rpm, width) {
+    const feed = d.feed;
+    const M = feed && d.rpmMax > 0 ? d.rpmMax : 9500;
+    const R = Math.min(feed && d.redline > 0 ? d.redline : M, M - 1000);
+    if (rpm >= M - 500) return pick(colors.rpmLimit, 'red');
+    if (rpm >= R - 1) return pick(colors.rpmRed, 'amber');
+    if (feed && d.torquePeak > 0 && rpm + width <= d.torquePeak) return pick(colors.rpmLow, 'blue');
+    return pick(colors.rpm, 'green');
+  }
+
   function track(g, d, L, colors) {
     const feed = d.feed;
     // Shift lights: 15, 200 rpm apart, the last one 200 rpm under the
-    // engine's limit; green, amber, red, then all of them flash blue at the
-    // limit: time to shift.
-    // With the torque curve (shiftAt), the last light is the best shift
-    // out of this gear, and they flash from there.
+    // engine's limit, in the bar tachometer's colours for their rpm (revZone:
+    // under the peak torque, normal, past the red line, the limit), then all
+    // of them flash blue at the limit: time to shift.
     const M = feed && d.rpmMax > 0 ? d.rpmMax : 9500;
-    const top = feed && d.shiftAt > 0 ? Math.min(d.shiftAt, M) : M - 200;
-    const atLimit = feed && d.rpm >= (d.shiftAt > 0 ? top : M - 150);
-    const lights = [C.green, C.amber, C.red];
-    const ghosts = [C.ghost, C.amberGhost, C.redGhost];
+    const atLimit = feed && d.rpm >= M - 150;
     for (let i = 0; i < 15; i++) {
-      const band = Math.floor(i / 5);
-      const on = feed && d.rpm >= top - (14 - i) * 200;
-      g.fillStyle = atLimit ? (d.flash ? L(C.highBeam) : '#0a1430') : on ? L(lights[band]) : ghosts[band];
+      const rpm = M - 200 - (14 - i) * 200;
+      const [lit, ghost] = revZone(d, colors, rpm, 200);
+      g.fillStyle = atLimit ? (d.flash ? L(C.highBeam) : '#0a1430') : feed && d.rpm >= rpm ? L(lit) : ghost;
       g.fillRect(16 + i * 26, 6, 22, 9);
     }
     const label = (s, x, y) => text(g, s, x, y, C.label, 6, 'left');
@@ -404,22 +416,13 @@ OC.DASH = (() => {
     // limit); bars under 0 rpm (cars with a low limit) are not drawn.
     // Unknown car (no feed): drawn as a 9500 rpm limit.
     const M = feed && d.rpmMax > 0 ? d.rpmMax : 9500;
-    const R = Math.min(feed && d.redline > 0 ? d.redline : M, M - 4 * 250);
     const x0 = 16, x1 = 400, base = 40, n = 42, per = 250, step = (x1 - x0) / n;
     const start = M - (n - 2) * per;
-    const [revLit, revGhost] = pick(colors.rpm, 'green');
-    const [warnLit, warnGhost] = pick(colors.rpmRed, 'amber');
-    const [limLit, limGhost] = pick(colors.rpmLimit, 'red');
-    const [lowLit, lowGhost] = pick(colors.rpmLow, 'blue');
-    // From the torque curve: the bars wholly under the peak torque in
-    // rpmLow; the end of the scale stays as it is.
-    const low = feed && d.torquePeak > 0 ? d.torquePeak : 0;
     for (let i = 0; i < n; i++) {
       const rpm = start + i * per;
       if (rpm < 0) continue;
       const h = 8 + 16 * i / n;
-      const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= R - 1 ? [warnLit, warnGhost]
-        : rpm + per <= low ? [lowLit, lowGhost] : [revLit, revGhost];
+      const [lit, ghost] = revZone(d, colors, rpm, per);
       g.fillStyle = feed && d.rpm > rpm && rpm < M ? L(lit) : ghost;
       g.fillRect(x0 + i * step, base - h, step - 2, h);
     }

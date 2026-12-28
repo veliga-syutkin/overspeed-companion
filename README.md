@@ -198,14 +198,11 @@ segments (turquoise for the nitrous), the unlit ones faintly visible.
   changes with the car (0–10 when unknown). **From the torque curve**
   (on by default, *Rev counter from the torque curve*): the game sends the
   car's torque curve (9 points, turbo in), so the bars are **blue under the
-  peak torque** (out of the power band); the end of the scale stays green,
-  amber, red. The Track layout's shift lights end, and flash, at the
-  **best shift** out of the gear you are in: the rpm where the next gear
-  pushes the wheels harder (torque × gear ratio), worked out per gear from
-  the curve and the ratios (the top gear: the engine's limit, as before). The panel
-  shows the peak torque, peak power and best shifts it found; nitrous
-  scales the whole curve, so it moves none of them. Shown only to you,
-  never written in the logs.
+  peak torque** (out of the power band), to set your gear ratios by; the
+  end of the scale stays green, amber, red. The Track layout's shift
+  lights take the same colours for their rpm. The panel shows the peak
+  torque and peak power it found (nitrous scales the whole curve, so it
+  moves neither). Shown only to you, never written in the logs.
 - **THR / BRK**: throttle and brake pedals.
 - **Speed** in km/h or mph, in its **overspeed colour while the chime rings**; **gear** (`n`
   neutral, `r` reverse). *Colours* setting: speed (green), overspeed
