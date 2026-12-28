@@ -95,7 +95,7 @@
     const t0 = kept[0].t, d0 = kept[0].dist, t1 = kept[kept.length - 1].t;
     const launch = launchOf(rows, moving[0]);
     const flags = {};
-    for (const k of ['z', 'thr', 'brk', 'gear', 'hb', 'steer', 'nos', 'slip', 'wet', 'spin']) {
+    for (const k of ['z', 'thr', 'brk', 'gear', 'rpm', 'hb', 'steer', 'nos', 'slip', 'wet', 'spin']) {
       flags[k] = kept.every((r) => r[k] !== null && r[k] !== undefined && !Number.isNaN(r[k]));
     }
     flags.off = flags.hb;     // the offroad flag exists since the same version
@@ -133,6 +133,7 @@
       thr: has('thr') ? kept.map((r) => r.thr) : null,
       brk: has('brk') ? kept.map((r) => r.brk) : null,
       gear: has('gear') ? kept.map((r) => r.gear) : null,
+      rpm: col('rpm'),
       hb: col('hb'), steer: col('steer'), nos: col('nos'), slip: col('slip'), wet: col('wet'), off: col('off'),
       spin: col('spin'),
       gameLap, launch,
@@ -318,7 +319,7 @@
     const z = run.pts[0].length > 2 ? col(run.pts.map((p) => p[2])) : null;
     const thr = col(run.thr), brk = col(run.brk);
     const hb = col(run.hb), steer = col(run.steer), nos = col(run.nos), slip = col(run.slip), off = col(run.off);
-    const spin = col(run.spin), gearCol = col(run.gear);
+    const spin = col(run.spin), gearCol = col(run.gear), rpm = col(run.rpm);
     const L = d1 - d0;
     const count = Math.floor(L / STEP) + 1;
     const grid = Array.from({ length: count }, (_, k) => k * STEP);
@@ -338,7 +339,7 @@
     const gear = gearCol ? grid.map((g) => gearCol[bisect(ds, d0 + g)]) : null;    // a step, never between two
     return {
       d: grid, t: gt.map((s) => s - t0), v: at(v), x: at(x), y: at(y), z: at(z), thr: at(thr), brk: at(brk),
-      hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off), spin: at(spin),
+      hb: at(hb), steer: at(steer), nos: at(nos), slip: at(slip), off: at(off), spin: at(spin), rpm: at(rpm),
       time: gt[gt.length - 1] - t0, marks, cup, gear, spills: placed(run.spills), hits: placed(run.hits),
       jumps: placed(run.jumps),
     };
@@ -840,7 +841,8 @@
       runs.push({
         id, label: k.run.label, best: k === bestK, time: Number(g.time.toFixed(3)),
         colour: plasma(0.3 + 0.65 * idx / Math.max(1, kept.length - 1)),
-        d: round(g.d, 1), t: round(g.t, 3), v: round(g.v, 1), x: round(g.x, 2), y: round(g.y, 2),
+        d: round(g.d, 1), t: round(g.t, 3), v: round(g.v, 1), x: round(g.x, 2), y: round(g.y, 2), z: round(g.z, 1),
+        rpm: round(g.rpm, 0),
         gap: round(g.t.map((t, i) => t - best.t[i]), 3), thr: round(g.thr, 2), brk: round(g.brk, 2),
         marks: round(g.marks, 1),
         hb: round(g.hb, 2), steer: round(g.steer, 2), nos: round(g.nos, 1), slip: round(g.slip, 1), off: round(g.off, 1),

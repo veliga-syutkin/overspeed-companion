@@ -282,6 +282,8 @@ OC.I18N.ru = {
   "Waiting for the car (its torque curve comes with the game feed).": "Ожидание машины (кривая момента приходит с потоком игры).",
   "peak torque {t} N·m at {r} rpm": "макс. момент {t} Н·м при {r} об/мин",
   "peak power {p} kW at {r} rpm": "макс. мощность {p} кВт при {r} об/мин",
+  "3D: right-drag (or Shift-drag) turns and tilts the map.": "3D: перетаскивание правой кнопкой (или с Shift) поворачивает и наклоняет карту.",
+  "Right-drag (or Shift-drag): turn and tilt the map": "Правая кнопка (или Shift) + перетаскивание: повернуть и наклонить карту",
   "{n} log imported": {"one": "{n} лог импортирован", "few": "{n} лога импортированы", "many": "{n} логов импортированы", "other": "{n} лога импортированы"},
   "{n} log already here": {"one": "{n} лог уже есть", "few": "{n} лога уже есть", "many": "{n} логов уже есть", "other": "{n} лога уже есть"},
   "{n} log needs the player's name: type it, then import again": {"one": "{n} логу нужно имя игрока: впиши его и импортируй снова", "few": "{n} логам нужно имя игрока: впиши его и импортируй снова", "many": "{n} логам нужно имя игрока: впиши его и импортируй снова", "other": "{n} лога нуждаются в имени игрока: впиши его и импортируй снова"},

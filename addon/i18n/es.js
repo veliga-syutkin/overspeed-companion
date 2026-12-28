@@ -282,6 +282,8 @@ OC.I18N.es = {
   "Waiting for the car (its torque curve comes with the game feed).": "Esperando el coche (su curva de par llega con el flujo del juego).",
   "peak torque {t} N·m at {r} rpm": "par máximo {t} N·m a {r} rpm",
   "peak power {p} kW at {r} rpm": "potencia máxima {p} kW a {r} rpm",
+  "3D: right-drag (or Shift-drag) turns and tilts the map.": "3D: arrastrar con el botón derecho (o Mayús + arrastrar) gira e inclina el mapa.",
+  "Right-drag (or Shift-drag): turn and tilt the map": "Arrastrar con el botón derecho (o Mayús): girar e inclinar el mapa",
   "{n} log imported": {"one": "{n} registro importado", "other": "{n} registros importados"},
   "{n} log already here": {"one": "{n} registro ya estaba aquí", "other": "{n} registros ya estaban aquí"},
   "{n} log needs the player's name: type it, then import again": {"one": "{n} registro necesita el nombre del jugador: escríbelo e importa de nuevo", "other": "{n} registros necesitan el nombre del jugador: escríbelo e importa de nuevo"},

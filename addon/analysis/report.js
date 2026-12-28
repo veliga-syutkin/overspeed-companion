@@ -264,14 +264,25 @@
       if (s === state.speed) o.selected = true;
       return o;
     }));
+    // The map in 3D: tilted and in perspective, the heights of the logs.
+    const view = { on: false, yaw: -0.6, pitch: 0.95 };
+    try { view.on = localStorage.getItem('ocr.map3d') === '1'; } catch (e) { /* private window */ }
+    const view3d = el('input', { type: 'checkbox' });
+    view3d.checked = view.on;
+    const view3dBox = el('label', { class: 'opt', title: t('Right-drag (or Shift-drag): turn and tilt the map') }, view3d, ' 3D');
+    view3d.addEventListener('change', () => {
+      view.on = view3d.checked;
+      try { localStorage.setItem('ocr.map3d', view.on ? '1' : '0'); } catch (e) { /* private window */ }
+      fitMap(); drawMap();
+    });
     page.append(el('div', { class: 'top' },
       el('div', { class: 'card' }, el('h2', {}, t('Runs')), runsBox,
         el('div', { class: 'note' }, t('Tick to show or hide a run; click a run to detail it against the best one. '
           + 'While the ghosts race, the gaps are live.'))),
       card('map', el('h2', {}, t('Map and ghosts')), mapCanvas,
-        el('div', { class: 'controls' }, playButton, speedSelect, slider, clock),
+        el('div', { class: 'controls' }, playButton, speedSelect, slider, clock, view3dBox),
         el('div', { class: 'note' }, t('Wheel: zoom, drag: move, double-click: whole course. '
-          + 'Hover a chart below to see the place on the map.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
+          + 'Hover a chart below to see the place on the map.') + ' ' + t('3D: right-drag (or Shift-drag) turns and tilts the map.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
           + 'the ghosts start it together: who gets through it best.') + (solo ? '' : ' ' + t('The detailed run\'s line is coloured by '
           + 'the time it loses (red) or gains (green) on the best run, metre by metre.')))),
     ));
@@ -327,7 +338,7 @@
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       const { width } = mapSize();
       const height = mapHeight();
-      const scale = 0.92 * Math.min(width / (maxX - minX || 1), height / (maxY - minY || 1));
+      const scale = (view.on ? 0.8 : 0.92) * Math.min(width / (maxX - minX || 1), height / (maxY - minY || 1));
       state.map = { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, scale };
     }
     function mapSize() { return { width: mapCanvas.clientWidth || 600 }; }
@@ -337,15 +348,54 @@
       const width = mapCanvas.clientWidth || 600;
       return Math.max(260, Math.min(620, width * (h / (w || 1)) * 1.05));
     }
-    const toScreen = (x, y, width, height) => [
-      width / 2 + (x - state.map.cx) * state.map.scale,
-      height / 2 - (y - state.map.cy) * state.map.scale,   // the game's y points up
-    ];
+    // Heights (3D): the runs' own where known, else from a grid of 8 m
+    // cells filled with every run's points; ×1.5 so the hills show.
+    const ZX = 1.5, CELL = 8, heights = new Map();
+    let zLo = Infinity, zHi = -Infinity;
+    for (const r of runs) {
+      if (!r.z) continue;
+      r.z.forEach((z, k) => {
+        zLo = Math.min(zLo, z); zHi = Math.max(zHi, z);
+        const key = `${Math.round(r.x[k] / CELL)},${Math.round(r.y[k] / CELL)}`;
+        const c = heights.get(key) || [0, 0];
+        c[0] += z; c[1]++;
+        heights.set(key, c);
+      });
+    }
+    const zMid = Number.isFinite(zLo) ? (zLo + zHi) / 2 : 0;
+    if (!Number.isFinite(zLo)) zLo = 0;
+    function zAt(x, y) {
+      const i = Math.round(x / CELL), j = Math.round(y / CELL);
+      for (let ring = 0; ring <= 2; ring++) {
+        let sum = 0, n = 0;
+        for (let a = -ring; a <= ring; a++) {
+          for (let b = -ring; b <= ring; b++) {
+            const c = heights.get(`${i + a},${j + b}`);
+            if (c) { sum += c[0] / c[1]; n++; }
+          }
+        }
+        if (n) return sum / n;
+      }
+      return zMid;
+    }
+    // World to screen: from above, or in 3D turned (yaw), tilted (pitch)
+    // and in perspective.
+    const toScreen = (x, y, width, height, z) => {
+      const s = state.map.scale;
+      if (!view.on) return [width / 2 + (x - state.map.cx) * s, height / 2 - (y - state.map.cy) * s];   // the game's y points up
+      const h = ((z === undefined || z === null ? zAt(x, y) : z) - zMid) * ZX;
+      const dx = x - state.map.cx, dy = y - state.map.cy;
+      const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+      const X = dx * cy - dy * sy, Y = dx * sy + dy * cy;
+      const P = 1.8 * height, depth = (Y * sp - h * cp) * s;
+      const f = P / Math.max(0.2 * P, P + depth);
+      return [width / 2 + X * s * f, height / 2 - (Y * cp + h * sp) * s * f];
+    };
 
     // Where a run is at a given time, and how far along.
     function placeAt(run, t) {
       const d = interp(run.t, run.d, Math.min(t, run.time));
-      return { d, x: interp(run.d, run.x, d), y: interp(run.d, run.y, d) };
+      return { d, x: interp(run.d, run.x, d), y: interp(run.d, run.y, d), z: run.z ? interp(run.d, run.z, d) : null };
     }
 
     // The ghosts race the stretch the charts are zoomed on (a corner clicked,
@@ -377,7 +427,7 @@
     // (green) on the best run per metre, smoothed over about 40 m.
     function lossLine(ctx, run, width, height) {
       const n = Math.min(run.gap.length, run.d.length), H = 4;
-      const pts = run.x.map((x, k) => toScreen(x, run.y[k], width, height));
+      const pts = run.x.map((x, k) => toScreen(x, run.y[k], width, height, run.z ? run.z[k] : null));
       ctx.beginPath();
       pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
       ctx.strokeStyle = '#000000'; ctx.lineWidth = 7; ctx.stroke();
@@ -396,6 +446,78 @@
       ctx.lineCap = 'butt';
     }
 
+    // 3D: a 100 m grid on the ground (under the lowest point), the best
+    // run's shadow on it, and posts from the shadow up to the road.
+    function ground(ctx, width, height) {
+      const xs = best.x, ys = best.y;
+      const step = 100, pad = 200;
+      const x0 = Math.floor((Math.min(...xs) - pad) / step) * step, x1 = Math.ceil((Math.max(...xs) + pad) / step) * step;
+      const y0 = Math.floor((Math.min(...ys) - pad) / step) * step, y1 = Math.ceil((Math.max(...ys) + pad) / step) * step;
+      const z = zLo;
+      ctx.strokeStyle = '#1c1c26'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = x0; x <= x1; x += step) {
+        for (let y = y0; y < y1; y += step) {
+          const a = toScreen(x, y, width, height, z), b = toScreen(x, y + step, width, height, z);
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        }
+      }
+      for (let y = y0; y <= y1; y += step) {
+        for (let x = x0; x < x1; x += step) {
+          const a = toScreen(x, y, width, height, z), b = toScreen(x + step, y, width, height, z);
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        }
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      best.x.forEach((x, k) => {
+        const [px, py] = toScreen(x, best.y[k], width, height, z);
+        if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      });
+      ctx.strokeStyle = '#000000aa'; ctx.lineWidth = 4; ctx.stroke();
+      if (best.z && zHi - zLo > 1) {
+        ctx.strokeStyle = '#ffffff14'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let k = 0; k < best.x.length; k += 4) {
+          const a = toScreen(best.x[k], best.y[k], width, height, z);
+          const b = toScreen(best.x[k], best.y[k], width, height, best.z[k]);
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // While the ghosts race: each one's speed, gear and engine speed, in a
+    // box in the map's corner (the best run, the detailed one, then the others).
+    function readout(ctx) {
+      const focusRun = runs[state.focus];
+      const shown = [best, focusRun, ...runs.filter((r) => r !== best && r !== focusRun)]
+        .filter((r, i, all) => state.visible.has(r.id) && all.indexOf(r) === i).slice(0, 8);
+      if (!shown.length) return;
+      const unit = data.speedUnit || 'km/h';
+      const gearText = (g) => (g === null || g === undefined ? '-' : g < 0 ? 'R' : g === 0 ? 'N' : String(g));
+      ctx.save();
+      ctx.font = '12px "DejaVu Sans Mono", Consolas, monospace';
+      ctx.textBaseline = 'middle';
+      const lines = shown.map((run) => {
+        const p = ghostAt(run);
+        const i = Math.min(run.d.length - 1, bisect(run.d, p.d));
+        const v = interp(run.d, run.v, p.d);
+        const rpm = run.rpm ? Math.round(interp(run.d, run.rpm, p.d) / 10) * 10 : null;
+        const name = run.label.length > 14 ? run.label.slice(0, 13) + '…' : run.label;
+        return { run, text: `${name.padEnd(14)} ${v.toFixed(0).padStart(3)} ${unit}  ${gearText(run.gear ? run.gear[i] : null).padStart(1)}  ${rpm === null ? '' : String(rpm).padStart(5) + ' rpm'}` };
+      });
+      const w = Math.max(...lines.map((l) => ctx.measureText(l.text).width)) + 30, h = 18 * lines.length + 8;
+      ctx.fillStyle = '#0b0b0fd9'; ctx.fillRect(8, 8, w, h);
+      lines.forEach(({ run, text }, k) => {
+        const y = 8 + 13 + k * 18;
+        ctx.fillStyle = run.colour;
+        ctx.beginPath(); ctx.arc(20, y, run.best ? 5 : 4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#e8e8f0'; ctx.fillText(text, 30, y);
+      });
+      ctx.restore();
+    }
+
     function drawMap() {
       if (!state.map) fitMap();
       const before = segKey;
@@ -407,7 +529,7 @@
       const drawLine = (run, lw, alpha, halo) => {
         ctx.beginPath();
         run.x.forEach((x, k) => {
-          const [px, py] = toScreen(x, run.y[k], width, height);
+          const [px, py] = toScreen(x, run.y[k], width, height, run.z ? run.z[k] : null);
           if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
         });
         if (halo) {
@@ -419,6 +541,7 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
       };
+      if (view.on) ground(ctx, width, height);
       order.forEach((r) => drawLine(r, 1.2, 0.45));
       if (state.visible.has(best.id)) drawLine(best, 3, 1, '#ffffffaa');
       const focusRun = runs[state.focus];
@@ -557,12 +680,13 @@
         for (const run of runs) {
           if (!state.visible.has(run.id)) continue;
           const p = ghostAt(run);
-          const [px, py] = toScreen(p.x, p.y, width, height);
+          const [px, py] = toScreen(p.x, p.y, width, height, p.z);
           ctx.fillStyle = run.colour;
           ctx.strokeStyle = '#000';
           ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.arc(px, py, run.best ? 7 : 5.5, 0, 7); ctx.fill(); ctx.stroke();
         }
+        readout(ctx);
       }
     }
 
@@ -572,6 +696,7 @@
       const rect = mapCanvas.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
       const k = e.deltaY < 0 ? 1.25 : 0.8;
+      if (view.on) { state.map.scale *= k; drawMap(); return; }     // 3D: about the middle
       const wx = state.map.cx + (mx - rect.width / 2) / state.map.scale;
       const wy = state.map.cy - (my - rect.height / 2) / state.map.scale;
       state.map.scale *= k;
@@ -580,13 +705,28 @@
       drawMap();
     }, { passive: false });
     let dragging = null;
-    mapCanvas.addEventListener('mousedown', (e) => { dragging = { x: e.clientX, y: e.clientY }; });
+    mapCanvas.addEventListener('mousedown', (e) => {
+      dragging = { x: e.clientX, y: e.clientY, turn: view.on && (e.button === 2 || e.shiftKey) };
+    });
+    mapCanvas.addEventListener('contextmenu', (e) => { if (view.on) e.preventDefault(); });
     window.addEventListener('mouseup', () => { dragging = null; }, { signal });
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
-      state.map.cx -= (e.clientX - dragging.x) / state.map.scale;
-      state.map.cy += (e.clientY - dragging.y) / state.map.scale;
-      dragging = { x: e.clientX, y: e.clientY };
+      const mx = e.clientX - dragging.x, my = e.clientY - dragging.y;
+      if (dragging.turn) {
+        view.yaw += mx * 0.008;
+        view.pitch = Math.max(0, Math.min(1.3, view.pitch - my * 0.005));
+      } else if (view.on) {
+        // Along the turned and tilted ground.
+        const X = -mx / state.map.scale, Y = my / state.map.scale / Math.max(0.3, Math.cos(view.pitch));
+        const c = Math.cos(view.yaw), sn = Math.sin(view.yaw);
+        state.map.cx += X * c + Y * sn;
+        state.map.cy += -X * sn + Y * c;
+      } else {
+        state.map.cx -= mx / state.map.scale;
+        state.map.cy += my / state.map.scale;
+      }
+      dragging = { x: e.clientX, y: e.clientY, turn: dragging.turn };
       drawMap();
     }, { signal });
     mapCanvas.addEventListener('dblclick', () => { fitMap(); drawMap(); });

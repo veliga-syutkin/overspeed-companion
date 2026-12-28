@@ -282,6 +282,8 @@ OC.I18N.ja = {
   "Waiting for the car (its torque curve comes with the game feed).": "車を待っています（トルクカーブはゲームのフィードと一緒に届きます）。",
   "peak torque {t} N·m at {r} rpm": "最大トルク {t} N·m / {r} rpm",
   "peak power {p} kW at {r} rpm": "最大出力 {p} kW / {r} rpm",
+  "3D: right-drag (or Shift-drag) turns and tilts the map.": "3D：右ドラッグ（または Shift＋ドラッグ）で地図を回転・傾斜。",
+  "Right-drag (or Shift-drag): turn and tilt the map": "右ドラッグ（または Shift＋ドラッグ）：地図を回転・傾斜",
   "{n} log imported": {"other": "{n} 件のログをインポート"},
   "{n} log already here": {"other": "{n} 件のログはすでにあります"},
   "{n} log needs the player's name: type it, then import again": {"other": "{n} 件のログにプレイヤー名が必要です：名前を入力して再インポートしてください"},

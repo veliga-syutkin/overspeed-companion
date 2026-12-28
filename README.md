@@ -157,7 +157,10 @@ its browser's manifest keys.
   direction, cut to the stretch of road they all cover, and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map (zoomed on a stretch, by a drag on a chart or a corner clicked,
-  they start it together: who gets through it best), speed, time gap and pedals along the road (hover, drag to
+  they start it together: who gets through it best; while they race, a box
+  in the map's corner gives each one's speed, gear and rpm; tick **3D** to
+  see the map tilted and in perspective, with the road's heights, a
+  right-drag or Shift-drag turning and tilting it), speed, time gap and pedals along the road (hover, drag to
   zoom), your **corners** against the best run (braking point, entry, apex
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity
