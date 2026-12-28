@@ -149,6 +149,30 @@
     }
   }
 
+  // The ticked logs, downloaded: one as its .log file, several in one zip
+  // (the panel's Export all format), named as the panel names them.
+  async function exportPicked() {
+    const picked = [...$('list').querySelectorAll('label input:checked')].map((i) => entries.find((e) => e.key === i.value));
+    if (!picked.length) { $('status').textContent = t('Pick a log or more to export.'); return; }
+    const enc = new TextEncoder(), files = [], names = new Set();
+    for (const e of [...picked].sort((a, b) => a.when - b.when)) {
+      let name = e.key[0] === 's' && e.player !== 'Me' ? `${e.player}__${e.file}` : e.file;
+      for (let k = 2; names.has(name); k++) name = e.file.replace(/(\.log)?$/, ` (${k})$1`);
+      names.add(name);
+      files.push({ name, data: enc.encode(await e.load()), date: e.when });
+    }
+    const one = files.length === 1;
+    const blob = one ? new Blob([files[0].data], { type: 'text/plain' }) : OC.zip(files);
+    const a = el('a', { href: URL.createObjectURL(blob),
+      download: one ? files[0].name : `overspeed-logs_${longDate(new Date()).slice(0, 10)}.zip` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    $('status').textContent = one ? t('{name} exported.', { name: files[0].name })
+      : tn('{n} log exported in one zip file.', '{n} logs exported in one zip file.', files.length);
+  }
+
   async function compare() {
     const picked = [...$('list').querySelectorAll('label input:checked')].map((i) => entries.find((e) => e.key === i.value));
     // One race is enough: its laps are compared with each other.
@@ -351,6 +375,7 @@
   $('files').addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', () => { addFiles([...$('fileInput').files]); $('fileInput').value = ''; });
   $('compare').addEventListener('click', compare);
+  $('exportSel').addEventListener('click', exportPicked);
   $('laps').value = recall('laps') === 'all' ? 'all' : 'flying';
   $('laps').addEventListener('change', () => remember('laps', $('laps').value));
   if (['0', '100', '200', '300'].includes(recall('stretch'))) $('stretch').value = recall('stretch');

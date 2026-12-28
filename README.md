@@ -131,7 +131,9 @@ its browser's manifest keys.
 - **Analysis page** (*Analyse runs…* in the panel), no Python needed: tick
   one run or more (yours, imported ones, or log files opened from the
   disk) and compare them (the list is a tree, car then map and track, where
-  a car's or a track's box ticks all its runs at once; a flat list on demand); a single circuit race is enough, its laps are
+  a car's or a track's box ticks all its runs at once; a flat list on demand); **Export the selected logs** downloads the
+  ticked ones, one as its log file, several in one zip file (the panel's
+  *Export all* format); a single circuit race is enough, its laps are
   compared with each other, and a run alone on its road (a sprint, a free
   run) is shown by itself: map, speed, pedals, steering, slip, corners and
   sectors, without the comparisons. The corners table also cuts the road
