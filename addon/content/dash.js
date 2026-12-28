@@ -67,7 +67,7 @@ OC.DASH = (() => {
   // [lit, unlit segment].
   const PALETTE = {
     red: [C.red, C.redGhost], amber: [C.amber, C.amberGhost],
-    green: [C.green, C.ghost], turquoise: [C.nos, C.nosGhost],
+    green: [C.green, C.ghost], turquoise: [C.nos, C.nosGhost], blue: [C.highBeam, '#0a1430'],
   };
   const pick = (name, fallback) => PALETTE[name] || PALETTE[fallback];
 
@@ -308,13 +308,16 @@ OC.DASH = (() => {
     // Shift lights: 15, 200 rpm apart, the last one 200 rpm under the
     // engine's limit; green, amber, red, then all of them flash blue at the
     // limit: time to shift.
+    // With the torque curve (shiftAt), the last light is the best shift
+    // out of this gear, and they flash from there.
     const M = feed && d.rpmMax > 0 ? d.rpmMax : 9500;
-    const atLimit = feed && d.rpm >= M - 150;
+    const top = feed && d.shiftAt > 0 ? Math.min(d.shiftAt, M) : M - 200;
+    const atLimit = feed && d.rpm >= (d.shiftAt > 0 ? top : M - 150);
     const lights = [C.green, C.amber, C.red];
     const ghosts = [C.ghost, C.amberGhost, C.redGhost];
     for (let i = 0; i < 15; i++) {
       const band = Math.floor(i / 5);
-      const on = feed && d.rpm >= M - 200 - (14 - i) * 200;
+      const on = feed && d.rpm >= top - (14 - i) * 200;
       g.fillStyle = atLimit ? (d.flash ? L(C.highBeam) : '#0a1430') : on ? L(lights[band]) : ghosts[band];
       g.fillRect(16 + i * 26, 6, 22, 9);
     }
@@ -407,11 +410,18 @@ OC.DASH = (() => {
     const [revLit, revGhost] = pick(colors.rpm, 'green');
     const [warnLit, warnGhost] = pick(colors.rpmRed, 'amber');
     const [limLit, limGhost] = pick(colors.rpmLimit, 'red');
+    const [lowLit, lowGhost] = pick(colors.rpmLow, 'blue');
+    // From the torque curve: under the peak torque in rpmLow, the rpmRed
+    // colour from the best shift out of this gear (the red line in the top
+    // gear); a bar takes the colour of the rpm it starts at.
+    const W = feed && d.shiftAt > 0 ? Math.min(d.shiftAt, M - 2 * per) : R;
+    const low = feed && d.torquePeak > 0 ? d.torquePeak : 0;
     for (let i = 0; i < n; i++) {
       const rpm = start + i * per;
       if (rpm < 0) continue;
       const h = 8 + 16 * i / n;
-      const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= R - 1 ? [warnLit, warnGhost] : [revLit, revGhost];
+      const [lit, ghost] = rpm >= M - 2 * per ? [limLit, limGhost] : rpm >= W - 1 ? [warnLit, warnGhost]
+        : rpm + per <= low ? [lowLit, lowGhost] : [revLit, revGhost];
       g.fillStyle = feed && d.rpm > rpm && rpm < M ? L(lit) : ghost;
       g.fillRect(x0 + i * step, base - h, step - 2, h);
     }

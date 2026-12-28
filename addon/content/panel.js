@@ -50,6 +50,8 @@ OC.panel = {
         <div class="oc-row">${h('Speed in')} <select data-f="units"><option value="kmh">km/h</option>
           <option value="mph">mph</option></select></div>
         <label class="oc-row" title="${h("The track from above, your car and the ghost of your best lap with this car, with the gap to it. The ghost appears from the second lap (or race) on a track.")}"><input type="checkbox" data-f="minimapVisible"> ${h('Minimap with the ghost (races)')}</label>
+        <label class="oc-row" title="${h("From the car's torque curve (the game gives it): the rev counter in blue under the peak torque, in the past-the-red-line colour from the best shift into the next gear (where the next gear pulls harder), and the Track layout's shift lights up to that shift")}"><input type="checkbox" data-f="revBands"> ${h('Rev counter from the torque curve')}</label>
+        <div class="oc-note" data-f="engineNote"></div>
         <label class="oc-row"><input type="checkbox" data-f="dashLocked"> ${h('Lock its position')}</label>
         <div class="oc-row"><button data-f="resetPlaces" title="${h('Put the dashboard and this panel back in their first place (when one is off the screen)')}">${h('Reset positions')}</button></div>
         </div>
@@ -58,7 +60,8 @@ OC.panel = {
           ${h('overspeed')} <select data-f="colOverspeed" title="${h('The speed while the chime rings, and the OVERSPEED lamp')}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ${h('gear')} <select data-f="colGear">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
         <div class="oc-row">${h('rev counter')} <select data-f="colRpm">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
-          ${h('past the red line')} <select data-f="colRpmRed">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
+          ${h('under the peak torque')} <select data-f="colRpmLow">${['blue', 'green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
+          ${h('past the red line')} <select data-f="colRpmRed" title="${h('Or from the best shift, with the rev counter from the torque curve')}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ${h('limit')} <select data-f="colRpmLimit" title="${h("The last two bars before the engine's limit")}">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select></div>
         <div class="oc-row" title="${h('The nitrous pushes harder with more than 1.4 bottles left (×1.4) and more than 1.7 (×1.7)')}">${h('nitrous')} ×1.0 <select data-f="colNos">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
           ×1.4 <select data-f="colNos14">${['green', 'amber', 'red', 'turquoise'].map((c) => `<option value="${c}">${h(c)}</option>`).join('')}</select>
@@ -201,7 +204,7 @@ OC.panel = {
     });
     f.logHz.onchange = () => OC.set({ logHz: [20, 30, 60].includes(Number(f.logHz.value)) ? Number(f.logHz.value) : 20 });
     f.units.onchange = () => OC.set({ units: f.units.value === 'mph' ? 'mph' : 'kmh' });
-    for (const [field, part] of [['colSpeed', 'speed'], ['colOverspeed', 'overspeed'], ['colGear', 'gear'], ['colNos', 'nos'], ['colNos14', 'nos14'], ['colNos17', 'nos17'], ['colRpm', 'rpm'], ['colRpmRed', 'rpmRed'], ['colRpmLimit', 'rpmLimit']]) {
+    for (const [field, part] of [['colSpeed', 'speed'], ['colOverspeed', 'overspeed'], ['colGear', 'gear'], ['colNos', 'nos'], ['colNos14', 'nos14'], ['colNos17', 'nos17'], ['colRpm', 'rpm'], ['colRpmRed', 'rpmRed'], ['colRpmLimit', 'rpmLimit'], ['colRpmLow', 'rpmLow']]) {
       f[field].onchange = () => OC.set({ colors: Object.assign({}, s().colors, { [part]: f[field].value }) });
     }
     f.volume.oninput = () => OC.set({ volume: Number(f.volume.value) });
@@ -227,6 +230,7 @@ OC.panel = {
     });
     f.dashLocked.onchange = () => OC.set({ dashLocked: f.dashLocked.checked });
     f.minimapVisible.onchange = () => OC.set({ minimapVisible: f.minimapVisible.checked });
+    f.revBands.onchange = () => { OC.set({ revBands: f.revBands.checked }); this.showEngine(); };
     f.nosDecimals.onchange = () => OC.set(f.nosDecimals.value === 'pts' ? { nosPoints: true }
       : { nosPoints: false, nosDecimals: Number(f.nosDecimals.value) });
     for (const [field, mode] of [['impactGame', 'game'], ['impactHits', 'hits'], ['impactAny', 'any'], ['impactOff', 'off']]) {
@@ -292,6 +296,9 @@ OC.panel = {
     f.colRpm.value = s.colors.rpm;
     f.colRpmRed.value = s.colors.rpmRed;
     f.colRpmLimit.value = s.colors.rpmLimit;
+    f.colRpmLow.value = s.colors.rpmLow;
+    f.revBands.checked = s.revBands !== false;
+    this.showEngine();
     f.logHz.value = String([20, 30, 60].includes(Number(s.logHz)) ? Number(s.logHz) : 20);
     for (const k of ['dashScale', 'dashOpacity', 'nightDim', 'logKeep', 'carName']) {
       if (this.el.getRootNode().activeElement !== f[k]) f[k].value = s[k];
@@ -420,6 +427,21 @@ OC.panel = {
       row.append(label, del);
       box.appendChild(row);
     }
+  },
+
+  // The car's engine as the rev counter reads it (OC.engine): shown here
+  // only, never written in the logs.
+  showEngine() {
+    const box = this.f && this.f.engineNote;
+    if (!box) return;
+    const e = OC.engine;
+    if (!OC.settings.revBands) { box.textContent = ''; return; }
+    if (!e) { box.textContent = OC.t('Waiting for the car (its torque curve comes with the game feed).'); return; }
+    const rpm = (r) => (Math.round(r / 10) * 10).toLocaleString(OC.lang());
+    const parts = [OC.t('peak torque {t} N·m at {r} rpm', { t: Math.round(e.peakTorque), r: rpm(e.peak) }),
+      OC.t('peak power {p} kW at {r} rpm', { p: Math.round(e.power / 1000), r: rpm(e.powerRpm) })];
+    if (e.shift.length) parts.push(OC.t('best shifts: {list} rpm', { list: e.shift.map((r, k) => `${k + 1}→${k + 2} ${rpm(r)}`).join(', ') }));
+    box.textContent = parts.join(' · ');
   },
 
   async showLogs() {

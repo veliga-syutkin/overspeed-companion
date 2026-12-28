@@ -38,6 +38,8 @@
       // for the speed log, once per recording and again if it changes.
       const { nfsu2, ...info } = m;
       OC.carInfo = info;
+      OC.engine = OC.engineOf(info);
+      if (OC.panel.showEngine) OC.panel.showEngine();
     }
     else if (m.nfsu2 === 'view') { st.view = m; st.viewSeen = performance.now(); }
   });
@@ -505,6 +507,10 @@
       rpm: feed ? Math.round(n(m.rpm) / 10) * 10 : 0,
       rpmMax: feed ? n(m.rpmMax) : 0, redline: feed ? n(m.rpmRedline) : 0,
       gear: feed ? n(m.gear) : 0,
+      // From the torque curve (revBands): under it the rev bars are rpmLow;
+      // the best shift out of this gear (none in the top gear).
+      torquePeak: feed && OC.settings.revBands && OC.engine ? OC.engine.peak : 0,
+      shiftAt: feed && OC.settings.revBands && OC.engine && n(m.gear) >= 1 ? OC.engine.shift[n(m.gear) - 1] || 0 : 0,
       throttle: feed ? Math.round(n(m.throttle) * 10) / 10 : 0,
       brake: feed ? Math.round(n(m.brake) * 10) / 10 : 0,
       clutch: feed ? Math.round(n(m.clutch) * 10) / 10 : 0,
