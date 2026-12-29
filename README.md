@@ -162,7 +162,9 @@ its browser's manifest keys.
   they start it together: who gets through it best; while they race, a box
   in the map's corner gives each one's speed, gear and rpm; tick **3D** to
   see the map tilted and in perspective, with the road's heights, a
-  right-drag or Shift-drag turning and tilting it), speed, time gap and pedals along the road (hover, drag to
+  right-drag or Shift-drag turning and tilting it about the point under
+  the mouse, the wheel zooming on that point, a drag keeping the point
+  grabbed under the mouse), speed, time gap and pedals along the road (hover, drag to
   zoom), your **corners** against the best run (braking point, entry, apex
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity

@@ -282,7 +282,7 @@ OC.I18N.ja = {
   "Waiting for the car (its torque curve comes with the game feed).": "車を待っています（トルクカーブはゲームのフィードと一緒に届きます）。",
   "peak torque {t} N·m at {r} rpm": "最大トルク {t} N·m / {r} rpm",
   "peak power {p} kW at {r} rpm": "最大出力 {p} kW / {r} rpm",
-  "3D: right-drag (or Shift-drag) turns and tilts the map.": "3D：右ドラッグ（または Shift＋ドラッグ）で地図を回転・傾斜。",
+  "3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.": "3D：右ドラッグ（または Shift＋ドラッグ）でマウス下の地点を中心に地図を回転・傾斜。ホイールでその地点にズーム。",
   "Right-drag (or Shift-drag): turn and tilt the map": "右ドラッグ（または Shift＋ドラッグ）：地図を回転・傾斜",
   "{n} log imported": {"other": "{n} 件のログをインポート"},
   "{n} log already here": {"other": "{n} 件のログはすでにあります"},

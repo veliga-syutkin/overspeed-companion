@@ -282,7 +282,7 @@ OC.I18N.eo = {
   "Waiting for the car (its torque curve comes with the game feed).": "Atendante la aŭton (ĝia tordmomanta kurbo venas kun la flu de la ludo).",
   "peak torque {t} N·m at {r} rpm": "maksimuma tordmomanto {t} N·m je {r} rpm",
   "peak power {p} kW at {r} rpm": "maksimuma povo {p} kW je {r} rpm",
-  "3D: right-drag (or Shift-drag) turns and tilts the map.": "3D: dekstra trenado (aŭ Maj-trenado) turnas kaj klinas la mapon.",
+  "3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.": "3D: dekstra trenado (aŭ Maj-trenado) turnas kaj klinas la mapon ĉirkaŭ la punkto sub la muso; la rado zomas al ĝi.",
   "Right-drag (or Shift-drag): turn and tilt the map": "Dekstra trenado (aŭ Maj-trenado): turni kaj klini la mapon",
   "{n} log imported": {"one": "{n} protokolo importita", "other": "{n} protokoloj importitaj"},
   "{n} log already here": {"one": "{n} protokolo jam ĉi tie", "other": "{n} protokoloj jam ĉi tie"},

@@ -282,7 +282,7 @@
       card('map', el('h2', {}, t('Map and ghosts')), mapCanvas,
         el('div', { class: 'controls' }, playButton, speedSelect, slider, clock, view3dBox),
         el('div', { class: 'note' }, t('Wheel: zoom, drag: move, double-click: whole course. '
-          + 'Hover a chart below to see the place on the map.') + ' ' + t('3D: right-drag (or Shift-drag) turns and tilts the map.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
+          + 'Hover a chart below to see the place on the map.') + ' ' + t('3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
           + 'the ghosts start it together: who gets through it best.') + (solo ? '' : ' ' + t('The detailed run\'s line is coloured by '
           + 'the time it loses (red) or gains (green) on the best run, metre by metre.')))),
     ));
@@ -391,6 +391,39 @@
       const f = P / Math.max(0.2 * P, P + depth);
       return [width / 2 + X * s * f, height / 2 - (Y * cp + h * sp) * s * f];
     };
+    // 3D, the other way: the ground point (at height h, scaled as above)
+    // seen at a screen point; null above the horizon.
+    const fromScreen = (sx, sy, width, height, h) => {
+      const s = state.map.scale, P = 1.8 * height;
+      const cy = Math.cos(view.yaw), sy0 = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+      const a = (sx - width / 2) / s, b = (height / 2 - sy) / s;
+      const den = b * s * sp - P * cp;
+      if (Math.abs(den) < 1e-9) return null;
+      const Y = (P * h * sp + b * s * h * cp - b * P) / den;
+      const near = P + (Y * sp - h * cp) * s;
+      if (!(near > 0.2 * P) || !Number.isFinite(Y)) return null;
+      const X = a * near / P;
+      return { x: state.map.cx + X * cy + Y * sy0, y: state.map.cy - X * sy0 + Y * cy };
+    };
+    // The road (or the ground) under a screen point, its height found by
+    // going back and forth with the height grid.
+    function pick(sx, sy, width, height) {
+      let h = 0, w = null;
+      for (let i = 0; i < 4; i++) {
+        const p = fromScreen(sx, sy, width, height, h);
+        if (!p) break;
+        w = p;
+        h = (zAt(p.x, p.y) - zMid) * ZX;
+      }
+      return w && { x: w.x, y: w.y, h };
+    }
+    // Moves the view so the world point w shows at the screen point (sx, sy).
+    function pin(w, sx, sy, width, height) {
+      const at = fromScreen(sx, sy, width, height, w.h);
+      if (!at) return;
+      state.map.cx += w.x - at.x;
+      state.map.cy += w.y - at.y;
+    }
 
     // Where a run is at a given time, and how far along.
     function placeAt(run, t) {
@@ -696,7 +729,13 @@
       const rect = mapCanvas.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
       const k = e.deltaY < 0 ? 1.25 : 0.8;
-      if (view.on) { state.map.scale *= k; drawMap(); return; }     // 3D: about the middle
+      if (view.on) {                                   // 3D: about the point under the mouse
+        const w = pick(mx, my, rect.width, rect.height);
+        state.map.scale *= k;
+        if (w) pin(w, mx, my, rect.width, rect.height);
+        drawMap();
+        return;
+      }
       const wx = state.map.cx + (mx - rect.width / 2) / state.map.scale;
       const wy = state.map.cy - (my - rect.height / 2) / state.map.scale;
       state.map.scale *= k;
@@ -707,15 +746,25 @@
     let dragging = null;
     mapCanvas.addEventListener('mousedown', (e) => {
       dragging = { x: e.clientX, y: e.clientY, turn: view.on && (e.button === 2 || e.shiftKey) };
+      if (view.on) {
+        // 3D: the point grabbed, to turn about it or to keep it under the mouse.
+        const rect = mapCanvas.getBoundingClientRect();
+        dragging.sx = e.clientX - rect.left; dragging.sy = e.clientY - rect.top;
+        dragging.w = pick(dragging.sx, dragging.sy, rect.width, rect.height);
+      }
     });
     mapCanvas.addEventListener('contextmenu', (e) => { if (view.on) e.preventDefault(); });
     window.addEventListener('mouseup', () => { dragging = null; }, { signal });
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
       const mx = e.clientX - dragging.x, my = e.clientY - dragging.y;
+      const rect = mapCanvas.getBoundingClientRect();
       if (dragging.turn) {
         view.yaw += mx * 0.008;
         view.pitch = Math.max(0, Math.min(1.3, view.pitch - my * 0.005));
+        if (dragging.w) pin(dragging.w, dragging.sx, dragging.sy, rect.width, rect.height);   // about the point grabbed
+      } else if (view.on && dragging.w) {
+        pin(dragging.w, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);  // the point grabbed follows the mouse
       } else if (view.on) {
         // Along the turned and tilted ground.
         const X = -mx / state.map.scale, Y = my / state.map.scale / Math.max(0.3, Math.cos(view.pitch));
@@ -726,7 +775,7 @@
         state.map.cx -= mx / state.map.scale;
         state.map.cy += my / state.map.scale;
       }
-      dragging = { x: e.clientX, y: e.clientY, turn: dragging.turn };
+      dragging.x = e.clientX; dragging.y = e.clientY;
       drawMap();
     }, { signal });
     mapCanvas.addEventListener('dblclick', () => { fitMap(); drawMap(); });

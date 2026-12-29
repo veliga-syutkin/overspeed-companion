@@ -282,7 +282,7 @@ OC.I18N.pt = {
   "Waiting for the car (its torque curve comes with the game feed).": "Aguardando o carro (a curva de torque vem com o feed do jogo).",
   "peak torque {t} N·m at {r} rpm": "torque máximo {t} N·m a {r} rpm",
   "peak power {p} kW at {r} rpm": "potência máxima {p} kW a {r} rpm",
-  "3D: right-drag (or Shift-drag) turns and tilts the map.": "3D: arrastar com o botão direito (ou Shift + arrastar) gira e inclina o mapa.",
+  "3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.": "3D: arrastar com o botão direito (ou Shift + arrastar) gira e inclina o mapa em torno do ponto sob o rato; a roda aproxima-se dele.",
   "Right-drag (or Shift-drag): turn and tilt the map": "Arrastar com o botão direito (ou Shift): girar e inclinar o mapa",
   "{n} log imported": {"one": "{n} log importado", "other": "{n} logs importados"},
   "{n} log already here": {"one": "{n} log já está aqui", "other": "{n} logs já estão aqui"},
