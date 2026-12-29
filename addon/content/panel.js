@@ -21,7 +21,8 @@ OC.panel = {
         <div class="oc-status" data-f="feed"></div>
         <div class="oc-status" data-f="speed"></div>
         <div class="oc-row">🌐 <select data-f="lang">${langs}</select></div>
-        <nav class="oc-tabs">${[['chime', 'Chime'], ['dash', 'Dashboard'], ['cup', 'Water cup'], ['logs', 'Logs'], ['keys', 'Hotkeys']]
+        <div class="oc-news" data-f="news" style="display:none"></div>
+        <nav class="oc-tabs">${[['chime', 'Chime'], ['dash', 'Dashboard'], ['cup', 'Water cup'], ['logs', 'Logs'], ['keys', 'Hotkeys'], ['extras', 'Extras']]
           .map(([k, t]) => `<button data-tab="${k}">${h(t)}</button>`).join('')}</nav>
 
         <div class="oc-pane" data-pane="chime">
@@ -123,6 +124,43 @@ OC.panel = {
         <div class="oc-pane" data-pane="keys">
         <div class="oc-keys" data-f="keys"></div>
         <div class="oc-note" data-f="keyNote"></div>
+        </div>
+
+        <div class="oc-pane" data-pane="extras">
+        <div class="oc-note">${h('Optional extras, each off until you tick it.')}</div>
+        <h4 data-s="exDrift">${h('Drift gauge')}</h4><div data-sec="exDrift">
+        <label class="oc-row"><input type="checkbox" data-f="driftGauge"> ${h('Show the drift gauge (slip angle and drift chain)')}</label>
+        <div class="oc-note">${h('Sliding 12° or more at 40 km/h or more scores the angle times the speed, each second; the chain holds through 1.2 s of grip, and a hit on a wall or a car loses it. In the log: DRIFT score=… The gauge follows the dashboard (size, opacity, lock).')}</div>
+        <div class="oc-note" data-f="driftNote"></div>
+        </div>
+        <h4 data-s="exTraps">${h('Speed traps')}</h4><div data-sec="exTraps">
+        <label class="oc-row"><input type="checkbox" data-f="speedTraps"> ${h('Speed traps')}</label>
+        <div class="oc-row"><button data-f="trapButton">${h('Place a trap here')}</button> <span class="oc-note">${h('(or its hotkey)')}</span></div>
+        <div class="oc-note">${h('Drive to a place, put a trap there: each pass within 20 m is timed at the closest point, and the 5 best are kept. In the log: TRAP n kmh=…')}</div>
+        <div class="oc-note" data-f="trapNote"></div>
+        <div class="oc-logs" data-f="traps"></div>
+        </div>
+        <h4 data-s="exRecord">${h('Best lap jingle')}</h4><div data-sec="exRecord">
+        <label class="oc-row"><input type="checkbox" data-f="recordSound"> ${h('A jingle on a new best lap (or best sprint time) with this car')}</label>
+        <div class="oc-row"><button data-f="recordTest">${h('Test sound')}</button></div>
+        </div>
+        <h4 data-s="exShift">${h('Shift beep')}</h4><div data-sec="exShift">
+        <label class="oc-row"><input type="checkbox" data-f="shiftBeep"> ${h('A beep at the shift point, once per gear')}</label>
+        <div class="oc-row">${h('At')} <select data-f="shiftMode"><option value="power">${h('the peak power (torque curve)')}</option>
+          <option value="redline">${h('the red line')}</option><option value="rpm">${h('this rev:')}</option></select>
+          <input type="number" min="1000" max="20000" step="100" data-f="shiftRpm"> rpm
+          <button data-f="shiftTest">${h('Test sound')}</button></div>
+        <div class="oc-note" data-f="shiftNote"></div>
+        </div>
+        </div>
+
+        <div class="oc-foot">
+        <label class="oc-row" title="${h('The chime on or off, its speeds, the layout and the car name: each car keeps its own, put back when you drive it again')}"><input type="checkbox" data-f="perCar"> ${h('Settings per car')}</label>
+        <div class="oc-row"><button data-f="backupButton" title="${h('Settings, ODO, saved ghosts, speed traps and drift records in one file (not the logs: Export all)')}">${h('Back up…')}</button>
+          <button data-f="restoreButton">${h('Restore…')}</button>
+          <button data-f="defaultsButton" title="${h('Every setting back to its default (not the logs, ghosts, ODO or traps)')}">${h('Default settings')}</button>
+          <input type="file" accept=".json,application/json" data-f="restoreFile" hidden></div>
+        <div class="oc-note" data-f="footNote"></div>
         </div>
       </div>`;
     el.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
@@ -272,6 +310,145 @@ OC.panel = {
       else if (r.imported) f.importName.value = '';
       this.showLogs();
     };
+    // Extras.
+    for (const k of ['driftGauge', 'speedTraps', 'recordSound', 'shiftBeep', 'perCar']) {
+      f[k].onchange = () => { OC.set({ [k]: f[k].checked }); this.showExtras(); };
+    }
+    f.trapButton.onclick = () => OC.placeTrap();
+    f.recordTest.onclick = () => OC.extras.jingle();
+    f.shiftTest.onclick = () => OC.extras.beep();
+    f.shiftMode.onchange = () => { OC.set({ shiftMode: ['redline', 'rpm'].includes(f.shiftMode.value) ? f.shiftMode.value : 'power' }); this.showExtras(); };
+    number('shiftRpm', 1000, 20000);
+    // Backup, restore, defaults.
+    const day = () => new Date().toISOString().slice(0, 10);
+    f.backupButton.onclick = async () => {
+      const blob = new Blob([JSON.stringify(await OC.backup(), null, 1)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `overspeed-settings_${day()}.json`;
+      this.el.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      f.footNote.textContent = OC.t('Backup saved: {name}.', { name: a.download });
+    };
+    f.restoreButton.onclick = () => f.restoreFile.click();
+    f.restoreFile.onchange = async () => {
+      const file = f.restoreFile.files[0];
+      f.restoreFile.value = '';
+      if (!file) return;
+      let ok = false;
+      try { ok = await OC.restore(JSON.parse(await file.text())); } catch (e) { ok = false; }
+      // The panel may have been built again (another language): its note.
+      const note = OC.panel.f.footNote;
+      if (note) note.textContent = ok ? OC.t('Settings restored from {name}.', { name: file.name }) : OC.t('{name} is not a backup of these settings.', { name: file.name });
+    };
+    f.defaultsButton.onclick = () => {
+      const b = f.defaultsButton;
+      if (!b.dataset.sure) {
+        b.dataset.sure = '1';
+        b.textContent = OC.t('Sure? (Back up first)');
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = OC.t('Default settings'); } }, 4000);
+        return;
+      }
+      delete b.dataset.sure;
+      b.textContent = OC.t('Default settings');
+      OC.resetSettings();
+      f.footNote.textContent = OC.t('Every setting is back to its default.');
+    };
+  },
+
+  // The news of this version, once after an update (not on a first install).
+  showNews() {
+    const box = this.f.news;
+    const ver = OC.api.runtime.getManifest().version.split('.').slice(0, 2).join('.');
+    if (OC.settings.newsSeen === ver) { box.style.display = 'none'; return; }
+    if (!OC.hadSettings) { OC.set({ newsSeen: ver }); box.style.display = 'none'; return; }
+    const items = OC.NEWS || [];
+    if (!items.length) { box.style.display = 'none'; return; }
+    box.replaceChildren();
+    const title = document.createElement('b');
+    title.textContent = OC.t('New in {version}', { version: ver });
+    const list = document.createElement('ul');
+    for (const text of items) {
+      const li = document.createElement('li');
+      li.textContent = OC.t(text);
+      list.appendChild(li);
+    }
+    const more = document.createElement('a');
+    more.href = 'https://github.com/veliga-syutkin/overspeed-companion#readme';
+    more.target = '_blank';
+    more.rel = 'noopener';
+    more.textContent = OC.t('All the details (README)');
+    const ok = document.createElement('button');
+    ok.textContent = OC.t('OK');
+    ok.style.marginLeft = '8px';
+    ok.onclick = () => OC.set({ newsSeen: ver });
+    box.append(title, list, more, ok);
+    box.style.display = '';
+    if (OC.api.runtime.sendMessage) OC.api.runtime.sendMessage({ type: 'news-seen' }).catch(() => {});
+  },
+
+  // The Extras tab's live parts: the traps' list, the drift record, the
+  // shift point.
+  showExtras() {
+    const f = this.f, s = OC.settings;
+    if (!f.traps) return;
+    const unit = (k) => `${Math.round(OC.toUnit(k))} ${OC.unitLabel()}`;
+    const best = OC.extras.driftBestOf();
+    f.driftNote.textContent = best ? OC.t('Best chain with this car: {score}.', { score: best.score }) : '';
+    f.shiftRpm.disabled = s.shiftMode !== 'rpm';
+    f.shiftNote.textContent = s.shiftMode === 'power'
+      ? (OC.engine ? OC.t('Peak power of this car: {r} rpm.', { r: Math.round(OC.engine.powerRpm / 10) * 10 }) : OC.t('Waiting for the car (its torque curve comes with the game feed).'))
+      : s.shiftMode === 'redline' ? OC.t("The car's red line, from the game feed.") : '';
+    f.trapButton.disabled = !s.speedTraps;
+    const box = f.traps;
+    box.replaceChildren();
+    const list = OC.extras.traps();
+    if (!list.length) { box.textContent = OC.t('No trap yet.'); return; }
+    for (const t of list) {
+      const row = document.createElement('div');
+      row.className = 'oc-log';
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.maxLength = 30;
+      name.value = t.name;
+      name.title = OC.t('Click to rename');
+      name.style.width = '80px';
+      name.onchange = () => OC.extras.renameTrap(t.id, name.value);
+      const info = document.createElement('span');
+      const top = t.top[0];
+      info.textContent = `${t.map || '?'} · ${top ? `${unit(top.kmh)} ${top.car || ''}` : '—'} · ${OC.tn('{n} pass', '{n} passes', t.n || 0)}`;
+      info.title = t.top.map((p, k) => `${k + 1}. ${unit(p.kmh)} ${p.car || ''} ${new Date(p.at).toLocaleDateString(OC.lang())}`).join('\n');
+      const del = document.createElement('button');
+      del.textContent = '×';
+      del.title = OC.t('Delete');
+      del.onclick = () => {
+        if (del.dataset.sure) { OC.extras.forgetTrap(t.id); this.showExtras(); return; }
+        del.dataset.sure = '1';
+        del.textContent = OC.t('Delete?');
+        setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = '×'; } }, 3000);
+      };
+      row.append(name, info, del);
+      box.appendChild(row);
+    }
+  },
+
+  // A deletion done: the note says so, with Undo for 10 s.
+  undoNote(text, snap) {
+    const note = this.f.logNote;
+    note.replaceChildren(text + ' ');
+    if (!snap || !snap.length) return;
+    const undo = document.createElement('button');
+    undo.textContent = OC.t('Undo');
+    undo.onclick = async () => {
+      const n = await OC.logger.putBack(snap);
+      note.textContent = OC.tn('{n} log put back.', '{n} logs put back.', n);
+      this.showLogs();
+    };
+    note.appendChild(undo);
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => { if (undo.isConnected) undo.remove(); }, 10000);
   },
 
   playerName() {
@@ -333,6 +510,11 @@ OC.panel = {
     f.cupBunta.checked = s.cupBunta;
     if (this.el.getRootNode().activeElement !== f.cupFreeboard) f.cupFreeboard.value = s.cupFreeboard;
     this.el.querySelectorAll('[data-cup]').forEach((box) => { box.checked = !!(s.cupRaces || {})[box.dataset.cup]; });
+    for (const k of ['driftGauge', 'speedTraps', 'recordSound', 'shiftBeep', 'perCar']) f[k].checked = !!s[k];
+    f.shiftMode.value = ['redline', 'rpm'].includes(s.shiftMode) ? s.shiftMode : 'power';
+    if (this.el.getRootNode().activeElement !== f.shiftRpm) f.shiftRpm.value = s.shiftRpm;
+    this.showExtras();
+    this.showNews();
     this.showKeys();
     this.showFolds();
   },
@@ -356,7 +538,8 @@ OC.panel = {
     return { chime: OC.t('Chime on/off'), logging: OC.t('Logging on/off'), test: OC.t('Test sound'),
       mark: OC.t('Mark this moment in the log (a flag in the analysis)'),
       view: OC.t('Next view (dashboard / panel / both / none)'),
-      cup: OC.t('Water cup on/off (any time; a race keeps its own)') };
+      cup: OC.t('Water cup on/off (any time; a race keeps its own)'),
+      trap: OC.t('Place a speed trap here (Extras)') };
   },
 
   showKeys() {
@@ -489,15 +672,11 @@ OC.panel = {
       // Two clicks, as for one log; the log being written is kept.
       if (delSel.dataset.sure) {
         const keep = OC.logger.current && sel.has(OC.logger.current.id);
-        let n = 0;
-        for (const id of [...sel]) {
-          if (OC.logger.current && OC.logger.current.id === id) continue;
-          await OC.logger.remove(id);
-          sel.delete(id);
-          n++;
-        }
-        this.f.logNote.textContent = OC.tn('{n} log deleted.', '{n} logs deleted.', n)
-          + (keep ? ' ' + OC.t('The log being written is kept.') : '');
+        const ids = [...sel].filter((id) => !(OC.logger.current && OC.logger.current.id === id));
+        const snap = await OC.logger.take(ids);
+        for (const id of ids) { await OC.logger.remove(id); sel.delete(id); }
+        this.undoNote(OC.tn('{n} log deleted.', '{n} logs deleted.', ids.length)
+          + (keep ? ' ' + OC.t('The log being written is kept.') : ''), snap);
         this.showLogs();
       } else {
         delSel.dataset.sure = '1';
@@ -533,7 +712,9 @@ OC.panel = {
       del.onclick = async () => {
         // Two clicks: the first one asks, the second one deletes.
         if (del.dataset.sure) {
+          const snap = await OC.logger.take([entry.id]);
           await OC.logger.remove(entry.id);
+          this.undoNote(OC.tn('{n} log deleted.', '{n} logs deleted.', 1), snap);
           this.showLogs();
         } else {
           del.dataset.sure = '1';

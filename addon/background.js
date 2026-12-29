@@ -17,3 +17,16 @@ api.runtime.onMessage.addListener((message) => {
     api.tabs.create({ url: api.runtime.getURL(`analysis/analysis.html${message.last ? '#last' : ''}`) });
   }
 });
+
+// After an update to a new version (not a patch): NEW on the toolbar button
+// until the panel has shown its news.
+const minor = (v) => String(v || '').split('.').slice(0, 2).join('.');
+api.runtime.onInstalled.addListener((details) => {
+  if (details.reason === 'update' && minor(details.previousVersion) !== minor(api.runtime.getManifest().version)) {
+    api.action.setBadgeText({ text: 'NEW' }).catch(() => {});
+    api.action.setBadgeBackgroundColor({ color: '#7b5cff' }).catch(() => {});
+  }
+});
+api.runtime.onMessage.addListener((message) => {
+  if (message && message.type === 'news-seen') api.action.setBadgeText({ text: '' }).catch(() => {});
+});

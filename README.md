@@ -91,7 +91,7 @@ its browser's manifest keys.
   panel.
 - **Panel**: settings, drawn in the page too; drag it by its title bar. The
   add-on's toolbar button shows or hides it. Its settings are in tabs
-  (*Chime*, *Dashboard*, *Water cup*, *Logs*, *Hotkeys*): click the open
+  (*Chime*, *Dashboard*, *Water cup*, *Logs*, *Hotkeys*, *Extras*): click the open
   tab again to fold them all away; the parts inside a tab fold too
   (remembered). The 🌐 menu at its top picks the language of
   the panel and the analysis page (by default, the browser's).
@@ -110,12 +110,27 @@ its browser's manifest keys.
     logs with **Export** (a file the Python tools read, to keep or to send
     to a friend) and delete, a tick box on each log to **export** the
     ticked ones in one zip file or **delete** them together (two clicks;
-    the log being written is kept), **Export all** (every log in one zip
+    the log being written is kept; **Undo** in the note puts the deleted
+    logs back for 10 s), **Export all** (every log in one zip
     file, which the Python tools read as it is), and **Import** of other
     players' logs: several log files at once, or a friend's *Export all*
     zip file. Type their name first; a file named `<player>__speed_….log`
     keeps its player's name, and logs already imported are skipped; **Analyse runs…** opens the analysis page (below);
-  - *Hotkeys*: click a key, press the new one.
+  - *Hotkeys*: click a key, press the new one;
+  - *Extras*: optional features, each off until ticked (see
+    [The extras](#the-extras) below).
+- **Under the tabs**: *Settings per car* (off by default): the chime on or
+  off, its speeds, the layout and the car's name are kept for each car and
+  put back when you drive it again (a car you have not driven since keeps
+  the settings as they are, and makes them its own); **Back up…** saves the
+  settings, each car's ODO, the saved ghosts, the speed traps and the drift
+  records in one file (`overspeed-settings_<date>.json`), to move them to
+  another browser or keep them through a reinstall (the logs have their
+  own *Export all*), and **Restore…** puts such a file back; **Default
+  settings** (two clicks) puts every setting back to its default (the
+  language, the logs, ghosts, ODO and traps stay).
+- **After an update** to a new version, NEW on the toolbar button and a
+  short list of the news at the top of the panel (*OK* hides it).
 - **Hotkeys** (default): Page Up chime on/off, Page Down logging on/off,
   Pause test sound, Delete next view (dashboard → panel → both →
   nothing, to hide everything while you set up the car's look), Scroll
@@ -169,6 +184,13 @@ its browser's manifest keys.
   and exit speeds, line, time lost: click a run to pick it), and the
   **sector times** with the best sectors put together and the regularity
   of each sector. The same report as `tools/compare_logs.py --html`.
+  **PNG** at the top right of the map and of each chart saves its picture
+  (with the course's name over it) to share it. **Keys** on the page: Space
+  plays or pauses the ghosts, ← → steps one second (with Shift a tenth),
+  Home goes back to the start, F shows the whole course. The page
+  **remembers** the runs you compared last and compares them again when
+  it opens (the ones still stored), with the course you were looking at and
+  each course's map view (double-click or F forgets it).
   With logs of 2.0 and later, also the **handbrake** and the **nitrous**
   along the road (coloured by the nitrous's power level), the **wheelspin** (the lamp's rule), the **steering** and the **slip angle** curves, each
   corner's most slip and handbrake use, the game's own lap times, and a
@@ -282,6 +304,36 @@ car, the one the DELTA, the mini-sectors and the ghost race against. Forget
 one (×, then again to confirm), for instance a lap with a shortcut the game
 did not catch, and the next clean lap there takes its place.
 
+### The extras
+
+In the panel's *Extras* tab, each off until you tick it:
+
+- **Drift gauge**: a small window (it follows the dashboard's size,
+  opacity and lock; drag it where you want) with the slip angle (how far
+  the car's travel is from where it points) and a bar up to 60°, and the
+  score of the drift chain. Sliding 12° or more at 40 km/h or more, wheels
+  on the ground, scores the angle times the speed over 50 each second (30°
+  at 100 km/h: 60 points a second); the chain holds through 1.2 s of grip
+  (a switch from one side to the other), and a hit on a wall or a car loses
+  it (LOST). A chain of 0.8 s or more is banked: +score in green, purple
+  for a record; the best chain is kept per car. In the log: `DRIFT
+  score=… peak=…deg time=…s`. It reads the car's movement only.
+- **Speed traps**: drive to a place and press *Place a trap here* (or the
+  trap hotkey, none by default): from then on each pass within 20 m of it
+  (and within 8 m in height, so not from a bridge over it) is measured at
+  the point closest to it, shown in a banner over the game with the trap's
+  record, and the 5 best passes are kept with their car. The list in the
+  tab gives each trap's map, record and number of passes (hover for the 5
+  best); click a name to rename it, × twice to delete it. In the log:
+  `TRAP <n> kmh=…` (` record` when it is one).
+- **Best lap jingle**: a short jingle (made on the spot, at the chime's
+  volume) and a banner when a lap, or a sprint, beats your best one on
+  this track with this car (not the first one kept).
+- **Shift beep**: a short beep once per gear when the revs reach the shift
+  point: the peak power from the car's torque curve (the panel gives it),
+  the red line, or a rev you type; again after the revs fall 400 rpm under
+  it or in the next gear. It hears the engine's revs, not your keys.
+
 ### The water cup
 
 A paper cup of water in its own little window (drag it where you want; it
@@ -389,7 +441,7 @@ Tab-separated, one line per sample, the columns named in the header:
   the columns by name, so both work.
 - Events: `LAP <n> <s> best=<s>` (the game's own time of each lap, line to
   line), `LANDING air=<s> down=<m/s>` (a jump: time in the air, speed down),
-  `MARK <n>` (the mark hotkey), `RESET nitrous=<bottles> x<level>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles> x<level>` (a nitrous shot set burning; the level, 1.0, 1.4 or 1.7, is the game's power by the bottles left), `NITROUS GAIN +<bottles> (<points> pts) nitrous=… x…` (each award of nitrous the game pays in points, such as +234 for a drift or +500 for near misses: 1 bottle = 1500 points; not a reset's refill), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `with=wall`, `with=car` or `with=other` (a post or the ground): what the game says was hit, from 3.0.1 on; `(landing)` or `(bump)` when it is ignored by the lamp, never for a wall or a car), `PLACE map=… track=… area=…` (the map or track changed), `CANYON ON name=… role=…`, `CANYON ROLE <lead|chase> score=… gap=…m` (a duel's runs swap roles) and `CANYON OFF progress=…` (the game's canyon mode), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
+  `MARK <n>` (the mark hotkey), `DRIFT score=… peak=…deg time=…s` and `TRAP <n> kmh=…` (the extras, when ticked), `RESET nitrous=<bottles> x<level>` (the car put back on the road, by the reset key or the game), `NITROUS nitrous=<bottles> x<level>` (a nitrous shot set burning; the level, 1.0, 1.4 or 1.7, is the game's power by the bottles left), `NITROUS GAIN +<bottles> (<points> pts) nitrous=… x…` (each award of nitrous the game pays in points, such as +234 for a drift or +500 for near misses: 1 bottle = 1500 points; not a reset's refill), `IMPACT dv=… dir=x,y,z` (every contact the game registers, whatever the lamp mode: change of velocity in m/s, direction of the push in the car's axes, x forward, y left, z up; `with=wall`, `with=car` or `with=other` (a post or the ground): what the game says was hit, from 3.0.1 on; `(landing)` or `(bump)` when it is ignored by the lamp, never for a wall or a car), `PLACE map=… track=… area=…` (the map or track changed), `CANYON ON name=… role=…`, `CANYON ROLE <lead|chase> score=… gap=…m` (a duel's runs swap roles) and `CANYON OFF progress=…` (the game's canyon mode), `ALARM ON`, `ALARM OFF` (stop requested), `CHIME END` (cycle
   finished), `ALARM KEPT` (stop cancelled).
 - Launch bug events (3.2.0 on): in some online races, a client's car covers
   about 1.21 times the ground its own speed gives for the first ~25 s, while

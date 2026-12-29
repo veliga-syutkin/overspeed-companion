@@ -178,6 +178,7 @@
     // One race is enough: its laps are compared with each other.
     if (!picked.length) { $('status').textContent = t('Pick a run or more (the laps of a circuit race are compared with each other).'); return; }
     $('compare').disabled = true;
+    remember('picked', JSON.stringify(picked.map((e) => e.key)));
     $('status').textContent = t('Comparing {n} runs…', { n: picked.length });
     await new Promise((r) => setTimeout(r, 30));   // let the status show
     try {
@@ -204,6 +205,7 @@
     const tabs = $('tabs');
     tabs.replaceChildren();
     const open = (k) => {
+      remember('course', courses[k].title || '');
       [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
       OCReport.render($('report'), courses[k]);
       showHistory(library.find((c) => c.name === courses[k].courseName
@@ -216,7 +218,9 @@
         tabs.append(b);
       });
     }
-    if (courses.length) open(0); else { $('report').replaceChildren(); showHistory(null); }
+    // The course looked at last time, if it is among them.
+    const was = courses.findIndex((c) => (c.title || '') === recall('course'));
+    if (courses.length) open(Math.max(0, was)); else { $('report').replaceChildren(); showHistory(null); }
   }
 
   // Speeds in mph when the player picked mph in the panel (distances stay in metres).
@@ -443,6 +447,15 @@
     if (location.hash === '#last') {
       history.replaceState(null, '', location.pathname);
       lastRun().catch((e) => { $('status').textContent = t('Could not open your last run: {error}', { error: e.message }); });
+      return;
     }
+    // The runs compared last time, ticked and compared again (those still stored).
+    let keys = [];
+    try { keys = JSON.parse(recall('picked') || '[]'); } catch (e) { keys = []; }
+    const pick = new Set(keys.filter((k) => entries.some((e) => e.key === k)));
+    if (!pick.size) return;
+    $('list').querySelectorAll('label input').forEach((i) => { i.checked = pick.has(i.value); });
+    syncTree();
+    compare();
   });
 })();

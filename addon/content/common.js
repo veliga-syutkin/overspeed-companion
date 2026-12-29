@@ -70,11 +70,24 @@ OC.DEFAULTS = {
   cupFreeboard: 8,           // mm between the water and the rim, 2 to 30: less is harder
   cupPos: null,
   cupScale: null,            // percent; null: the dashboard's size (as before 3.2.3)
+  // Extras (content/extras.js, the panel's Extras tab): each off until ticked.
+  driftGauge: false,         // the slip angle and a drift chain's score
+  driftPos: null,
+  speedTraps: false,         // the player's speed traps on the road
+  recordSound: false,        // a jingle on a new best lap (or sprint time)
+  shiftBeep: false,          // a beep at the shift point
+  shiftMode: 'power',        // 'power' (peak power from the torque curve), 'redline' or 'rpm' (shiftRpm)
+  shiftRpm: 7000,
+  // The chime's speeds, the layout and the car's name kept per car (carProfiles).
+  perCar: false,
+  carProfiles: {},
+  newsSeen: '',              // the version (major.minor) whose news the panel showed
   // Panel: the tab shown ('' = all folded) and the parts folded inside the tabs
   panelTab: 'dash',
-  folded: { dashView: false, dashColours: true, dashGauges: false, dashGhosts: true, logRec: false, logShare: true },
+  folded: { dashView: false, dashColours: true, dashGauges: false, dashGhosts: true, logRec: false, logShare: true,
+    exDrift: false, exTraps: false, exRecord: false, exShift: false },
   // Hotkeys (KeyboardEvent.code). The game sees them too: keys it does not use.
-  keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock', cup: '' },
+  keys: { chime: 'PageUp', logging: 'PageDown', test: 'Pause', view: 'Delete', mark: 'ScrollLock', cup: '', trap: '' },
 };
 
 // Where the dashboard can be shown (dashModes): free roam, the game's race
@@ -88,6 +101,7 @@ OC.listeners = [];
 
 OC.loadSettings = async function () {
   const stored = (await OC.api.storage.local.get('settings')).settings || {};
+  OC.hadSettings = Object.keys(stored).length > 0;     // not a first install (the panel's news)
   Object.assign(OC.settings, stored);
   OC.settings.keys = Object.assign({}, OC.DEFAULTS.keys, stored.keys || {});
   // A key new in this version, already taken by the player: left unset.
@@ -100,6 +114,45 @@ OC.loadSettings = async function () {
   OC.settings.colors = Object.assign({}, OC.DEFAULTS.colors, stored.colors || {});
   OC.settings.cupRaces = Object.assign({}, OC.DEFAULTS.cupRaces, stored.cupRaces || {});
   OC.settings.dashModes = Object.assign({}, OC.DEFAULTS.dashModes, stored.dashModes || {});
+  if (!OC.settings.carProfiles || typeof OC.settings.carProfiles !== 'object') OC.settings.carProfiles = {};
+};
+
+// The settings kept per car when perCar is ticked.
+OC.PER_CAR = ['armed', 'activateKmh', 'deactivateKmh', 'dashMode', 'carName'];
+
+// The whole state worth a backup: the settings, each car's ODO, the best laps
+// and mini-sectors (the ghosts), the speed traps and the drift records. Not
+// the logs (their own export) nor the courses (the analysis page's library).
+OC.BACKUP_KEYS = ['odo', 'laps', 'miniSectors', 'traps', 'driftBest'];
+OC.backup = async function () {
+  const got = await OC.api.storage.local.get(OC.BACKUP_KEYS);
+  return { app: 'overspeed-companion', kind: 'settings', version: OC.api.runtime.getManifest().version,
+    saved: new Date().toISOString(), settings: OC.settings, stores: got };
+};
+// Puts a backup back: settings known to this version only, then the stores.
+// Returns false when the file is not a backup of ours.
+OC.restore = async function (data) {
+  if (!data || data.app !== 'overspeed-companion' || data.kind !== 'settings' || typeof data.settings !== 'object') return false;
+  const fresh = JSON.parse(JSON.stringify(OC.DEFAULTS));
+  for (const [k, v] of Object.entries(data.settings)) {
+    if (!(k in fresh) || v === undefined) continue;
+    const def = fresh[k];
+    if (def && typeof def === 'object' && !Array.isArray(def) && k !== 'carProfiles') fresh[k] = Object.assign(def, v && typeof v === 'object' ? v : {});
+    else if (def === null || v === null || typeof v === typeof def) fresh[k] = v;
+  }
+  const stores = {};
+  for (const k of OC.BACKUP_KEYS) if (data.stores && data.stores[k] !== undefined) stores[k] = data.stores[k];
+  if (Object.keys(stores).length) await OC.api.storage.local.set(stores);
+  if (OC.reloadStores) await OC.reloadStores();
+  OC.set(fresh);
+  return true;
+};
+// Every setting back to its default, but the language and the news seen.
+OC.resetSettings = function () {
+  const fresh = JSON.parse(JSON.stringify(OC.DEFAULTS));
+  fresh.lang = OC.settings.lang;
+  fresh.newsSeen = OC.settings.newsSeen;
+  OC.set(fresh);
 };
 
 let saveTimer = null;
@@ -208,3 +261,13 @@ OC.carName = function (model) {
   const own = String(OC.settings.carName || '').trim();
   return (own || String(model || '').trim()).replace(/[\t\n\r]/g, ' ').slice(0, 40);
 };
+
+// The panel's news after an update (English keys, translated by OC.t).
+OC.NEWS = [
+  'Extras tab: drift gauge, speed traps, best lap jingle, shift beep (each off until ticked).',
+  'Back up and restore your settings, ODO, ghosts and traps in one file; default settings in one click.',
+  'Settings per car: chime speeds, layout and car name follow the car you drive.',
+  'Deleted logs can be put back (Undo, 10 s).',
+  'Analysis: a 3D map, a speed/gear/rpm box for the ghosts, PNG images of the map and charts, keys (Space, arrows, Home, F), and the page remembers your last comparison.',
+  'Rev counter in blue under the peak torque; every colour offered for every part.',
+];

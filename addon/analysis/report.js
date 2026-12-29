@@ -23,6 +23,7 @@
     .ocr .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; }
     .ocr .chip b { color: var(--accent); }
     .ocr .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+    .ocr h2 .png { float: right; font-size: 10px; padding: 1px 6px; text-transform: none; letter-spacing: 0; }
     .ocr .top { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 14px; margin-bottom: 14px; }
     @media (max-width: 820px) { .ocr .top { grid-template-columns: 1fr; } }
     .ocr .runs { display: flex; flex-direction: column; gap: 2px; font: 12px/1.5 "DejaVu Sans Mono", Consolas, monospace; }
@@ -282,7 +283,7 @@
       card('map', el('h2', {}, t('Map and ghosts')), mapCanvas,
         el('div', { class: 'controls' }, playButton, speedSelect, slider, clock, view3dBox),
         el('div', { class: 'note' }, t('Wheel: zoom, drag: move, double-click: whole course. '
-          + 'Hover a chart below to see the place on the map.') + ' ' + t('3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
+          + 'Hover a chart below to see the place on the map.') + ' ' + t('Keys: Space play or pause, ← → one second (with Shift a tenth), Home back to the start, F the whole course.') + ' ' + t('3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
           + 'the ghosts start it together: who gets through it best.') + (solo ? '' : ' ' + t('The detailed run\'s line is coloured by '
           + 'the time it loses (red) or gains (green) on the best run, metre by metre.')))),
     ));
@@ -333,7 +334,22 @@
 
     // ---- map --------------------------------------------------------------
 
+    // The map's view (centre, zoom, 3D angles), kept per course on this page.
+    const viewKey = `ocr.view:${data.title || ''}:${Math.round(L)}`;
+    function saveView() {
+      try { localStorage.setItem(viewKey, JSON.stringify({ map: state.map, yaw: view.yaw, pitch: view.pitch, on: view.on })); } catch (e) { /* private window */ }
+    }
+    let savedView = null;
+    try { savedView = JSON.parse(localStorage.getItem(viewKey) || 'null'); } catch (e) { savedView = null; }
     function fitMap() {
+      if (savedView && savedView.map && savedView.on === view.on) {
+        state.map = Object.assign({}, savedView.map);
+        view.yaw = Number(savedView.yaw) || view.yaw;
+        view.pitch = Number.isFinite(savedView.pitch) ? savedView.pitch : view.pitch;
+        savedView = null;
+        return;
+      }
+      savedView = null;
       const xs = best.x, ys = best.y;
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       const { width } = mapSize();
@@ -724,8 +740,11 @@
     }
 
     // Wheel zoom and drag on the map.
+    let viewTimer = null;
     mapCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
+      clearTimeout(viewTimer);
+      viewTimer = setTimeout(saveView, 400);
       const rect = mapCanvas.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
       const k = e.deltaY < 0 ? 1.25 : 0.8;
@@ -754,7 +773,7 @@
       }
     });
     mapCanvas.addEventListener('contextmenu', (e) => { if (view.on) e.preventDefault(); });
-    window.addEventListener('mouseup', () => { dragging = null; }, { signal });
+    window.addEventListener('mouseup', () => { if (dragging) saveView(); dragging = null; }, { signal });
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
       const mx = e.clientX - dragging.x, my = e.clientY - dragging.y;
@@ -778,7 +797,10 @@
       dragging.x = e.clientX; dragging.y = e.clientY;
       drawMap();
     }, { signal });
-    mapCanvas.addEventListener('dblclick', () => { fitMap(); drawMap(); });
+    mapCanvas.addEventListener('dblclick', () => {
+      try { localStorage.removeItem(viewKey); } catch (e) { /* private window */ }
+      fitMap(); drawMap();
+    });
 
     // ---- charts along the road ----------------------------------------------
 
@@ -1380,6 +1402,79 @@
           + 'for each landing after 0.15 s or more in the air; hover for the time in the air. On the map, triangles: green '
           + 'for 10 km/h or more, red when the landing cost speed.')));
     }
+
+    // Each chart's card (and the map's): its picture as a PNG file, with the
+    // course and the card's title over it, for sharing.
+    const fileSlug = (text) => String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50);
+    function saveImage(box, heading) {
+      const canvases = [...box.querySelectorAll('canvas')].filter((c) => c.width && c.offsetParent !== null);
+      if (!canvases.length) return;
+      const ratio = window.devicePixelRatio || 1, pad = Math.round(12 * ratio), head = Math.round(34 * ratio);
+      const width = Math.max(...canvases.map((c) => c.width)) + 2 * pad;
+      const height = head + canvases.reduce((sum, c) => sum + c.height + pad, 0) + pad;
+      const out = document.createElement('canvas');
+      out.width = width; out.height = height;
+      const g = out.getContext('2d');
+      g.fillStyle = '#121218'; g.fillRect(0, 0, width, height);
+      g.fillStyle = '#e8e8f0'; g.font = `bold ${Math.round(14 * ratio)}px system-ui, sans-serif`;
+      g.textBaseline = 'middle';
+      g.fillText(`${data.title || ''} — ${heading}`, pad, head / 2 + pad / 2);
+      g.fillStyle = '#8a8aa0'; g.textAlign = 'right'; g.font = `${Math.round(11 * ratio)}px system-ui, sans-serif`;
+      g.fillText('Overspeed Companion', width - pad, head / 2 + pad / 2);
+      let y = head + pad / 2;
+      for (const c of canvases) {
+        g.fillStyle = '#0b0b0f'; g.fillRect(pad, y, c.width, c.height);
+        g.drawImage(c, pad, y);
+        y += c.height + pad;
+      }
+      out.toBlob((blob) => {
+        if (!blob) return;
+        const a = el('a', { href: URL.createObjectURL(blob), download: `overspeed_${fileSlug(data.title)}_${fileSlug(heading)}.png` });
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }, 'image/png');
+    }
+    for (const box of Object.values(cards)) {
+      const h2 = box && box.querySelector('h2');
+      if (!h2 || !box.querySelector('canvas')) continue;
+      const heading = h2.textContent;
+      const b = el('button', { class: 'png', title: t('Save this picture as a PNG file') }, 'PNG');
+      b.addEventListener('click', (e) => { e.stopPropagation(); saveImage(box, heading); });
+      h2.append(b);
+    }
+
+    // Keys: Space plays or pauses the ghosts, the arrows step 1 s (Shift:
+    // 0.1 s), Home goes back to the start, F shows the whole course.
+    window.addEventListener('keydown', (e) => {
+      const target = e.target;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (target && (target.isContentEditable || /^(TEXTAREA|SELECT)$/.test(target.tagName)
+        || (target.tagName === 'INPUT' && !['checkbox', 'range', 'radio'].includes(target.type)))) return;
+      if (!cards.map || cards.map.style.display === 'none') return;
+      const step = (dt) => {
+        state.time = Math.max(0, Math.min(segment().max, state.time + dt));
+        updateClock(); drawMap();
+      };
+      if (e.code === 'Space') {
+        if (target && target.tagName === 'BUTTON') return;   // the button itself
+        e.preventDefault();
+        setPlaying(!state.playing);
+      } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+        if (target && target.type === 'range') return;          // the slider moves itself
+        e.preventDefault();
+        step((e.code === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.1 : 1));
+      } else if (e.code === 'Home') {
+        e.preventDefault();
+        if (state.playing) setPlaying(false);
+        state.time = 0; updateClock(); drawMap();
+      } else if (e.code === 'KeyF') {
+        try { localStorage.removeItem(viewKey); } catch (err) { /* private window */ }
+        state.zoom = [0, L];
+        fitMap(); drawAll();
+      }
+    }, { signal });
 
     window.addEventListener('resize', () => { state.map = null; drawAll(); }, { signal });
     drawSectors();

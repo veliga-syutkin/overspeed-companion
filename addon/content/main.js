@@ -79,6 +79,8 @@
     updatePlace(m);
     updateOdo(m, now);
     updateDelta(m);
+    updateProfile(m);
+    OC.extras.update(m, now);
     OC.launch.update(m);
     OC.cup.update(m, now);
     if (m.car && OC.spinning(OC.wheelSlip(m, OC.rearShare).spin, m.speed)) st.spinUntil = now + 250;
@@ -116,6 +118,51 @@
   // nothing). TRIP: since this drive began: a new world, free roam after a
   // race, or a race's start (or a click on it).
   OC.api.storage.local.get('odo').then((r) => { st.odo = Object.assign(r.odo || {}, st.odo); }).catch(() => {});
+  // A speed trap where the car is (Extras tab, trap hotkey).
+  OC.placeTrap = () => {
+    const note = (text) => { if (OC.panel.f.trapNote) OC.panel.f.trapNote.textContent = text; };
+    if (!OC.settings.speedTraps) { note(OC.t('Tick Speed traps first.')); return; }
+    const name = OC.extras.placeTrap();
+    note(name ? OC.t('{name} placed here.', { name }) : OC.t('No car on the road: drive to the place first.'));
+    if (OC.panel.showExtras) OC.panel.showExtras();
+  };
+
+  // A backup put back (panel): the stores kept in memory read again.
+  OC.reloadStores = async () => {
+    const r = await OC.api.storage.local.get(['odo', 'laps', 'miniSectors']);
+    st.odo = r.odo || {};
+    bestLaps = r.laps || {};
+    miniBest = r.miniSectors || {};
+    await OC.extras.reloadStores();
+    if (OC.panel.showGhosts) OC.panel.showGhosts();
+    if (OC.panel.showExtras) OC.panel.showExtras();
+  };
+
+  // Settings per car (perCar): the chime's speeds, the layout and the car's
+  // name. Another car: the last one's are kept, this one's put back (if it
+  // has some; else the settings stay as they are, and become its own).
+  let profileKey = null;
+  function updateProfile(m) {
+    if (!OC.settings.perCar || !m.car) return;
+    const key = Number(m.carKey) ? `k${m.carKey}` : `m${m.carModel || '?'}`;
+    if (key === profileKey) return;
+    const profiles = Object.assign({}, OC.settings.carProfiles);
+    const pick = () => Object.fromEntries(OC.PER_CAR.map((k) => [k, OC.settings[k]]));
+    if (profileKey) profiles[profileKey] = pick();
+    profileKey = key;
+    const own = profiles[key];
+    if (!own) profiles[key] = pick();
+    OC.set(Object.assign({ carProfiles: profiles }, own || {}));
+  }
+  OC.onChange((changes) => {
+    if (!OC.settings.perCar || !profileKey || 'carProfiles' in changes) return;
+    if (!OC.PER_CAR.some((k) => k in changes)) return;
+    const profiles = Object.assign({}, OC.settings.carProfiles);
+    profiles[profileKey] = Object.fromEntries(OC.PER_CAR.map((k) => [k, OC.settings[k]]));
+    OC.set({ carProfiles: profiles });
+  });
+  OC.onChange((changes) => { if ('perCar' in changes) profileKey = null; });
+
   OC.resetTrip = () => { st.trip = 0; st.tripTime = 0; st.tripMax = 0; OC.refresh(); };
   function updateOdo(m, now) {
     const s = m.state || {};
@@ -189,6 +236,7 @@
       }
       return;
     }
+    if (best) OC.extras.record(time);   // a new best lap (not the first one kept)
     bestLaps[cur.key] = { t: Math.round(time * 1000) / 1000, car: cur.car, at: Date.now(),
       bins: cur.bins.map((t) => (t == null ? null : Math.round(t * 1000) / 1000)) };
     if (p || (best && best.p)) bestLaps[cur.key].p = p || best.p;
@@ -362,6 +410,7 @@
           : !ignored && dv >= s.impactThreshold;
         if (lit) st.impactUntil = now + 1500;
         if (reason !== 'bump') OC.cup.hit(dv, ev.impactDir, reason === 'landing', what);
+        OC.extras.hit(what);
       }
       st.lastImpacts = ev.impacts;
     }
@@ -597,6 +646,7 @@
     OC.dash.render(OC.dashData());
     if (!OC.cup.active()) OC.cup.render();
     OC.minimap.render(OC.ghostData());
+    OC.extras.render();
     OC.panel.status(feedText(), speedText(), OC.logger.active);
     if (OC.panel.el && OC.settings.panelOpen) OC.panel.showCar(feedOk() && st.car && st.car.car ? st.car.carModel : null);
   };
@@ -635,6 +685,7 @@
     else if (e.code === keys.view) nextView();
     else if (e.code === keys.mark) markMoment();
     else if (e.code === keys.cup) OC.toggleCup();
+    else if (e.code === keys.trap) OC.placeTrap();
   }, true);
   window.addEventListener('pointerdown', () => OC.chime.unlock(), true);
 
@@ -695,7 +746,7 @@
 
   const STYLE = `
     :host { all: initial; }
-    .oc-cup, .oc-minimap { position: fixed; z-index: 2147483647; pointer-events: auto; border: 3px solid #26262e; background: #07090b;
+    .oc-cup, .oc-minimap, .oc-drift { position: fixed; z-index: 2147483647; pointer-events: auto; border: 3px solid #26262e; background: #07090b;
       cursor: move; line-height: 0; user-select: none; }
     .oc-dash, .oc-panel { position: fixed; z-index: 2147483647; pointer-events: auto; }
     .oc-dash { border: 3px solid #26262e; background: #07090b; cursor: move; line-height: 0; user-select: none; }
@@ -708,8 +759,8 @@
     .oc-x { background: none; border: none; color: #aaaabd; font-size: 18px; cursor: pointer; }
     .oc-body { padding: 4px 12px 12px; }
     .oc-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0 6px; border-bottom: 1px solid #393946; }
-    .oc-tabs button { border: none; border-radius: 4px 4px 0 0; background: none; color: #aaaabd; padding: 4px 9px;
-      font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    .oc-tabs button { border: none; border-radius: 4px 4px 0 0; background: none; color: #aaaabd; padding: 4px 6px;
+      font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
     .oc-tabs button:hover { background: #22222b; color: #eeeef5; }
     .oc-tabs button.oc-on { background: #2b2b36; color: #9b7bff; }
     h4 { margin: 10px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8a8aa0;
@@ -741,6 +792,13 @@
       background: rgba(20, 20, 32, .88); color: #ffb020; border: 1px solid #ffb020; border-radius: 6px;
       font: bold 18px/1.4 "DejaVu Sans", Arial, sans-serif; pointer-events: none; }
     .oc-keys button { min-width: 90px; }
+    .oc-banner { position: fixed; top: 20%; left: 50%; transform: translateX(-50%); padding: 6px 16px;
+      background: rgba(20, 20, 32, .88); color: #4ee8d8; border: 1px solid #4ee8d8; border-radius: 6px;
+      font: bold 18px/1.4 "DejaVu Sans Mono", Consolas, monospace; pointer-events: none; white-space: pre; }
+    .oc-news { border: 1px solid #9b7bff; border-radius: 4px; padding: 6px 8px; margin: 6px 0; background: #1f1b2e; }
+    .oc-news ul { margin: 4px 0; padding-left: 18px; }
+    .oc-news a { color: #9b7bff; }
+    .oc-foot { border-top: 1px solid #393946; margin-top: 10px; padding-top: 6px; }
   `;
 
   async function init() {
@@ -762,10 +820,11 @@
     OC.cup.create(root);
     OC.minimap.create(root);
     OC.launch.create(root);
+    OC.extras.create(root);
     OC.panel.create(root);
     placeHost();
     document.addEventListener('fullscreenchange', placeHost);
-    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.cup.applyLayout(); OC.minimap.applyLayout(); OC.panel.applyLayout(); });
+    window.addEventListener('resize', () => { OC.dash.applyLayout(); OC.cup.applyLayout(); OC.minimap.applyLayout(); OC.extras.applyLayout(); OC.panel.applyLayout(); });
     OC.onChange(() => { OC.panel.fill(); OC.refresh(); });
     st.timer = setInterval(OC.refresh, 50);
   }

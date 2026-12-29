@@ -203,6 +203,34 @@ OC.logger = {
     await this.saveIndex(index);
   },
 
+  // Logs about to be deleted, kept whole for the panel's Undo.
+  async take(ids) {
+    const index = await this.index();
+    const snap = [];
+    for (const id of ids) {
+      const entry = index.find((e) => e.id === id);
+      if (!entry) continue;
+      const keys = [];
+      for (let n = 0; n < (entry.chunks || 1) + 1; n++) keys.push(`log:${id}:${n}`);
+      snap.push({ entry: Object.assign({}, entry), data: await OC.api.storage.local.get(keys) });
+    }
+    return snap;
+  },
+
+  // Puts logs taken by take() back. Returns how many.
+  async putBack(snap) {
+    const index = await this.index();
+    let n = 0;
+    for (const { entry, data } of snap) {
+      if (index.some((e) => e.id === entry.id)) continue;
+      await OC.api.storage.local.set(data);
+      index.push(entry);
+      n++;
+    }
+    await this.saveIndex(index);
+    return n;
+  },
+
   async text(entry) {
     const keys = [];
     for (let n = 0; n < (entry.chunks || 1) + 1; n++) keys.push(`log:${entry.id}:${n}`);
