@@ -346,7 +346,11 @@
   }
 
   // Align `runs` on `ref`, drop those covering under minCover of its line,
-  // and put the rest on the grid of the stretch they all cover.
+  // and put the rest on the grid of the stretch they all cover. When two
+  // runs or more cover the whole line (start and end within 5 % of it, 300 m
+  // at least: a lap cut a little short still counts), the course is theirs: the runs stopped short (a crash, a
+  // canyon run lost on the way) are left out instead of cutting the end (or
+  // the start) off every run.
   function commonStretch(runs, ref, minCover, least = 2) {
     const refD = ref.odo;
     const spans = runs.map((run) => {
@@ -362,6 +366,16 @@
       else kept.push(s);
     }
     if (kept.length < least) return { kept: [], dropped };
+    const lo = Math.min(...kept.map((s) => s.span[0])), hi = Math.max(...kept.map((s) => s.span[1]));
+    const slack = Math.max(300, 0.05 * refLen);
+    const whole = kept.filter((s) => s.span[0] <= lo + slack && s.span[1] >= hi - slack);
+    if (whole.length >= Math.max(2, least) && whole.length < kept.length) {
+      const a = Math.max(...whole.map((s) => s.span[0])), b = Math.min(...whole.map((s) => s.span[1]));
+      for (const s of kept.splice(0)) {
+        if (s.span[0] <= a + 1 && s.span[1] >= b - 1) kept.push(s);
+        else dropped.push({ run: s.run, why: t('covers {pct}% of the course', { pct: Math.round(100 * (s.span[1] - s.span[0]) / refLen) }) });
+      }
+    }
     const d0 = Math.max(...kept.map((s) => s.span[0]));
     const d1 = Math.min(...kept.map((s) => s.span[1]));
     return { kept: kept.map((s) => ({ run: s.run, grid: onGrid(s.run, s.aligned, d0, d1) })), dropped, d0, d1 };

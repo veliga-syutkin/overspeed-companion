@@ -154,7 +154,9 @@ its browser's manifest keys.
   cost), and a table of the speed each landing gained, jump by jump and run
   by run (from the log's `LANDING` lines, older logs included). The header also gives an ideal lap from the
   best time of each corner and stretch. The runs are sorted by course, same road and same
-  direction, cut to the stretch of road they all cover, and each course
+  direction, cut to the stretch of road they all cover (when two runs or
+  more go the whole way, the runs stopped well short, a crash or a canyon
+  run lost on the way, are left out instead, with a note), and each course
   gets an interactive report: the **ghosts** of the runs racing each other
   on the map (zoomed on a stretch, by a drag on a chart or a corner clicked,
   they start it together: who gets through it best; while they race, a box
