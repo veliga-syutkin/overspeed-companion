@@ -52,37 +52,46 @@ Electronic Arts or Toyota.*
 
 ### Install
 
-**Firefox**: install it from
-[addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/).
-It updates itself.
+Step by step, in your language:
+[English](docs/install/en.md) · [Français](docs/install/fr.md) ·
+[Русский](docs/install/ru.md) · [Português (Brasil)](docs/install/pt-BR.md) ·
+[日本語](docs/install/ja.md) · [Español](docs/install/es.md) ·
+[Esperanto](docs/install/eo.md)
 
-**Microsoft Edge**: install it from
-[Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba).
-It updates itself.
+| Browser | From a store (it updates itself) |
+|---|---|
+| **Firefox** | [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/) |
+| **Microsoft Edge** | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba) |
+| **Chrome, Brave** | sent to the Chrome Web Store, under review: install it by hand meanwhile |
+| **Opera**, Opera GX | sent to Opera add-ons, awaiting moderation: install it by hand meanwhile |
 
-**Chrome, or the latest code without installing** (a couple of minutes,
-nothing else to install):
+**By hand, in Brave, Opera, Chrome, Vivaldi or another Chromium browser** (a
+couple of minutes, nothing else to install):
 
 1. Download the project:
    [overspeed-companion-main.zip](https://github.com/veliga-syutkin/overspeed-companion/archive/refs/heads/main.zip),
-   and unzip it.
-2. In your browser:
-   - **Firefox**: open `about:debugging` → *This Firefox* → *Load Temporary
-     Add-on…* → pick `addon/manifest.json` in the unzipped folder. It stays
-     until Firefox is closed: do it again next time (or install it from
-     addons.mozilla.org).
-   - **Chrome** (and Chromium browsers): open `chrome://extensions` → turn
-     on *Developer mode* (top right) → *Load unpacked* → pick the `addon`
-     folder. It stays installed; keep the folder. Chrome warns about the
-     `browser_specific_settings` key and `background.scripts`: they are for
-     Firefox, ignore them (the packages below have none).
+   and unzip it where it can stay (the browser loads the add-on from there).
+2. Open the extensions page: `brave://extensions`, `opera://extensions`,
+   `chrome://extensions` or `vivaldi://extensions`.
+3. Turn on *Developer mode* (top right) → *Load unpacked* → pick the `addon`
+   folder (the one with `manifest.json`). The browser may warn about
+   `browser_specific_settings` and `background.scripts`: they are for
+   Firefox, ignore them.
+4. To update: *Back up…* in the panel first, put the new files in **the same
+   folder** (the add-on's settings and logs are tied to it), then the
+   add-on's reload button (↻) on the extensions page.
+
+**Firefox, the latest code without the store**: `about:debugging` → *This
+Firefox* → *Load Temporary Add-on…* → pick `addon/manifest.json`. It stays
+until Firefox is closed.
+
+Then open [nfsu2.xyz](https://nfsu2.xyz) and press Play: the dashboard and
+the panel appear over the game.
 
 **Packages, one per browser** (to publish, or to install a clean copy):
 `python3 tools/package.py` writes `dist/overspeed-companion-<version>-firefox.zip`
 and `…-chrome.zip` from the files git tracks under `addon/`, each with only
 its browser's manifest keys.
-3. Open [nfsu2.xyz](https://nfsu2.xyz) and press Play: the dashboard and
-   the panel appear over the game.
 
 ### Use
 
