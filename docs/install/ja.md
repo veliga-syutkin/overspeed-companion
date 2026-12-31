@@ -11,10 +11,10 @@ Overspeed Companion は [U2Revived](https://nfsu2.xyz)（Underground 2 Revived�
 |---|---|
 | **Firefox** | [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/) |
 | **Microsoft Edge** | [Edge アドオン](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba) |
-| **Chrome、Brave** | Chrome ウェブストアに提出済み、審査中です。公開されるまでは手動でインストールしてください（下記）。 |
+| **Chrome、Brave** | [Chrome ウェブストア](https://chromewebstore.google.com/detail/overspeed-companion-for-u/ioknjblbbecifipiceobcjnigdbkaicn) |
 | **Opera**（Opera GX も） | Opera add-ons に提出済み、審査待ちです。公開されるまでは手動でインストールしてください（下記）。 |
 
-Brave は Chrome ウェブストアから拡張機能を入れます。そこで公開されれば、Brave でも
+Brave は Chrome ウェブストアから拡張機能を入れます。同じリンクから Brave でも
 ワンクリックで入ります。
 
 ## 手動で：Brave、Opera、Chrome などの Chromium 系ブラウザ

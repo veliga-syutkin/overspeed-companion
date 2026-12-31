@@ -11,11 +11,11 @@ Overspeed Companion — расширение браузера для [U2Revived]
 |---|---|
 | **Firefox** | [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/) |
 | **Microsoft Edge** | [Надстройки Edge](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba) |
-| **Chrome, Brave** | Отправлено в Chrome Web Store, идёт проверка. Пока оно не опубликовано, установи его вручную (ниже). |
+| **Chrome, Brave** | [Chrome Web Store](https://chromewebstore.google.com/detail/overspeed-companion-for-u/ioknjblbbecifipiceobcjnigdbkaicn) |
 | **Opera** (и Opera GX) | Отправлено в Opera add-ons, ждёт модерации. Пока оно не опубликовано, установи его вручную (ниже). |
 
-Brave ставит расширения из Chrome Web Store: как только расширение там
-опубликуют, оно установится в Brave в один клик.
+Brave ставит расширения из Chrome Web Store: та же ссылка ставит его
+в Brave в один клик.
 
 ## Вручную, в Brave, Opera, Chrome или другом браузере на Chromium
 

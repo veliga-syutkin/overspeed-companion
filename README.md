@@ -62,7 +62,7 @@ Step by step, in your language:
 |---|---|
 | **Firefox** | [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/) |
 | **Microsoft Edge** | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba) |
-| **Chrome, Brave** | sent to the Chrome Web Store, under review: install it by hand meanwhile |
+| **Chrome, Brave** | [Chrome Web Store](https://chromewebstore.google.com/detail/overspeed-companion-for-u/ioknjblbbecifipiceobcjnigdbkaicn) |
 | **Opera**, Opera GX | sent to Opera add-ons, awaiting moderation: install it by hand meanwhile |
 
 **By hand, in Brave, Opera, Chrome, Vivaldi or another Chromium browser** (a

@@ -11,11 +11,11 @@ Overspeed Companion estas retumila aldonaĵo por [U2Revived](https://nfsu2.xyz)
 |---|---|
 | **Firefox** | [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/) |
 | **Microsoft Edge** | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba) |
-| **Chrome, Brave** | Sendita al Chrome Web Store, kontrolata. Ĝis ĝi estos publikigita, instalu ĝin permane (sube). |
+| **Chrome, Brave** | [Chrome Web Store](https://chromewebstore.google.com/detail/overspeed-companion-for-u/ioknjblbbecifipiceobcjnigdbkaicn) |
 | **Opera** (kaj Opera GX) | Sendita al Opera add-ons, atendas moderigon. Ĝis ĝi estos publikigita, instalu ĝin permane (sube). |
 
-Brave instalas siajn aldonaĵojn el la Chrome Web Store: kiam la aldonaĵo estos
-publikigita tie, ĝi instaliĝos en Brave per unu klako.
+Brave instalas siajn aldonaĵojn el la Chrome Web Store: la sama ligilo
+instalas ĝin en Brave per unu klako.
 
 ## Permane, en Brave, Opera, Chrome aŭ alia retumilo Chromium
 

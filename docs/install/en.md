@@ -11,11 +11,11 @@ Overspeed Companion is a browser add-on for [U2Revived](https://nfsu2.xyz)
 |---|---|
 | **Firefox** | [addons.mozilla.org](https://addons.mozilla.org/addon/overspeed-companion-u2revived/) |
 | **Microsoft Edge** | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/overspeed-companion-for-u/ffaahfoioejgabmolpcmamlihcijjpba) |
-| **Chrome, Brave** | Sent to the Chrome Web Store, under review. Until it is published, install it by hand (below). |
+| **Chrome, Brave** | [Chrome Web Store](https://chromewebstore.google.com/detail/overspeed-companion-for-u/ioknjblbbecifipiceobcjnigdbkaicn) |
 | **Opera** (and Opera GX) | Sent to Opera add-ons, awaiting moderation. Until it is published, install it by hand (below). |
 
-Brave installs its extensions from the Chrome Web Store: once the add-on is
-published there, it installs in Brave with one click.
+Brave installs its extensions from the Chrome Web Store: the same link
+installs it in Brave with one click.
 
 ## By hand, in Brave, Opera, Chrome or another Chromium browser
 
