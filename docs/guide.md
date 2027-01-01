@@ -135,6 +135,32 @@
   Pick a car first to export only its courses (`courses-<car>.json`, for
   `--courses` of the Python tools) or to import a file into it.
 
+## The fly-over video
+
+**🎬 Video**, under the analysis page's map, opens a workshop that makes a
+short video of the course, for a video's intro: the camera flies over the
+whole course while its road draws itself, dives to the start and chases the
+best run's ghost along the road (at its real speed, or sped up to fit 15, 30
+or 60 s), then rises over the course again.
+
+- **Looks**: *Retro glow* (the dashboard's green and turquoise, a grid, scan
+  lines), *Clean map* (the analysis page's colours, the road's shadow on the
+  ground) or *Night touge* (white road edges, a dashed yellow middle line,
+  speed lines).
+- **What is shown**, each ticked or not: the fly-over, the best run (its
+  ghost, with the speed, the run's clock, each sector's time as it ends and
+  the next corner), the title card (the course's length, height difference,
+  sectors, corners and best time; the title and the line under it can be
+  typed), the sectors and corners standing over the road.
+- **Make the video** draws it frame by frame at the size (720p to 4K) and
+  rate (30 or 60 fps) picked, so it plays smoothly however slow the
+  drawing, and saves a `.webm` file (VP9). Most editors read it; for an MP4:
+  `ffmpeg -i video.webm -c:v libx264 -crf 16 video.mp4`. Browsers without
+  WebCodecs record the preview as it plays instead.
+
+Only the report's own data is used (the best run's positions, heights,
+times and speeds); nothing is sent anywhere.
+
 ## The dashboard
 
 Drawn like the vacuum fluorescent dashboards of 1980s Japanese cars: green

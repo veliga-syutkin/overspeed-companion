@@ -39,7 +39,8 @@ Step-by-step guide, by hand install included:
 - **Race logs**, automatic for each race, and an **analysis page**: your
   runs compared metre by metre and corner by corner, their ghosts racing on
   a map (in 3D too), sector times, your progress on each course; your
-  friends' logs against yours.
+  friends' logs against yours; a **fly-over video** of the course for your
+  videos' intros.
 - **Extras**, off until ticked: drift gauge, speed traps, best lap jingle,
   shift beep.
 - Settings per car, backup and restore, hotkeys; in 7 languages (English,
@@ -55,8 +56,9 @@ logs hold times, speeds, positions and game state only.
 
 ## Documentation
 
-- [Using it](docs/guide.md): the panel, the dashboard, the minimap and
-  ghost, the extras, the water cup, the analysis page and your courses.
+- [Using it](docs/guide.md): the panel, the analysis page and your courses,
+  the fly-over video, the dashboard, the minimap and ghost, the extras, the
+  water cup.
 - [Speed logs and storage](docs/logs.md): the log format and what is kept.
 - [Python tools](docs/tools.md): deeper analysis and course history from
   exported logs, the choice of the chime threshold, packaging the add-on.

@@ -271,6 +271,11 @@
     const view3d = el('input', { type: 'checkbox' });
     view3d.checked = view.on;
     const view3dBox = el('label', { class: 'opt', title: t('Right-drag (or Shift-drag): turn and tilt the map') }, view3d, ' 3D');
+    // A fly-over video of the course (flyover.js, on the add-on's page only).
+    const videoButton = typeof window !== 'undefined' && window.OCFlyover
+      ? el('button', { title: t('A fly-over of the course in 3D, with the best run, as a video (for an intro)') }, '🎬 ' + t('Video'))
+      : null;
+    if (videoButton) videoButton.addEventListener('click', () => { if (state.playing) setPlaying(false); window.OCFlyover.open(data); });
     view3d.addEventListener('change', () => {
       view.on = view3d.checked;
       try { localStorage.setItem('ocr.map3d', view.on ? '1' : '0'); } catch (e) { /* private window */ }
@@ -281,7 +286,7 @@
         el('div', { class: 'note' }, t('Tick to show or hide a run; click a run to detail it against the best one. '
           + 'While the ghosts race, the gaps are live.'))),
       card('map', el('h2', {}, t('Map and ghosts')), mapCanvas,
-        el('div', { class: 'controls' }, playButton, speedSelect, slider, clock, view3dBox),
+        el('div', { class: 'controls' }, playButton, speedSelect, slider, clock, view3dBox, videoButton),
         el('div', { class: 'note' }, t('Wheel: zoom, drag: move, double-click: whole course. '
           + 'Hover a chart below to see the place on the map.') + ' ' + t('Keys: Space play or pause, ← → one second (with Shift a tenth), Home back to the start, F the whole course.') + ' ' + t('3D: right-drag (or Shift-drag) turns and tilts the map about the point under the mouse; the wheel zooms on it.') + ' ' + t('Zoomed on a stretch (a drag on a chart, a corner clicked), '
           + 'the ghosts start it together: who gets through it best.') + (solo ? '' : ' ' + t('The detailed run\'s line is coloured by '
