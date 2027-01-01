@@ -463,6 +463,8 @@ OC.I18N.ja = {
   "Look": "スタイル",
   "Length": "長さ",
   "the run at its real speed": "実速度で走行",
+  "the drawing only": "描画のみ",
+  "pencil ×{r}": "ペン ×{r}",
   "fly-over": "空撮",
   "the best run (ghost)": "ベストラン（ゴースト）",
   "title and facts": "タイトルと情報",

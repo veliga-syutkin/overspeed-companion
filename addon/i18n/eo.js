@@ -463,6 +463,8 @@ OC.I18N.eo = {
   "Look": "Stilo",
   "Length": "Daŭro",
   "the run at its real speed": "la veturo je ĝia vera rapido",
+  "the drawing only": "nur la desegnado",
+  "pencil ×{r}": "krajono ×{r}",
   "fly-over": "superflugo",
   "the best run (ghost)": "la plej bona veturo (fantomo)",
   "title and facts": "titolo kaj faktoj",

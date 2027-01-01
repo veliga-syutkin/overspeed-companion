@@ -463,6 +463,8 @@ OC.I18N.ru = {
   "Look": "Стиль",
   "Length": "Длительность",
   "the run at its real speed": "заезд в реальной скорости",
+  "the drawing only": "только прорисовка",
+  "pencil ×{r}": "карандаш ×{r}",
   "fly-over": "облёт",
   "the best run (ghost)": "лучший заезд (призрак)",
   "title and facts": "название и данные",

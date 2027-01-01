@@ -141,7 +141,11 @@
 short video of the course, for a video's intro: the camera flies over the
 whole course while its road draws itself, dives to the start and chases the
 best run's ghost along the road (at its real speed, or sped up to fit 15, 30
-or 60 s), then rises over the course again.
+or 60 s), then rises over the course again. *The drawing only* is just
+the pencil: the road draws itself under the title at the best run's pace,
+as long as the seconds typed (5 s at first; the pencil's speed against the
+run is shown beside), and the video stops a second later, without fading
+out, to cut straight into yours.
 
 - **Looks**: *Retro glow* (the dashboard's green and turquoise, a grid, scan
   lines), *Clean map* (the analysis page's colours, the road's shadow on the

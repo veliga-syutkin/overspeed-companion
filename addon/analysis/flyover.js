@@ -118,8 +118,19 @@
 
   // ---- the shot: where the camera is, what is shown, at time s -------------
 
+  // The drawing only: a short lead in the fade, the pencil, a second held.
+  const DRAW_LEAD = 0.3, DRAW_HOLD = 1, DRAW_MIN = 2, DRAW_MAX = 600, DRAW_DEFAULT = 5;
+  const drawSecs = (v) => clamp(Number(v) || DRAW_DEFAULT, DRAW_MIN, DRAW_MAX);
   function timeline(course, cfg) {
     const bestTime = course.best.time;
+    // The drawing only: the pencil draws the road at the best run's pace,
+    // sped up or slowed down to last the seconds typed, under the title; it
+    // holds a second and the video ends there (for the very start of an intro).
+    if (cfg.length === 'draw') {
+      const total = drawSecs(cfg.drawSecs);
+      const rate = bestTime / (total - DRAW_LEAD - DRAW_HOLD);
+      return { intro: total, dive: 0, chase: 0, outro: 0, total, rate, run: false, orbit: true, draw: true };
+    }
     const D = cfg.length === 'real' ? null : Number(cfg.length);
     const orbit = cfg.show.orbit || !cfg.show.run, run = cfg.show.run;
     let intro = 0, dive = 0, chase = 0, outro = 0;
@@ -181,7 +192,12 @@
     const best = course.best;
     const o = { reveal: 1, ghost: null, runTime: null, title: 0, end: 0, hud: 0 };
     let pose;
-    if (s < tl.intro) {
+    if (tl.draw) {
+      pose = orbitPose(course, clamp(s / tl.total, 0, 1));
+      const rt = Math.max(0, s - DRAW_LEAD) * tl.rate;
+      o.reveal = clamp(interp(best.t, best.d, rt) / course.L, 0, 1);
+      o.title = smooth((s - 0.2) / 0.6);
+    } else if (s < tl.intro) {
       const u = s / tl.intro;
       pose = orbitPose(course, u);
       o.reveal = tl.run ? smooth(u / 0.75) : smooth(u / 0.5);
@@ -476,7 +492,8 @@
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${st.lines ? 0.7 : 0.45})`);
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     // Fade in and out at both ends.
-    const fade = Math.min(smooth(s / 0.6), smooth((tl.total - s) / 0.6));
+    // No fade at the end of the drawing only: it cuts straight to the video.
+    const fade = Math.min(smooth(s / 0.6), tl.draw ? 1 : smooth((tl.total - s) / 0.6));
     if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${(1 - fade).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
   }
 
@@ -500,8 +517,12 @@
     if (cfg.show.marks && course.corners.length) facts.push(t('{n} corners', { n: course.corners.length }));
     const bestLine = t('best {time}', { time: fmt(best.time) }) + (cfg.subtitle ? ` · ${cfg.subtitle}` : '');
 
+    // Without the best run, no best time: the end card repeats the title card,
+    // and the line under the facts is only the subtitle.
+    const extra = cfg.show.run ? bestLine : (cfg.subtitle || '');
     const card = (alpha, end) => {
       if (alpha <= 0.01 || !cfg.show.info) return;
+      end = end && cfg.show.run;
       ctx.save(); ctx.globalAlpha = alpha;
       const slide = (1 - alpha) * 40 * k;
       if (cfg.style === 'clean') {
@@ -509,20 +530,20 @@
         ctx.font = face(54);
         let w = ctx.measureText(title).width;
         ctx.font = face(24, false);
-        w = Math.max(w, ctx.measureText(end ? bestLine : facts.join('   ·   ')).width, 520 * k) + 80 * k;
+        w = Math.max(w, ctx.measureText(end ? bestLine : facts.join('   ·   ')).width, end ? 0 : ctx.measureText(extra).width, 520 * k) + 80 * k;
         ctx.fillStyle = st.panel; ctx.fillRect(x - 30 * k, y - 30 * k, w, 200 * k);
         ctx.fillStyle = st.accent; ctx.fillRect(x - 30 * k, y - 30 * k, 6 * k, 200 * k);
         text(end ? t('Best run') : 'Overspeed Companion', x, y + 14 * k, 18, st.accent, 'left', true);
         text(title, x, y + 78 * k, 54, st.titleColour);
         text(end ? bestLine : facts.join('   ·   '), x, y + 125 * k, 24, st.subColour, 'left', false);
-        if (!end && cfg.show.run) text(bestLine, x, y + 158 * k, 20, st.subColour, 'left', false);
+        if (!end && extra) text(extra, x, y + 158 * k, 20, st.subColour, 'left', false);
       } else if (cfg.style === 'touge') {
         const x = W / 2 + slide, y = H * 0.5;
         ctx.fillStyle = st.accent;
         ctx.beginPath(); ctx.moveTo(x - 520 * k, y + 22 * k); ctx.lineTo(x + 560 * k, y + 22 * k); ctx.lineTo(x + 540 * k, y + 34 * k); ctx.lineTo(x - 540 * k, y + 34 * k); ctx.fill();
         text(title.toUpperCase(), x, y, 96, st.titleColour, 'center');
         text(end ? bestLine : facts.join('  /  '), x, y + 90 * k, 30, st.subColour, 'center');
-        if (!end && cfg.show.run) text(bestLine, x, y + 134 * k, 24, '#ffffff', 'center', false);
+        if (!end && extra) text(extra, x, y + 134 * k, 24, '#ffffff', 'center', false);
       } else {
         const x = W / 2, y = H * 0.44 - slide;
         ctx.strokeStyle = rgba(STYLES.neon.edge, 0.8); ctx.lineWidth = 2 * k;
@@ -531,7 +552,7 @@
         text(end ? t('BEST RUN') : 'OVERSPEED COMPANION', x, y - 44 * k, 18, st.accent, 'center');
         text(title.toUpperCase(), x, y + 30 * k, 64, st.titleColour, 'center', true, true);
         text(end ? bestLine : facts.join('  ·  '), x, y + 80 * k, 24, st.subColour, 'center', false);
-        if (!end && cfg.show.run) text(bestLine, x, y + 150 * k, 22, st.subColour, 'center', false);
+        if (!end && extra) text(extra, x, y + 150 * k, 22, st.subColour, 'center', false);
       }
       ctx.restore();
     };
@@ -736,6 +757,7 @@
     .ocf .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }
     .ocf label { cursor: pointer; white-space: nowrap; }
     .ocf input[type=text] { background: #0f0f14; color: #eeeef5; border: 1px solid #393946; border-radius: 4px; padding: 3px 8px; font: inherit; width: 240px; }
+    .ocf input[type=number] { background: #0f0f14; color: #eeeef5; border: 1px solid #393946; border-radius: 4px; padding: 3px 6px; font: inherit; width: 5em; }
     .ocf input[type=range] { flex: 1; min-width: 160px; }
     .ocf button, .ocf select { background: #2b2b36; color: #eeeef5; border: 1px solid #393946; border-radius: 4px; padding: 3px 10px; font: inherit; cursor: pointer; }
     .ocf button:hover { background: #343444; }
@@ -754,15 +776,16 @@
     try { saved = JSON.parse(localStorage.getItem('ocf.cfg') || '{}'); } catch (e) { saved = {}; }
     const cfg = {
       style: STYLES[saved.style] ? saved.style : 'neon',
-      length: ['15', '30', '60', 'real'].includes(saved.length) ? saved.length : '30',
+      length: ['draw', '15', '30', '60', 'real'].includes(saved.length) ? saved.length : '30',
       size: SIZES.find(([w]) => w === (saved.size || [])[0]) || SIZES[1],
       fps: saved.fps === 30 ? 30 : 60,
+      drawSecs: drawSecs(saved.drawSecs),
       show: Object.assign({ orbit: true, run: true, info: true, marks: true }, saved.show || {}),
       title: data.title || '',
       subtitle: data.courseCar || '',
     };
     const keep = () => {
-      try { localStorage.setItem('ocf.cfg', JSON.stringify({ style: cfg.style, length: cfg.length, size: cfg.size, fps: cfg.fps, show: cfg.show })); } catch (e) { /* private window */ }
+      try { localStorage.setItem('ocf.cfg', JSON.stringify({ style: cfg.style, length: cfg.length, drawSecs: cfg.drawSecs, size: cfg.size, fps: cfg.fps, show: cfg.show })); } catch (e) { /* private window */ }
     };
 
     const canvas = el('canvas');
@@ -776,7 +799,22 @@
       return s;
     };
     const styleSel = select(Object.entries(STYLES).map(([k2, s]) => [k2, s.name()]), cfg.style, (v) => { cfg.style = v; });
-    const lengthSel = select([['15', '15 s'], ['30', '30 s'], ['60', '60 s'], ['real', t('the run at its real speed')]], cfg.length, (v) => { cfg.length = v; });
+    const lengthSel = select([['draw', t('the drawing only')], ['15', '15 s'], ['30', '30 s'], ['60', '60 s'], ['real', t('the run at its real speed')]], cfg.length, (v) => { cfg.length = v; });
+    // The drawing only: its length typed in seconds, the pencil's speed shown.
+    const drawIn = el('input', { type: 'number', min: DRAW_MIN, max: DRAW_MAX, step: 0.1, value: String(cfg.drawSecs) });
+    const drawRate = el('span', { class: 'note' });
+    const showRate = () => {
+      const r = course.best.time / (drawSecs(cfg.drawSecs) - DRAW_LEAD - DRAW_HOLD);
+      drawRate.textContent = t('pencil ×{r}', { r: r >= 10 ? r.toFixed(0) : r.toFixed(1) });
+    };
+    drawIn.addEventListener('input', () => {
+      const v = Number(drawIn.value);
+      if (!(v >= DRAW_MIN && v <= DRAW_MAX)) return;
+      cfg.drawSecs = v; showRate(); keep(); restart();
+    });
+    drawIn.addEventListener('change', () => { cfg.drawSecs = drawSecs(drawIn.value); drawIn.value = String(cfg.drawSecs); showRate(); keep(); restart(); });
+    showRate();
+    const drawLabel = el('label', {}, drawIn, ' s ', drawRate);
     const sizeSel = select(SIZES.map(([w, h]) => [w, `${w}×${h}`]), cfg.size[0], (v) => { cfg.size = SIZES.find(([w]) => String(w) === v); });
     const fpsSel = select([[30, '30 fps'], [60, '60 fps']], cfg.fps, (v) => { cfg.fps = Number(v); });
     const box = (key, label) => {
@@ -803,7 +841,7 @@
       canvas,
       el('div', { class: 'row' }, playBtn, slider, clock),
       el('div', { class: 'row' },
-        el('label', {}, t('Look') + ' ', styleSel), el('label', {}, t('Length') + ' ', lengthSel),
+        el('label', {}, t('Look') + ' ', styleSel), el('label', {}, t('Length') + ' ', lengthSel), drawLabel,
         el('label', {}, t('Size') + ' ', sizeSel), el('label', {}, fpsSel)),
       el('div', { class: 'row' },
         box('orbit', t('fly-over')), box('run', t('the best run (ghost)')), box('info', t('title and facts')),
@@ -815,6 +853,7 @@
     document.body.append(back);
 
     let tl = timeline(course, cfg), playing = true, t0 = performance.now(), s = 0, raf = 0, busy = false, cancelled = false;
+    drawLabel.style.display = cfg.length === 'draw' ? '' : 'none';
     function paint() {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.round((canvas.clientWidth || 960) * ratio), h = Math.round(w * 9 / 16);
@@ -832,7 +871,7 @@
       }
       raf = requestAnimationFrame(loop);
     }
-    function restart() { tl = timeline(course, cfg); s = Math.min(s, tl.total); t0 = performance.now() - s * 1000; if (!playing) paint(); }
+    function restart() { drawLabel.style.display = cfg.length === 'draw' ? '' : 'none'; tl = timeline(course, cfg); s = Math.min(s, tl.total); t0 = performance.now() - s * 1000; if (!playing) paint(); }
     playBtn.addEventListener('click', () => {
       playing = !playing;
       playBtn.textContent = playing ? '⏸' : '▶';

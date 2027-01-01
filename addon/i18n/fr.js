@@ -463,6 +463,8 @@ OC.I18N.fr = {
   "Look": "Style",
   "Length": "Durée",
   "the run at its real speed": "le run à sa vraie vitesse",
+  "the drawing only": "le tracé seul",
+  "pencil ×{r}": "crayon ×{r}",
   "fly-over": "survol",
   "the best run (ghost)": "le meilleur run (fantôme)",
   "title and facts": "titre et infos",

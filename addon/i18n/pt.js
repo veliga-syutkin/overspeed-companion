@@ -463,6 +463,8 @@ OC.I18N.pt = {
   "Look": "Estilo",
   "Length": "Duração",
   "the run at its real speed": "a corrida na velocidade real",
+  "the drawing only": "só o traçado",
+  "pencil ×{r}": "lápis ×{r}",
   "fly-over": "sobrevoo",
   "the best run (ghost)": "a melhor corrida (fantasma)",
   "title and facts": "título e dados",
